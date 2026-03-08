@@ -1,0 +1,31 @@
+{
+	"compilerOptions": {
+		"target": "ESNext",
+		"module": "ESNext",
+
+		/* 1. Use 'Bundler' resolution instead of 'Node' */
+		"moduleResolution": "Bundler",
+		"moduleDetection": "force",
+
+		/* 2. Modern Path Mapping (No 'baseUrl' needed) */
+		"paths": {
+			"@/*": ["./src/*"]
+		},
+
+		/* 3. Essential for tsup/ESM workflows */
+		"allowImportingTsExtensions": true,
+		"noEmit": true,
+		"esModuleInterop": true,
+		"strict": true,
+		"skipLibCheck": true,
+
+		/* 4. Keep your decorators */
+		"experimentalDecorators": true,
+		"emitDecoratorMetadata": true,
+
+		"types": ["node"],
+		"rootDir": "./src"
+	},
+	"include": ["src/**/*"],
+	"exclude": ["node_modules"]
+}

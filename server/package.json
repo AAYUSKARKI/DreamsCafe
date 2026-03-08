@@ -1,0 +1,67 @@
+{
+	"name": "server_template",
+	"version": "1.0.0",
+	"description": "",
+	"main": "index.js",
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch --onSuccess \"node dist/index.js\"",
+		"start": "node dist/index.js",
+		"lint": "biome check .",
+		"format": "biome format --write .",
+		"check": "biome check --write .",
+		"db:generate": "prisma generate",
+		"db:migrate": "prisma migrate dev",
+		"db:deploy": "prisma migrate deploy",
+		"db:studio": "prisma studio",
+		"prepare": "husky && husky install"
+	},
+	"keywords": [],
+	"author": "",
+	"license": "ISC",
+	"type": "module",
+	"lint-staged": {
+		"*.{js,ts,cjs,mjs,json}": [
+			"biome check --write --no-errors-on-unmatched --files-ignore-unknown=true"
+		]
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.4.5",
+		"@commitlint/cli": "^20.4.3",
+		"@commitlint/config-conventional": "^20.4.3",
+		"@swc/core": "^1.15.18",
+		"@types/bcrypt": "^6.0.0",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.6",
+		"@types/jsonwebtoken": "^9.0.10",
+		"@types/multer": "^2.1.0",
+		"@types/node": "^25.3.3",
+		"@types/nodemailer": "^7.0.11",
+		"@types/swagger-ui-express": "^4.1.8",
+		"husky": "^8.0.0",
+		"lint-staged": "^16.3.2",
+		"prisma": "^7.4.2",
+		"tsup": "^8.5.1",
+		"typescript": "^5.9.3"
+	},
+	"dependencies": {
+		"@asteasolutions/zod-to-openapi": "^8.4.3",
+		"@prisma/adapter-pg": "^7.4.2",
+		"@prisma/client": "^7.4.2",
+		"bcrypt": "^6.0.0",
+		"cors": "^2.8.6",
+		"dotenv": "^17.3.1",
+		"express": "^5.2.1",
+		"express-rate-limit": "^8.3.0",
+		"helmet": "^8.1.0",
+		"jsonwebtoken": "^9.0.3",
+		"multer": "^2.1.1",
+		"nodemailer": "^8.0.1",
+		"pino": "^10.3.1",
+		"swagger-ui-express": "^5.0.1",
+		"uuid": "^13.0.0",
+		"winston": "^3.19.0",
+		"winston-daily-rotate-file": "^5.0.0",
+		"zod": "^4.3.6"
+	}
+}

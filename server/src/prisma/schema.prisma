@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id                           String         @id @default(uuid())
+  createdAt                    DateTime       @default(now())
+  updatedAt                    DateTime       @updatedAt
+  deletedAt                    DateTime?
+  name                         String
+  email                        String         @unique
+  password                     String
+  role                         Role
+  isActive                     Boolean        @default(true)
+  forgotPasswordToken          String?        @unique
+  forgotPasswordTokenExpiresAt DateTime?
+  authVersion                  Int            @default(1)
+  refreshTokens                RefreshToken[]
+
+  @@index([email])
+  @@index([role, isActive])
+  @@index([deletedAt])
+  @@index([id, isActive, deletedAt, authVersion])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  ip        String?
+  userAgent String?
+  version   Int      @default(1)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revoked])
+}
