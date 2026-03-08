@@ -14,7 +14,7 @@
 		"db:migrate": "prisma migrate dev",
 		"db:deploy": "prisma migrate deploy",
 		"db:studio": "prisma studio",
-		"prepare": "husky && husky install"
+		"prepare": "cd .. && husky server/.husky"
 	},
 	"keywords": [],
 	"author": "",
