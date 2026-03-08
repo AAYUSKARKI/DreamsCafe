@@ -17,6 +17,7 @@ Modern, full-stack solution for Dreams Cafe — featuring online food ordering f
   - [Admin — POS & Revenue Dashboard](#-admin--pos--revenue-dashboard)
 - [Getting Started](#-getting-started)
 - [Contact & Location](#-contact--location)
+- [Team Rules & Collaboration Guidelines](#-team-rules--collaboration-guidelines)
 
 ---
 
@@ -304,6 +305,194 @@ Biratchowk, Morang, Nepal
 
 ---
 
+## 👥 Team Rules & Collaboration Guidelines
+
+> This project is maintained by a team of 8+ members across `server`, `client`, and `admin`. Following these rules keeps the codebase clean, conflicts minimal, and everyone moving fast.
+
+---
+
+### 🌿 Branching Strategy
+
+We follow a **Git Flow**-inspired model. Every member works on their own branch — **never directly on `main` or `dev`.**
+
+```
+main              ← Production-ready code only
+└── dev           ← Integration branch (all features merge here first)
+    ├── feature/menu-page
+    ├── feature/pos-terminal
+    ├── fix/cart-total-bug
+    └── chore/update-dependencies
+```
+
+#### Branch Naming Convention
+
+| Type      | Pattern                        | Example                         |
+| --------- | ------------------------------ | ------------------------------- |
+| Feature   | `feature/<short-description>`  | `feature/order-tracking-page`   |
+| Bug Fix   | `fix/<short-description>`      | `fix/login-token-expiry`        |
+| UI/Style  | `ui/<short-description>`       | `ui/menu-card-redesign`         |
+| Chore     | `chore/<short-description>`    | `chore/update-prisma-schema`    |
+| Hotfix    | `hotfix/<short-description>`   | `hotfix/payment-crash`          |
+
+> ⚠️ **Never push directly to `main` or `dev`.** All changes go through a Pull Request.
+
+---
+
+### 📝 Commit Message Rules
+
+We follow the **Conventional Commits** standard. Every commit must be clear and descriptive.
+
+```
+<type>(<scope>): <short description>
+
+[optional body — explain WHY, not what]
+```
+
+#### Commit Types
+
+| Type       | When to Use                                      |
+| ---------- | ------------------------------------------------ |
+| `feat`     | Adding a new feature                             |
+| `fix`      | Fixing a bug                                     |
+| `ui`       | UI/styling changes (no logic change)             |
+| `refactor` | Code restructure without behavior change         |
+| `chore`    | Config, deps, tooling updates                    |
+| `docs`     | README or documentation changes                  |
+| `test`     | Adding or updating tests                         |
+| `perf`     | Performance improvements                         |
+
+#### Commit Scope (Which App)
+
+Use the folder name as the scope: `server`, `client`, or `admin`.
+
+#### ✅ Good Commit Examples
+
+```bash
+feat(client): add cart item quantity selector
+fix(server): resolve order status not updating on delivery
+ui(admin): redesign POS terminal layout for tablet view
+chore(server): update prisma schema for delivery table
+docs: update team rules in README
+```
+
+#### ❌ Bad Commit Examples
+
+```bash
+fix stuff
+updated files
+wip
+asdf
+my changes
+```
+
+---
+
+### 🔀 Pull Request (PR) Rules
+
+- **Every feature/fix must be submitted as a Pull Request** into `dev`
+- PRs must be reviewed by **at least 1 other team member** before merging
+- **Do not merge your own PR** without a review (except for hotfixes with lead approval)
+- PR title must follow the same format as commit messages
+- Add a short description of **what changed and why**
+- Link the related task or issue if applicable
+
+#### PR Template
+
+```
+## What does this PR do?
+<!-- Briefly describe the changes -->
+
+## Which app does it affect?
+- [ ] server
+- [ ] client
+- [ ] admin
+
+## Type of change
+- [ ] New feature
+- [ ] Bug fix
+- [ ] UI update
+- [ ] Refactor
+- [ ] Chore / config
+
+## How to test?
+<!-- Steps to verify this works -->
+
+## Screenshots (if UI change)
+<!-- Add before/after screenshots -->
+```
+
+---
+
+### 🗂 Folder & File Ownership
+
+To avoid constant merge conflicts, each member should primarily work in their assigned area. Cross-area changes must be communicated in the team channel first.
+
+| Area                   | Owner(s)             |
+| ---------------------- | -------------------- |
+| `server/src/api/`      | Backend team         |
+| `server/prisma/`       | Backend lead         |
+| `client/src/pages/`    | Frontend team        |
+| `client/src/components/` | Frontend team      |
+| `admin/src/pages/`     | Admin/POS team       |
+| `admin/src/components/` | Admin/POS team      |
+| `.env.template`        | Lead / DevOps only   |
+| `README.md`            | Any member (notify team) |
+
+---
+
+### 🔐 Environment & Secrets Rules
+
+- **Never commit `.env` files** — they are gitignored for a reason
+- Never hardcode API keys, passwords, or tokens in source code
+- If you add a new environment variable, **add the key (not the value) to `.env.template`** and notify the team
+- Ask the project lead for actual secret values via a private channel — never share them in group chats or commits
+
+---
+
+### 🧹 Code Quality Rules
+
+- Run `npm run check` (or `npm run lint`) before pushing any code
+- Do not push code with **console.log statements** left in production paths
+- Keep components and functions **small and single-purpose**
+- If you copy-paste more than 3 lines of code, consider making it a shared utility
+- Delete unused imports, variables, and commented-out code before submitting a PR
+
+---
+
+### 🗣 Communication Rules
+
+- **Daily sync** — post a short update in the team channel: what you did, what you're doing, any blockers
+- If you're blocked for more than **2 hours**, ask for help — don't stay stuck silently
+- If you're making a change that **affects another person's area**, tell them first
+- Use **GitHub Issues** or your task tracker to document bugs and feature requests — not just verbal conversation
+- Respect everyone's time — review PRs within **24 hours** of being tagged
+
+---
+
+### 🚫 Hard Rules (Zero Tolerance)
+
+- ❌ Never force-push to `main` or `dev`
+- ❌ Never commit secrets, credentials, or `.env` files
+- ❌ Never merge your own PR without review
+- ❌ Never delete someone else's branch without permission
+- ❌ Never push broken code to `dev` — always test locally first
+
+---
+
+### ✅ Before You Push — Checklist
+
+```
+[ ] My branch is up to date with dev (git pull origin dev)
+[ ] I have tested my changes locally
+[ ] No console.logs or debug code left behind
+[ ] Lint and type checks pass (npm run check)
+[ ] My commit messages follow the convention
+[ ] I have not touched .env or committed any secrets
+[ ] I have created a PR and assigned a reviewer
+```
+
+---
+
 ## 📝 License
 
-ISC
+MIT License © 2026 Dreams Cafe, Inc. All rights reserved.
