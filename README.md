@@ -22,7 +22,7 @@ Modern, full-stack solution for Dreams Cafe — featuring online food ordering f
 
 ## 🍽 About Dreams Cafe
 
-**Dreams Cafe** is a family restaurant and coffee shop located in Biratnagar, Morang. We offer a warm dining experience for families along with online food delivery to your doorstep.
+**Dreams Cafe** is a family restaurant and coffee shop located in Biratchowk, Morang. We offer a warm dining experience for families along with online food delivery to your doorstep.
 
 | Detail        | Info                                                                 |
 | ------------- | -------------------------------------------------------------------- |
