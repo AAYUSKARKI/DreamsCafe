@@ -2,6 +2,7 @@ import cors from "cors";
 import express, { type Express } from "express";
 import helmet from "helmet";
 import { userRouter } from "@/api/user/userRouter";
+import { categoryRouter } from "./api/category/categoryRouter";
 import { menuItemRouter } from "./api/menuItem/menuItemRouter";
 import { openAPIRouter } from "@/api-docs/openAPIRouter";
 import errorHandler from "@/common/middleware/errorHandler";
@@ -27,6 +28,7 @@ if (env.NODE_ENV !== "development") {
 // Routes
 app.use("/health-check", healthCheckRouter);
 app.use("/user", userRouter);
+app.use("/categories", categoryRouter);
 app.use("/menu-items", menuItemRouter);
 
 // Swagger UI
