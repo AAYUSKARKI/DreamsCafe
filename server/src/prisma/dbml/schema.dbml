@@ -1,0 +1,129 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table User {
+  id String [pk]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  deletedAt DateTime
+  name String [not null]
+  email String [unique, not null]
+  password String [not null]
+  role Role [not null, default: 'USER']
+  isActive Boolean [not null, default: true]
+  forgotPasswordToken String [unique]
+  forgotPasswordTokenExpiresAt DateTime
+  authVersion Int [not null, default: 1]
+  refreshTokens RefreshToken [not null]
+  orders Order [not null]
+  processedOrders Order [not null]
+}
+
+Table RefreshToken {
+  id String [pk]
+  token String [unique, not null]
+  userId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  expiresAt DateTime [not null]
+  revoked Boolean [not null, default: false]
+  ip String
+  userAgent String
+  version Int [not null, default: 1]
+  user User [not null]
+}
+
+Table Category {
+  id String [pk]
+  name String [unique, not null]
+  order Int [not null, default: 0]
+  items MenuItem [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table MenuItem {
+  id String [pk]
+  name String [not null]
+  description String
+  price Decimal [not null]
+  image String [not null]
+  isVeg Boolean [not null, default: false]
+  isAvailable Boolean [not null, default: true]
+  categoryId String [not null]
+  category Category [not null]
+  orderItems OrderItem [not null]
+}
+
+Table Order {
+  id String [pk]
+  shortId Int [increment, unique, not null]
+  status OrderStatus [not null, default: 'PENDING']
+  subTotal Decimal [not null]
+  taxAmount Decimal [not null, default: 0]
+  discount Decimal [not null, default: 0]
+  grandTotal Decimal [not null]
+  paymentMethod PaymentMethod [not null, default: 'CASH']
+  paymentStatus PaymentStatus [not null, default: 'UNPAID']
+  userId String [not null]
+  user User [not null]
+  phone String [not null]
+  address String [not null]
+  orderNote String
+  processedById String
+  processedBy User
+  items OrderItem [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+}
+
+Table OrderItem {
+  id String [pk]
+  orderId String [not null]
+  order Order [not null]
+  menuItemId String [not null]
+  menuItem MenuItem [not null]
+  quantity Int [not null]
+  price Decimal [not null]
+  notes String
+}
+
+Enum Role {
+  ADMIN
+  CASHIER
+  USER
+}
+
+Enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  ON_THE_WAY
+  COMPLETED
+  CANCELLED
+}
+
+Enum PaymentMethod {
+  CASH
+  KHALTI
+  ESEWA
+  FONEPAY
+}
+
+Enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+Ref: RefreshToken.userId > User.id [delete: Cascade]
+
+Ref: MenuItem.categoryId > Category.id
+
+Ref: Order.userId > User.id
+
+Ref: Order.processedById > User.id
+
+Ref: OrderItem.orderId > Order.id [delete: Cascade]
+
+Ref: OrderItem.menuItemId > MenuItem.id

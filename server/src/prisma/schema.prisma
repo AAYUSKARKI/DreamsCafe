@@ -7,6 +7,10 @@ datasource db {
   provider = "postgresql"
 }
 
+generator dbml {
+  provider = "prisma-dbml-generator"
+}   
+
 enum Role {
   ADMIN
   CASHIER
