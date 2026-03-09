@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   ADMIN
+  CASHIER
   USER
 }
 
@@ -20,17 +21,19 @@ model User {
   name                         String
   email                        String         @unique
   password                     String
-  role                         Role
+  role                         Role           @default(USER)
   isActive                     Boolean        @default(true)
   forgotPasswordToken          String?        @unique
   forgotPasswordTokenExpiresAt DateTime?
   authVersion                  Int            @default(1)
+  
+  // Relations
   refreshTokens                RefreshToken[]
+  orders                       Order[]        @relation("CustomerOrders")
+  processedOrders              Order[]        @relation("OrderProcessor")
 
   @@index([email])
   @@index([role, isActive])
-  @@index([deletedAt])
-  @@index([id, isActive, deletedAt, authVersion])
 }
 
 model RefreshToken {
@@ -46,4 +49,103 @@ model RefreshToken {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, revoked])
+}
+
+// --- MENU MANAGEMENT ---
+
+model Category {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  order     Int        @default(0) // To control display order on the app
+  items     MenuItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model MenuItem {
+  id          String      @id @default(uuid())
+  name        String
+  description String?
+  price       Decimal     @db.Decimal(10, 2)
+  image       String
+  isVeg       Boolean     @default(false)
+  isAvailable Boolean     @default(true)
+  categoryId  String
+  category    Category    @relation(fields: [categoryId], references: [id])
+  orderItems  OrderItem[]
+  
+  @@index([categoryId, isAvailable, isVeg])
+}
+
+// --- ORDERING & BILLING ---
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  ON_THE_WAY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  KHALTI
+  ESEWA
+  FONEPAY
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  shortId         Int           @unique @default(autoincrement()) 
+  status          OrderStatus   @default(PENDING)
+  
+  // Financials
+  subTotal        Decimal       @db.Decimal(10, 2)
+  taxAmount       Decimal       @db.Decimal(10, 2) @default(0)
+  discount        Decimal       @db.Decimal(10, 2) @default(0)
+  grandTotal      Decimal       @db.Decimal(10, 2)
+  
+  paymentMethod   PaymentMethod @default(CASH)
+  paymentStatus   PaymentStatus @default(UNPAID)
+
+  // Customer Info (Strictly Authenticated)
+  userId          String        
+  user            User          @relation("CustomerOrders", fields: [userId], references: [id])
+  
+  // Snapshots (Mandatory for Delivery)
+  phone           String        
+  address         String        // Mandatory for home delivery
+  orderNote       String?       // Optional: "Gate code", "Call on arrival"
+  
+  // Internal Tracking
+  processedById   String?       
+  processedBy     User?         @relation("OrderProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+  
+  items           OrderItem[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id         String   @id @default(uuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  quantity   Int
+  price      Decimal  @db.Decimal(10, 2) // Price captured at the moment of order
+  notes      String?  // Special instructions per item
+  
+  @@index([orderId])
 }
