@@ -1,4 +1,8 @@
+import dotenv from "dotenv";
 import { z } from "zod";
+
+// Load .env file
+dotenv.config();
 
 const envSchema = z.object({
 	// Infrastructure
