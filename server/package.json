@@ -4,9 +4,9 @@
 	"description": "",
 	"main": "index.js",
 	"scripts": {
-		"build": "tsup",
-		"dev": "tsup --watch --onSuccess \"node dist/index.js\"",
-		"start": "node dist/index.js",
+		"build": "tsc && tsup",
+		"start:dev": "node --import=tsx --watch src/index.ts",
+		"start:prod": "node dist/index.js",
 		"lint": "biome check .",
 		"format": "biome format --write .",
 		"check": "biome check --write .",
@@ -28,7 +28,7 @@
 		]
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.4.5",
+		"@biomejs/biome": "^2.4.5",
 		"@commitlint/cli": "^20.4.3",
 		"@commitlint/config-conventional": "^20.4.3",
 		"@swc/core": "^1.15.18",
@@ -58,6 +58,7 @@
 		"@prisma/adapter-pg": "^7.4.2",
 		"@prisma/client": "^7.4.2",
 		"bcrypt": "^6.0.0",
+		"cloudinary": "^2.9.0",
 		"cors": "^2.8.6",
 		"express": "^5.2.1",
 		"express-rate-limit": "^8.3.0",
@@ -67,6 +68,7 @@
 		"nodemailer": "^8.0.1",
 		"pino": "^10.3.1",
 		"swagger-ui-express": "^5.0.1",
+		"terminal": "^0.1.4",
 		"uuid": "^13.0.0",
 		"vite-tsconfig-paths": "^6.1.1",
 		"winston": "^3.19.0",
