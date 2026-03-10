@@ -9,6 +9,7 @@ import errorHandler from "@/common/middleware/errorHandler";
 import rateLimiter from "@/common/middleware/rateLimiter";
 import { env } from "@/common/utils/envConfig";
 import { healthCheckRouter } from "./api/healthCheck/healthCheckRouter";
+import { orderRouter } from "./api/order/orderRouter";
 
 const app: Express = express();
 
@@ -30,6 +31,7 @@ app.use("/health-check", healthCheckRouter);
 app.use("/user", userRouter);
 app.use("/categories", categoryRouter);
 app.use("/menu-items", menuItemRouter);
+app.use("/orders", orderRouter);
 
 // Swagger UI
 app.use(openAPIRouter);

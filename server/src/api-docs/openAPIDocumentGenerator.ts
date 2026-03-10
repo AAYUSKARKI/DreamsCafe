@@ -6,6 +6,7 @@ import { healthCheckRegistry } from "@/api/healthCheck/healthCheckRouter";
 import { userRegistry } from "@/api/user/userRouter";
 import { categoryRegistry } from "@/api/category/categoryRouter";
 import { menuItemRegistry } from "@/api/menuItem/menuItemRouter";
+import { orderRegistry } from "@/api/order/orderRouter";
 
 export type OpenAPIDocument = ReturnType<
 	OpenApiGeneratorV3["generateDocument"]
@@ -17,6 +18,7 @@ export function generateOpenAPIDocument(): OpenAPIDocument {
 		userRegistry,
 		categoryRegistry,
 		menuItemRegistry,
+		orderRegistry
 	]);
 	const generator = new OpenApiGeneratorV3(registry.definitions);
 
