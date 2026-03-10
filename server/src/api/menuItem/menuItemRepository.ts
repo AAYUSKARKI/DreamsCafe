@@ -9,6 +9,19 @@ export class MenuItemRepository {
     });
   }
 
+  async findById(id: string): Promise<MenuItem | null> {
+    return prisma.menuItem.findUnique({
+      where: { id },
+      include: { category: true },
+    });
+  }
+
+  async findAvailableByIds(ids: string[]): Promise<MenuItem[]> {
+    return prisma.menuItem.findMany({
+      where: { id: { in: ids }, isAvailable: true },
+    });
+  }
+
   async findByCategory(categoryId: string): Promise<MenuItem[]> {
     return prisma.menuItem.findMany({
       where: { categoryId, isAvailable: true },
