@@ -1,6 +1,6 @@
+import dotenv from "dotenv";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
-import dotenv from "dotenv";
 export default defineConfig({
 	test: {
 		coverage: {
@@ -8,7 +8,7 @@ export default defineConfig({
 		},
 		globals: true,
 		restoreMocks: true,
-        env: dotenv.config({ path: ".env" }).parsed,
+		env: dotenv.config({ path: ".env" }).parsed,
 	},
 	plugins: [tsconfigPaths()],
 });
