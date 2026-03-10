@@ -12,25 +12,33 @@ export const menuItemRouter: Router = Router();
 menuItemRegistry.register("MenuItem", MenuItemResponseSchema);
 
 menuItemRegistry.registerPath({
-    method: "get",
-    path: "/menu-items",
-    summary: "Get all menu items",
-    tags: ["MenuItem"],
-    responses: createApiResponse(MenuItemResponseSchema.array(), "Success", StatusCodes.OK),
+	method: "get",
+	path: "/menu-items",
+	summary: "Get all menu items",
+	tags: ["MenuItem"],
+	responses: createApiResponse(
+		MenuItemResponseSchema.array(),
+		"Success",
+		StatusCodes.OK,
+	),
 });
 menuItemRouter.get("/", menuItemController.getAllMenuItems);
 
 menuItemRegistry.registerPath({
-    method: "post",
-    path: "/menu-items",
-    summary: "Create a menu item",
-    tags: ["MenuItem"],
-    security: [{ bearerAuth: [] }],
-    request: {
-        body: {
-            content: { "application/json": { schema: CreateMenuItemSchema } },
-        },
-    },
-    responses: createApiResponse(MenuItemResponseSchema, "Created", StatusCodes.CREATED),
+	method: "post",
+	path: "/menu-items",
+	summary: "Create a menu item",
+	tags: ["MenuItem"],
+	security: [{ bearerAuth: [] }],
+	request: {
+		body: {
+			content: { "application/json": { schema: CreateMenuItemSchema } },
+		},
+	},
+	responses: createApiResponse(
+		MenuItemResponseSchema,
+		"Created",
+		StatusCodes.CREATED,
+	),
 });
 menuItemRouter.post("/", verifyJWT, menuItemController.createMenuItem);
