@@ -2,11 +2,11 @@ import {
 	OpenAPIRegistry,
 	OpenApiGeneratorV3,
 } from "@asteasolutions/zod-to-openapi";
-import { healthCheckRegistry } from "@/api/healthCheck/healthCheckRouter";
-import { userRegistry } from "@/api/user/userRouter";
 import { categoryRegistry } from "@/api/category/categoryRouter";
+import { healthCheckRegistry } from "@/api/healthCheck/healthCheckRouter";
 import { menuItemRegistry } from "@/api/menuItem/menuItemRouter";
 import { orderRegistry } from "@/api/order/orderRouter";
+import { userRegistry } from "@/api/user/userRouter";
 
 export type OpenAPIDocument = ReturnType<
 	OpenApiGeneratorV3["generateDocument"]
@@ -18,7 +18,7 @@ export function generateOpenAPIDocument(): OpenAPIDocument {
 		userRegistry,
 		categoryRegistry,
 		menuItemRegistry,
-		orderRegistry
+		orderRegistry,
 	]);
 	const generator = new OpenApiGeneratorV3(registry.definitions);
 
