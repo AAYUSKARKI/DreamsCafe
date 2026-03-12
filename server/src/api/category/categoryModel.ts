@@ -16,6 +16,10 @@ export const categorySchema = z.object({
 		description: "Display priority for sorting in the UI (lower numbers first)",
 		example: 1,
 	}),
+	isActive: z.boolean().default(true).openapi({
+		description: "Whether the category is visible to customers",
+		example: true,
+	}),
 	createdAt: z.date().openapi({
 		description: "Timestamp when the category was created",
 	}),
@@ -24,10 +28,27 @@ export const categorySchema = z.object({
 	}),
 });
 
+export const CategoryIdParamSchema = z.object({
+	id: z.string().openapi({
+		description: "Unique identifier for the category",
+		example: "550e8400-e29b-41d4-a716-446655440000",
+	}),
+});
+
+export const ReorderCategorySchema = z.array(
+	z.object({
+		id: z.string(),
+		order: z.number().int(),
+	}),
+);
+
 // Schema for creating a new category
 export const CreateCategorySchema = categorySchema.pick({
 	name: true,
-	order: true,
+});
+
+export const ToggleCategorySchema = z.object({
+	isActive: z.boolean(),
 });
 
 // Schema for updating an existing category
@@ -40,3 +61,4 @@ export const CategoryResponseSchema = categorySchema;
 export type Category = z.infer<typeof categorySchema>;
 export type CreateCategory = z.infer<typeof CreateCategorySchema>;
 export type UpdateCategory = z.infer<typeof UpdateCategorySchema>;
+export type ReorderCategory = z.infer<typeof ReorderCategorySchema>;
