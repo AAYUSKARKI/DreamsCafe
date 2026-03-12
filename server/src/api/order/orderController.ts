@@ -6,17 +6,11 @@ import {
 } from "@/common/utils/serviceResponse";
 import { CreateOrderSchema } from "./orderModel";
 import { orderService } from "./orderService";
+import { AuthenticatedRequest } from "@/common/types/authRequest";
 
 class OrderController {
 	public createOrder: RequestHandler = async (req: Request, res: Response) => {
-		const user = req.user;
-		if (!user) {
-			return handleServiceResponse(
-				ServiceResponse.failure("Unauthorized", null, StatusCodes.UNAUTHORIZED),
-				res,
-			);
-		}
-
+		const { user } = req as AuthenticatedRequest;
 		const data = CreateOrderSchema.parse(req.body);
 		const serviceResponse = await orderService.createOrder(user.id, data);
 		return handleServiceResponse(serviceResponse, res);
@@ -30,20 +24,14 @@ class OrderController {
 	};
 
 	public getMyOrders: RequestHandler = async (req: Request, res: Response) => {
-		const user = req.user;
-		if (!user) {
-			return handleServiceResponse(
-				ServiceResponse.failure("Unauthorized", null, StatusCodes.UNAUTHORIZED),
-				res,
-			);
-		}
+		const { user } = req as AuthenticatedRequest;
 		const serviceResponse = await orderService.getUserOrderHistory(user.id);
 		return handleServiceResponse(serviceResponse, res);
 	};
 
 	public markAsPaid: RequestHandler = async (req: Request, res: Response) => {
 		const user = req.user;
-		if (!user) {
+		if (!user || (user.role !== "ADMIN" && user.role !== "CASHIER")) {
 			return handleServiceResponse(
 				ServiceResponse.failure("Unauthorized", null, StatusCodes.UNAUTHORIZED),
 				res,

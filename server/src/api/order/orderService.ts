@@ -43,7 +43,7 @@ export class OrderService {
 			}
 
 			const menuItemMap = new Map(menuItems.map((m) => [m.id, m]));
-			let subTotal = new Prisma.Decimal(0);
+			let totalAmount = new Prisma.Decimal(0);
 
 			// 2. Map Items & Calculate Totals using Decimal arithmetic
 			const orderItemsData: OrderItemInput[] = data.items.map((item) => {
@@ -54,8 +54,8 @@ export class OrderService {
 				const unitPrice = new Prisma.Decimal(menuItem.price);
 				const quantity = new Prisma.Decimal(item.quantity);
 
-				// Native Decimal multiplication: unitPrice * quantity
-				subTotal = subTotal.add(unitPrice.mul(quantity));
+				// Add to running total: unitPrice * quantity
+                totalAmount = totalAmount.add(unitPrice.mul(quantity));
 
 				return {
 					menuItemId: item.menuItemId,
@@ -65,20 +65,14 @@ export class OrderService {
 				};
 			});
 
-			// 3. Precise Financial Metadata
-			const taxRate = new Prisma.Decimal(0.13); // 13% VAT
-			const taxAmount = subTotal.mul(taxRate);
-			const grandTotal = subTotal.add(taxAmount);
-
 			const metadata: OrderMetadataInput = {
 				phone: data.phone,
 				address: data.address,
 				orderNote: data.orderNote ?? null,
 				paymentMethod: data.paymentMethod,
-				subTotal,
-				taxAmount,
+				subTotal: totalAmount,
 				discount: new Prisma.Decimal(0),
-				grandTotal,
+				grandTotal: totalAmount,
 			};
 
 			// 4. Modular Repository Call
@@ -108,6 +102,14 @@ export class OrderService {
 		cashierId: string,
 	): Promise<ServiceResponse<Order | null>> {
 		try {
+			const orderExisting = await this.orderRepository.findById(orderId);
+			if (!orderExisting) {
+				return ServiceResponse.failure(
+					"Order not found",
+					null,
+					StatusCodes.NOT_FOUND,
+				);
+			}
 			const updatedOrder = await this.orderRepository.updateStatus(orderId, {
 				paymentStatus: "PAID",
 				status: "COMPLETED",
@@ -132,6 +134,15 @@ export class OrderService {
 	async getOrderById(id: string): Promise<ServiceResponse<Order | null>> {
 		try {
 			const order = await this.orderRepository.findById(id);
+
+			if (!order) {
+				return ServiceResponse.failure(
+					"Order not found",
+					null,
+					StatusCodes.NOT_FOUND,
+				);
+			}
+
 			return ServiceResponse.success(
 				"Order retrieved successfully",
 				order,

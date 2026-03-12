@@ -106,6 +106,7 @@ export const OrderMetadataSchema = orderSchema.omit({
 	createdAt: true,
 	updatedAt: true,
 	paymentStatus: true,
+	taxAmount: true,
 });
 
 export const OrderItemInputSchema = orderItemSchema.omit({
