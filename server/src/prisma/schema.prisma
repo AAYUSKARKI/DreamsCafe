@@ -62,6 +62,7 @@ model Category {
   name      String     @unique
   order     Int        @default(0) // To control display order on the app
   items     MenuItem[]
+  isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
 }
