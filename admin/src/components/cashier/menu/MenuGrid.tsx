@@ -1,0 +1,19 @@
+import type { MenuItem } from "../../../types";
+import MenuItemCard from "./MenuitemCard";
+
+interface Props {
+  items: MenuItem[];
+}
+
+export default function MenuGrid({ items }: Props) {
+  return (
+    <div className="grid grid-cols-4 gap-4">
+      {items.map((item) => (
+        <MenuItemCard
+          key={item.id}
+          item={item}
+        />
+      ))}
+    </div>
+  );
+}

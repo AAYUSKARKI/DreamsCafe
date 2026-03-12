@@ -1,56 +1,77 @@
-import React, { useState } from 'react';
-import Sidebar from '../components/common/Sidebar';
-import POS from '../components/cashier/POS';
-import Tea from '../components/cashier/Tea';
-import Coffee from '../components/cashier/Coffee';
-import ColdDrinks from '../components/cashier/ColdDrinks';
-import Veg from '../components/cashier/Veg';
-import NonVeg from '../components/cashier/NonVeg';
-import OrderHistory from '../components/cashier/OrderHistory';
+import React, { useState } from "react";
+import Sidebar from "../components/common/Sidebar";
+import POS from "../components/cashier/posCart/POS";
+import OrderHistory from "../components/cashier/OrderHistory";
+import SearchBar from "../components/cashier/SeachBar";
+import MenuGrid from "../components/cashier/menu/MenuGrid";
+import menuData from "../utils/mock.json";
+import type { MenuItem } from "../types";
 
-interface CashierLayoutProps {
-  children: React.ReactNode;
-}
+// context for cart state
+import { CartProvider } from "../contexts/CartContext";
 
-const CashierLayout: React.FC<CashierLayoutProps> = ({ children }) => {
-  const [activeItem, setActiveItem] = useState('Tea');
+const CashierLayout: React.FC = () => {
+  const [activeCategory, setActiveCategory] = useState("American");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const cashierMenuItems = [
-    'Tea',
-    'Coffee',
-    'Cold Drinks',
-    'Veg',
-    'Non-Veg',
-    'Order History'
+    "American",
+    "Asian",
+    "Italian",
+    "Pakistani",
+    "Mexican",
+    "Order History",
   ];
 
+  const filteredItems: MenuItem[] = menuData
+    .filter((item) => {
+      // search overrides category
+      if (searchQuery.trim() !== "") {
+        return item.name
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase());
+      }
+      return item.category.name === activeCategory;
+    })
+    .map((item) => ({ ...item, price: Number(item.price) } as MenuItem));
+
   const renderContent = () => {
-    switch (activeItem) {
-      case 'Tea':
-        return <Tea />;
-      case 'Coffee':
-        return <Coffee />;
-      case 'Cold Drinks':
-        return <ColdDrinks />;
-      case 'Veg':
-        return <Veg />;
-      case 'Non-Veg':
-        return <NonVeg />;
-      case 'Order History':
-        return <OrderHistory />;
-      default:
-        return <Tea />;
+    if (activeCategory === "Order History") {
+      return <OrderHistory />;
     }
+
+    return <MenuGrid items={filteredItems} />;
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar items={cashierMenuItems} activeItem={activeItem} onItemClick={setActiveItem} />
+    <CartProvider>
+      <div className="flex h-screen">
+
+      <Sidebar
+        items={cashierMenuItems}
+        activeItem={activeCategory}
+        onItemClick={setActiveCategory}
+      />
+
       <div className="flex-1 flex flex-col">
-        <header className="bg-green-600 text-white p-4">Cashier Header</header>
-        <main className="flex-1 p-4">{renderContent()}</main>
+
+        <header className="  p-4">
+          <SearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+          />
+        </header>
+
+        <main className="flex-1 p-4">
+          {renderContent()}
+        </main>
+
       </div>
-    </div>
+
+      <POS />
+
+      </div>
+    </CartProvider>
   );
 };
 
