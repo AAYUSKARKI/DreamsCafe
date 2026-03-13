@@ -10,142 +10,146 @@ const VALID_ORDER_ID = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 const VALID_MENU_ITEM_ID = "6ba7b811-9dad-11d1-80b4-00c04fd430c8";
 
 vi.mock("../orderService", () => ({
-    orderService: {
-        createOrder: vi.fn(),
-        getOrderById: vi.fn(),
-        getMyOrders: vi.fn(), // Fixed naming to match your router/service
-        markAsPaid: vi.fn(),
-        cancelOrder: vi.fn(),
-        getAllOrders: vi.fn(),
-        getStats: vi.fn(), // Fixed naming to match your router/service
-        updateOrderStatus: vi.fn(),
-        applyDiscount: vi.fn(),
-        refundOrder: vi.fn(),
-    },
+	orderService: {
+		createOrder: vi.fn(),
+		getOrderById: vi.fn(),
+		getMyOrders: vi.fn(), // Fixed naming to match your router/service
+		markAsPaid: vi.fn(),
+		cancelOrder: vi.fn(),
+		getAllOrders: vi.fn(),
+		getStats: vi.fn(), // Fixed naming to match your router/service
+		updateOrderStatus: vi.fn(),
+		applyDiscount: vi.fn(),
+		refundOrder: vi.fn(),
+	},
 }));
 
 vi.mock("@/common/utils/serviceResponse", async () => {
-    const actual = await vi.importActual("@/common/utils/serviceResponse");
-    return {
-        ...actual,
-        handleServiceResponse: vi.fn((serviceResponse, res) => {
-            return res.status(serviceResponse.statusCode).send(serviceResponse);
-        }),
-    };
+	const actual = await vi.importActual("@/common/utils/serviceResponse");
+	return {
+		...actual,
+		handleServiceResponse: vi.fn((serviceResponse, res) => {
+			return res.status(serviceResponse.statusCode).send(serviceResponse);
+		}),
+	};
 });
 
 describe("OrderController", () => {
-    let mockResponse: any;
+	let mockResponse: any;
 
-    beforeEach(() => {
-        vi.clearAllMocks();
-        mockResponse = {
-            status: vi.fn().mockReturnThis(),
-            send: vi.fn().mockReturnThis(),
-            json: vi.fn().mockReturnThis(),
-        };
-    });
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mockResponse = {
+			status: vi.fn().mockReturnThis(),
+			send: vi.fn().mockReturnThis(),
+			json: vi.fn().mockReturnThis(),
+		};
+	});
 
-    describe("createOrder", () => {
-        it("calls service and returns success", async () => {
-            const mockInput = {
-                phone: "9812345678",
-                address: "Biratnagar",
-                items: [{ menuItemId: VALID_MENU_ITEM_ID, quantity: 1 }],
-                paymentMethod: "CASH",
-            };
-            const mockRequest = {
-                user: { id: VALID_USER_ID },
-                body: mockInput,
-            } as any;
+	describe("createOrder", () => {
+		it("calls service and returns success", async () => {
+			const mockInput = {
+				phone: "9812345678",
+				address: "Biratnagar",
+				items: [{ menuItemId: VALID_MENU_ITEM_ID, quantity: 1 }],
+				paymentMethod: "CASH",
+			};
+			const mockRequest = {
+				user: { id: VALID_USER_ID },
+				body: mockInput,
+			} as any;
 
-            const successResponse = ServiceResponse.success(
-                "Created",
-                { id: VALID_ORDER_ID },
-                StatusCodes.CREATED,
-            );
-            (orderService.createOrder as Mock).mockResolvedValue(successResponse);
+			const successResponse = ServiceResponse.success(
+				"Created",
+				{ id: VALID_ORDER_ID },
+				StatusCodes.CREATED,
+			);
+			(orderService.createOrder as Mock).mockResolvedValue(successResponse);
 
-            await orderController.createOrder(mockRequest, mockResponse, vi.fn());
+			await orderController.createOrder(mockRequest, mockResponse, vi.fn());
 
-            expect(orderService.createOrder).toHaveBeenCalledWith(
-                VALID_USER_ID,
-                expect.objectContaining({ phone: "9812345678" }),
-            );
-            expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.CREATED);
-        });
-    });
+			expect(orderService.createOrder).toHaveBeenCalledWith(
+				VALID_USER_ID,
+				expect.objectContaining({ phone: "9812345678" }),
+			);
+			expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.CREATED);
+		});
+	});
 
-    describe("getOrderById", () => {
-        it("allows a USER to see their own order", async () => {
-            const mockRequest = {
-                user: { id: VALID_USER_ID, role: "USER" },
-                params: { id: VALID_ORDER_ID },
-            } as any;
+	describe("getOrderById", () => {
+		it("allows a USER to see their own order", async () => {
+			const mockRequest = {
+				user: { id: VALID_USER_ID, role: "USER" },
+				params: { id: VALID_ORDER_ID },
+			} as any;
 
-            const orderData = { id: VALID_ORDER_ID, userId: VALID_USER_ID };
-            (orderService.getOrderById as Mock).mockResolvedValue(
-                ServiceResponse.success("Found", orderData),
-            );
+			const orderData = { id: VALID_ORDER_ID, userId: VALID_USER_ID };
+			(orderService.getOrderById as Mock).mockResolvedValue(
+				ServiceResponse.success("Found", orderData),
+			);
 
-            await orderController.getOrderById(mockRequest, mockResponse, vi.fn());
+			await orderController.getOrderById(mockRequest, mockResponse, vi.fn());
 
-            expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
-        });
+			expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
+		});
 
-        it("returns 403 if a USER tries to see someone else's order", async () => {
-            const mockRequest = {
-                user: { id: VALID_USER_ID, role: "USER" },
-                params: { id: VALID_ORDER_ID },
-            } as any;
+		it("returns 403 if a USER tries to see someone else's order", async () => {
+			const mockRequest = {
+				user: { id: VALID_USER_ID, role: "USER" },
+				params: { id: VALID_ORDER_ID },
+			} as any;
 
-            const orderData = { id: VALID_ORDER_ID, userId: "other-user-uuid" };
-            (orderService.getOrderById as Mock).mockResolvedValue(
-                ServiceResponse.success("Found", orderData),
-            );
+			const orderData = { id: VALID_ORDER_ID, userId: "other-user-uuid" };
+			(orderService.getOrderById as Mock).mockResolvedValue(
+				ServiceResponse.success("Found", orderData),
+			);
 
-            await orderController.getOrderById(mockRequest, mockResponse, vi.fn());
+			await orderController.getOrderById(mockRequest, mockResponse, vi.fn());
 
-            expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
-        });
-    });
+			expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
+		});
+	});
 
-    describe("applyDiscount", () => {
-        it("calls service with valid body", async () => {
-            const mockRequest = {
-                params: { id: VALID_ORDER_ID },
-                body: { discount: 50 }, // Updated to match your schema
-            } as any;
+	describe("applyDiscount", () => {
+		it("calls service with valid body", async () => {
+			const mockRequest = {
+				params: { id: VALID_ORDER_ID },
+				body: { discount: 50 }, // Updated to match your schema
+			} as any;
 
-            (orderService.applyDiscount as Mock).mockResolvedValue(
-                ServiceResponse.success("Applied", {}),
-            );
+			(orderService.applyDiscount as Mock).mockResolvedValue(
+				ServiceResponse.success("Applied", {}),
+			);
 
-            await orderController.applyDiscount(mockRequest, mockResponse, vi.fn());
+			await orderController.applyDiscount(mockRequest, mockResponse, vi.fn());
 
-            expect(orderService.applyDiscount).toHaveBeenCalledWith(
-                VALID_ORDER_ID,
-                expect.objectContaining({ discount: 50 }),
-            );
-            expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
-        });
-    });
+			expect(orderService.applyDiscount).toHaveBeenCalledWith(
+				VALID_ORDER_ID,
+				expect.objectContaining({ discount: 50 }),
+			);
+			expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
+		});
+	});
 
-    describe("cancelOrder", () => {
-        it("passes user role to the service for policy enforcement", async () => {
-            const mockRequest = {
-                user: { id: VALID_USER_ID, role: "USER" },
-                params: { id: VALID_ORDER_ID },
-                body: { reason: "Customer changed mind" } // Added body if required by schema
-            } as any;
+	describe("cancelOrder", () => {
+		it("passes user role to the service for policy enforcement", async () => {
+			const mockRequest = {
+				user: { id: VALID_USER_ID, role: "USER" },
+				params: { id: VALID_ORDER_ID },
+				body: { reason: "Customer changed mind" }, // Added body if required by schema
+			} as any;
 
-            (orderService.cancelOrder as Mock).mockResolvedValue(
-                ServiceResponse.success("Cancelled", {}),
-            );
+			(orderService.cancelOrder as Mock).mockResolvedValue(
+				ServiceResponse.success("Cancelled", {}),
+			);
 
-            await orderController.cancelOrder(mockRequest, mockResponse, vi.fn());
+			await orderController.cancelOrder(mockRequest, mockResponse, vi.fn());
 
-            expect(orderService.cancelOrder).toHaveBeenCalledWith(VALID_ORDER_ID, VALID_USER_ID, "USER");
-        });
-    });
+			expect(orderService.cancelOrder).toHaveBeenCalledWith(
+				VALID_ORDER_ID,
+				VALID_USER_ID,
+				"USER",
+			);
+		});
+	});
 });

@@ -273,14 +273,12 @@ export const OrderQuerySchema = z
 
 		search: z.string().max(100).optional().openapi({ example: "1042" }), // shortId or phone
 
-		from: z
-			.iso
+		from: z.iso
 			.datetime({ message: "Invalid date format for 'from'" })
 			.optional()
 			.openapi({ example: "2024-01-01T00:00:00Z" }),
 
-		to: z
-			.iso
+		to: z.iso
 			.datetime({ message: "Invalid date format for 'to'" })
 			.optional()
 			.openapi({ example: "2024-12-31T23:59:59Z" }),
