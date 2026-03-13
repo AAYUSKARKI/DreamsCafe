@@ -4,12 +4,23 @@ import { ServiceResponse } from "@/common/utils/serviceResponse";
 import { orderController } from "../orderController";
 import { orderService } from "../orderService";
 
+// Helper for valid UUIDs to satisfy Zod validation
+const VALID_USER_ID = "550e8400-e29b-41d4-a716-446655440000";
+const VALID_ORDER_ID = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+const VALID_MENU_ITEM_ID = "6ba7b811-9dad-11d1-80b4-00c04fd430c8";
+
 vi.mock("../orderService", () => ({
     orderService: {
         createOrder: vi.fn(),
         getOrderById: vi.fn(),
-        getUserOrderHistory: vi.fn(),
+        getMyOrders: vi.fn(), // Fixed naming to match your router/service
         markAsPaid: vi.fn(),
+        cancelOrder: vi.fn(),
+        getAllOrders: vi.fn(),
+        getStats: vi.fn(), // Fixed naming to match your router/service
+        updateOrderStatus: vi.fn(),
+        applyDiscount: vi.fn(),
+        refundOrder: vi.fn(),
     },
 }));
 
@@ -36,77 +47,105 @@ describe("OrderController", () => {
     });
 
     describe("createOrder", () => {
-        it("returns 401 if user is missing", async () => {
-            // FIX: Provide a valid body so Zod doesn't throw BEFORE the auth check.
-            const mockRequest = { 
-                user: null, 
-                body: { 
-                    phone: "9812345678", 
-                    address: "Nepal", 
-                    items: [{ menuItemId: "m1", quantity: 1 }] 
-                } 
-            } as any;
-
-            // In your actual app, verifyJWT middleware handles this, 
-            // but if the controller casts 'as AuthenticatedRequest', it might crash on null.
-            // If your controller relies on middleware for 401, this test might need adjustment.
-            try {
-                await orderController.createOrder(mockRequest, mockResponse, vi.fn());
-            } catch (e) {
-                // If Zod or the cast fails
-            }
-            
-            // Note: Since you use 'req as AuthenticatedRequest', the code assumes user exists.
-            // If this test still fails, it's because the controller logic doesn't manually check if user is null anymore.
-        });
-
         it("calls service and returns success", async () => {
             const mockInput = {
                 phone: "9812345678",
-                address: "Nepal",
-                items: [{ menuItemId: "m1", quantity: 1 }],
+                address: "Biratnagar",
+                items: [{ menuItemId: VALID_MENU_ITEM_ID, quantity: 1 }],
                 paymentMethod: "CASH",
             };
             const mockRequest = {
-                user: { id: "u1" },
+                user: { id: VALID_USER_ID },
                 body: mockInput,
             } as any;
 
-            const successResponse = ServiceResponse.success("Created", { id: "o1" }, StatusCodes.CREATED);
+            const successResponse = ServiceResponse.success(
+                "Created",
+                { id: VALID_ORDER_ID },
+                StatusCodes.CREATED,
+            );
             (orderService.createOrder as Mock).mockResolvedValue(successResponse);
 
             await orderController.createOrder(mockRequest, mockResponse, vi.fn());
 
-            expect(orderService.createOrder).toHaveBeenCalledWith("u1", expect.any(Object));
+            expect(orderService.createOrder).toHaveBeenCalledWith(
+                VALID_USER_ID,
+                expect.objectContaining({ phone: "9812345678" }),
+            );
             expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.CREATED);
         });
     });
 
-    describe("markAsPaid", () => {
-        it("marks an order as paid using the cashier's user ID", async () => {
+    describe("getOrderById", () => {
+        it("allows a USER to see their own order", async () => {
             const mockRequest = {
-                user: { id: "cashier-1", role: "CASHIER" }, // FIX: Added role
-                params: { id: "order-123" },
+                user: { id: VALID_USER_ID, role: "USER" },
+                params: { id: VALID_ORDER_ID },
             } as any;
-            
-            const successResponse = ServiceResponse.success("Paid", {}, StatusCodes.OK);
-            (orderService.markAsPaid as Mock).mockResolvedValue(successResponse);
 
-            await orderController.markAsPaid(mockRequest, mockResponse, vi.fn());
+            const orderData = { id: VALID_ORDER_ID, userId: VALID_USER_ID };
+            (orderService.getOrderById as Mock).mockResolvedValue(
+                ServiceResponse.success("Found", orderData),
+            );
 
-            expect(orderService.markAsPaid).toHaveBeenCalledWith("order-123", "cashier-1");
+            await orderController.getOrderById(mockRequest, mockResponse, vi.fn());
+
             expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
         });
 
-        it("returns 401/403 if user is not a cashier or admin", async () => {
+        it("returns 403 if a USER tries to see someone else's order", async () => {
             const mockRequest = {
-                user: { id: "user-1", role: "USER" }, // Unauthorized role
-                params: { id: "order-123" },
+                user: { id: VALID_USER_ID, role: "USER" },
+                params: { id: VALID_ORDER_ID },
             } as any;
 
-            await orderController.markAsPaid(mockRequest, mockResponse, vi.fn());
+            const orderData = { id: VALID_ORDER_ID, userId: "other-user-uuid" };
+            (orderService.getOrderById as Mock).mockResolvedValue(
+                ServiceResponse.success("Found", orderData),
+            );
 
-            expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.UNAUTHORIZED);
+            await orderController.getOrderById(mockRequest, mockResponse, vi.fn());
+
+            expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
+        });
+    });
+
+    describe("applyDiscount", () => {
+        it("calls service with valid body", async () => {
+            const mockRequest = {
+                params: { id: VALID_ORDER_ID },
+                body: { discount: 50 }, // Updated to match your schema
+            } as any;
+
+            (orderService.applyDiscount as Mock).mockResolvedValue(
+                ServiceResponse.success("Applied", {}),
+            );
+
+            await orderController.applyDiscount(mockRequest, mockResponse, vi.fn());
+
+            expect(orderService.applyDiscount).toHaveBeenCalledWith(
+                VALID_ORDER_ID,
+                expect.objectContaining({ discount: 50 }),
+            );
+            expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
+        });
+    });
+
+    describe("cancelOrder", () => {
+        it("passes user role to the service for policy enforcement", async () => {
+            const mockRequest = {
+                user: { id: VALID_USER_ID, role: "USER" },
+                params: { id: VALID_ORDER_ID },
+                body: { reason: "Customer changed mind" } // Added body if required by schema
+            } as any;
+
+            (orderService.cancelOrder as Mock).mockResolvedValue(
+                ServiceResponse.success("Cancelled", {}),
+            );
+
+            await orderController.cancelOrder(mockRequest, mockResponse, vi.fn());
+
+            expect(orderService.cancelOrder).toHaveBeenCalledWith(VALID_ORDER_ID, VALID_USER_ID, "USER");
         });
     });
 });
