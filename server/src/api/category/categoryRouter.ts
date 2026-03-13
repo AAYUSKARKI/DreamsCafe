@@ -3,6 +3,9 @@ import { Router } from "express";
 import { StatusCodes } from "http-status-codes";
 import { createApiResponse } from "@/api-docs/openAPIResponseBuilders";
 import { verifyJWT } from "@/common/middleware/verifyJWT";
+import { checkRole } from "@/common/middleware/verifyRole";
+import { validateRequest } from "@/common/utils/httpHandler";
+import { Role } from "@/generated/prisma/enums";
 import { categoryController } from "./categoryController";
 import {
 	CategoryIdParamSchema,
@@ -18,10 +21,75 @@ export const categoryRouter: Router = Router();
 
 categoryRegistry.register("Category", categorySchema);
 
+const bearerAuth = [{ bearerAuth: [] }];
+const idParam = [
+	{
+		name: "id",
+		in: "path" as const,
+		required: true,
+		schema: { type: "string" as const, format: "uuid" },
+	},
+];
+
+// ─────────────────────────────────────────────
+// STATIC ROUTES  (must come before /:id)
+// ─────────────────────────────────────────────
+
+// GET /categories/all — admin: includes inactive
+categoryRegistry.registerPath({
+	method: "get",
+	path: "/categories/all",
+	summary: "Get all categories including inactive ones (Admin only)",
+	tags: ["Category"],
+	security: bearerAuth,
+	responses: createApiResponse(
+		categorySchema.array(),
+		"Success",
+		StatusCodes.OK,
+	),
+});
+categoryRouter.get(
+	"/all",
+	verifyJWT,
+	checkRole([Role.ADMIN]),
+	categoryController.getAllCategoriesAdmin,
+);
+
+// PATCH /categories/reorder — must be above /:id
+categoryRegistry.registerPath({
+	method: "patch",
+	path: "/categories/reorder",
+	summary: "Bulk reorder categories (Admin only)",
+	tags: ["Category"],
+	security: bearerAuth,
+	request: {
+		body: {
+			content: { "application/json": { schema: ReorderCategorySchema } },
+		},
+	},
+	responses: createApiResponse(
+		categorySchema.array(),
+		"Categories reordered",
+		StatusCodes.OK,
+	),
+});
+categoryRouter.patch(
+	"/reorder",
+	verifyJWT,
+	checkRole([Role.ADMIN]),
+	validateRequest(ReorderCategorySchema),
+	categoryController.reorderCategories,
+);
+
+// ─────────────────────────────────────────────
+// PUBLIC ROUTES
+// ─────────────────────────────────────────────
+
+// GET /categories
 categoryRegistry.registerPath({
 	method: "get",
 	path: "/categories",
-	summary: "Get all categories",
+	summary: "Get all active categories (public)",
 	tags: ["Category"],
 	responses: createApiResponse(
 		categorySchema.array(),
@@ -31,12 +99,28 @@ categoryRegistry.registerPath({
 });
 categoryRouter.get("/", categoryController.getAllCategories);
 
+// GET /categories/:id
+categoryRegistry.registerPath({
+	method: "get",
+	path: "/categories/{id}",
+	summary: "Get a category by ID",
+	tags: ["Category"],
+	parameters: idParam,
+	responses: createApiResponse(categorySchema, "Success", StatusCodes.OK),
+});
+categoryRouter.get("/:id", categoryController.getCategoryById);
+
+// ─────────────────────────────────────────────
+// ADMIN ROUTES
+// ─────────────────────────────────────────────
+
+// POST /categories
 categoryRegistry.registerPath({
 	method: "post",
 	path: "/categories",
-	summary: "Create a new category",
+	summary: "Create a new category (Admin only)",
 	tags: ["Category"],
-	security: [{ bearerAuth: [] }],
+	security: bearerAuth,
 	request: {
 		body: {
 			content: { "application/json": { schema: CreateCategorySchema } },
@@ -48,30 +132,23 @@ categoryRegistry.registerPath({
 		StatusCodes.CREATED,
 	),
 });
-categoryRouter.post("/", verifyJWT, categoryController.createCategory);
-
-// GET /categories/:id
-categoryRegistry.registerPath({
-	method: "get",
-	path: "/categories/{id}",
-	summary: "Get a category by ID",
-	tags: ["Category"],
-	request: {
-		params: CategoryIdParamSchema,
-	},
-	responses: createApiResponse(categorySchema, "Success", StatusCodes.OK),
-});
-categoryRouter.get("/:id", categoryController.getCategoryById);
+categoryRouter.post(
+	"/",
+	verifyJWT,
+	checkRole([Role.ADMIN]),
+	validateRequest(CreateCategorySchema),
+	categoryController.createCategory,
+);
 
 // PATCH /categories/:id
 categoryRegistry.registerPath({
 	method: "patch",
 	path: "/categories/{id}",
-	summary: "Update an existing category",
+	summary: "Update a category (Admin only)",
 	tags: ["Category"],
-	security: [{ bearerAuth: [] }],
+	security: bearerAuth,
+	parameters: idParam,
 	request: {
-		params: CategoryIdParamSchema,
 		body: {
 			content: { "application/json": { schema: UpdateCategorySchema } },
 		},
@@ -82,34 +159,23 @@ categoryRegistry.registerPath({
 		StatusCodes.OK,
 	),
 });
-categoryRouter.patch("/:id", verifyJWT, categoryController.updateCategory);
+categoryRouter.patch(
+	"/:id",
+	verifyJWT,
+	checkRole([Role.ADMIN]),
+	validateRequest(UpdateCategorySchema),
+	categoryController.updateCategory,
+);
 
-// DELETE /categories/:id
-categoryRegistry.registerPath({
-	method: "delete",
-	path: "/categories/{id}",
-	summary: "Delete a category",
-	tags: ["Category"],
-	security: [{ bearerAuth: [] }],
-	request: {
-		params: CategoryIdParamSchema,
-	},
-	responses: createApiResponse(
-		categorySchema,
-		"Category deleted",
-		StatusCodes.OK,
-	),
-});
-categoryRouter.delete("/:id", verifyJWT, categoryController.deleteCategory);
-
+// PATCH /categories/:id/status
 categoryRegistry.registerPath({
 	method: "patch",
 	path: "/categories/{id}/status",
-	summary: "Toggle category visibility",
+	summary: "Toggle category visibility (Admin only)",
 	tags: ["Category"],
-	security: [{ bearerAuth: [] }],
+	security: bearerAuth,
+	parameters: idParam,
 	request: {
-		params: CategoryIdParamSchema,
 		body: {
 			content: { "application/json": { schema: ToggleCategorySchema } },
 		},
@@ -120,33 +186,31 @@ categoryRegistry.registerPath({
 		StatusCodes.OK,
 	),
 });
+categoryRouter.patch(
+	"/:id/status",
+	verifyJWT,
+	checkRole([Role.ADMIN]),
+	validateRequest(ToggleCategorySchema),
+	categoryController.toggleActive,
+);
 
-categoryRouter.patch("/:id/status", verifyJWT, categoryController.toggleActive);
-
+// DELETE /categories/:id
 categoryRegistry.registerPath({
-	method: "patch",
-	path: "/categories/reorder",
-	summary: "Bulk reorder categories",
+	method: "delete",
+	path: "/categories/{id}",
+	summary: "Delete a category (Admin only) — blocked if it has menu items",
 	tags: ["Category"],
-	security: [{ bearerAuth: [] }],
-	request: {
-		body: {
-			content: {
-				"application/json": {
-					schema: ReorderCategorySchema,
-				},
-			},
-		},
-	},
+	security: bearerAuth,
+	parameters: idParam,
 	responses: createApiResponse(
-		categorySchema.array(), // Changed from z.null()
-		"Order updated and fresh list returned",
+		categorySchema,
+		"Category deleted",
 		StatusCodes.OK,
 	),
 });
-
-categoryRouter.patch(
-	"/reorder",
+categoryRouter.delete(
+	"/:id",
 	verifyJWT,
-	categoryController.reorderCategories,
+	checkRole([Role.ADMIN]),
+	categoryController.deleteCategory,
 );
