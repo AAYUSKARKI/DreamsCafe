@@ -1,857 +1,857 @@
 {
-  "success": true,
-  "message": "Menu items retrieved",
-  "data": [
-    {
-      "id": "ee03d0e2-4008-4872-87ba-b6eb111ef8aa",
-      "name": "Classic Margherita Pizza",
-      "description": "Preheat the oven to 475°F (245°C). Roll out the pizza dough and spread tomato sauce evenly. Top with slices of fresh mozzarella and fresh basil leaves. Drizzle with olive oil and season with salt and",
-      "price": "377.01",
-      "image": "https://cdn.dummyjson.com/recipe-images/1.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "609492d5-0c17-4e34-bfc9-2007880cdae5",
-      "name": "Vegetarian Stir-Fry",
-      "description": "In a wok, heat sesame oil over medium-high heat. Add minced ginger and garlic, sauté until fragrant. Add cubed tofu and stir-fry until golden brown. Add broccoli, carrots, and bell peppers. Cook unti",
-      "price": "206.98",
-      "image": "https://cdn.dummyjson.com/recipe-images/2.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
-      "category": {
-        "id": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
-        "name": "Asian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:52.690Z",
-        "updatedAt": "2026-03-09T03:02:52.690Z"
-      }
-    },
-    {
-      "id": "8388fc0c-f655-41d5-9f13-09375bd1bfb6",
-      "name": "Chocolate Chip Cookies",
-      "description": "Preheat the oven to 350°F (175°C). In a bowl, cream together softened butter, brown sugar, and white sugar. Beat in eggs one at a time, then stir in vanilla extract. Combine flour, baking soda, and s",
-      "price": "427.84",
-      "image": "https://cdn.dummyjson.com/recipe-images/3.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "337ebf1b-378c-4cd8-b01f-eee54fcab9d3",
-      "category": {
-        "id": "337ebf1b-378c-4cd8-b01f-eee54fcab9d3",
-        "name": "American",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:54.656Z",
-        "updatedAt": "2026-03-09T03:02:54.656Z"
-      }
-    },
-    {
-      "id": "da8eb9d6-b9f5-4915-969f-fc449b71bb30",
-      "name": "Chicken Alfredo Pasta",
-      "description": "Cook fettuccine pasta according to package instructions. In a pan, sauté sliced chicken in butter until fully cooked. Add minced garlic and cook until fragrant. Pour in heavy cream and grated Parmesa",
-      "price": "246.87",
-      "image": "https://cdn.dummyjson.com/recipe-images/4.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "7ee922d4-24ad-4212-885b-05f646b6008f",
-      "name": "Mango Salsa Chicken",
-      "description": "Season chicken thighs with salt and pepper. Grill or bake chicken until fully cooked. In a bowl, combine diced mango, chopped red onion, cilantro, minced jalapeño, and lime juice. Dice the cooked chi",
-      "price": "208.22",
-      "image": "https://cdn.dummyjson.com/recipe-images/5.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-      "category": {
-        "id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-        "name": "Mexican",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:58.583Z",
-        "updatedAt": "2026-03-09T03:02:58.583Z"
-      }
-    },
-    {
-      "id": "87d408d3-9f03-418c-aacb-8b03c5acc8b2",
-      "name": "Quinoa Salad with Avocado",
-      "description": "In a large bowl, combine cooked quinoa, diced avocado, halved cherry tomatoes, diced cucumber, diced red bell pepper, and crumbled feta cheese. Drizzle with lemon vinaigrette dressing and toss to com",
-      "price": "273.31",
-      "image": "https://cdn.dummyjson.com/recipe-images/6.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
-      "category": {
-        "id": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
-        "name": "Mediterranean",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:00.542Z",
-        "updatedAt": "2026-03-09T03:03:00.542Z"
-      }
-    },
-    {
-      "id": "d7907245-0e14-4bd9-a009-164d172932ac",
-      "name": "Tomato Basil Bruschetta",
-      "description": "Preheat the oven to 375°F (190°C). Place baguette slices on a baking sheet and toast in the oven until golden brown. In a bowl, combine diced tomatoes, chopped fresh basil, minced garlic, and a drizz",
-      "price": "404.05",
-      "image": "https://cdn.dummyjson.com/recipe-images/7.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "20c65934-2064-4d53-964f-4e34e56a3555",
-      "name": "Beef and Broccoli Stir-Fry",
-      "description": "In a bowl, mix soy sauce, oyster sauce, sesame oil, and cornstarch to create the sauce. In a wok, stir-fry thinly sliced beef until browned. Remove from the wok. Stir-fry broccoli florets, minced gar",
-      "price": "374.1",
-      "image": "https://cdn.dummyjson.com/recipe-images/8.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
-      "category": {
-        "id": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
-        "name": "Asian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:52.690Z",
-        "updatedAt": "2026-03-09T03:02:52.690Z"
-      }
-    },
-    {
-      "id": "78d5bd23-e925-4a32-8362-710eac39cffa",
-      "name": "Caprese Salad",
-      "description": "Arrange alternating slices of tomatoes and fresh mozzarella on a serving platter. Tuck fresh basil leaves between the slices. Drizzle with balsamic glaze and extra virgin olive oil. Season with salt ",
-      "price": "386.52",
-      "image": "https://cdn.dummyjson.com/recipe-images/9.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "ad04b694-86e0-4903-a62f-9ad96ebef2ce",
-      "name": "Shrimp Scampi Pasta",
-      "description": "Cook linguine pasta according to package instructions. In a skillet, sauté minced garlic in olive oil until fragrant. Add shrimp and cook until pink and opaque. Pour in white wine and lemon juice. Si",
-      "price": "219.69",
-      "image": "https://cdn.dummyjson.com/recipe-images/10.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "b62cf3ea-915f-4777-a4d6-7b5fb473a617",
-      "name": "Chicken Biryani",
-      "description": "Marinate chicken with yogurt, ginger-garlic paste, biryani masala, and salt. In a pot, sauté sliced onions until golden brown. Remove half for later use. Layer marinated chicken, chopped tomatoes, ha",
-      "price": "257.35",
-      "image": "https://cdn.dummyjson.com/recipe-images/11.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-      "category": {
-        "id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-        "name": "Pakistani",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:10.381Z",
-        "updatedAt": "2026-03-09T03:03:10.381Z"
-      }
-    },
-    {
-      "id": "acd06483-e71e-47c1-beb9-5e7f5b6f4406",
-      "name": "Chicken Karahi",
-      "description": "In a wok (karahi), heat cooking oil and sauté minced garlic until golden brown. Add chicken pieces and cook until browned on all sides. Add chopped tomatoes, green chilies, ginger, and spices. Cook u",
-      "price": "304.21",
-      "image": "https://cdn.dummyjson.com/recipe-images/12.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-      "category": {
-        "id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-        "name": "Pakistani",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:10.381Z",
-        "updatedAt": "2026-03-09T03:03:10.381Z"
-      }
-    },
-    {
-      "id": "d51edf47-6686-4ff1-9808-5ed6a91cacda",
-      "name": "Aloo Keema",
-      "description": "In a pan, heat cooking oil and sauté chopped onions until golden brown. Add ginger-garlic paste and sauté until fragrant. Add ground beef and cook until browned. Drain excess oil if needed. Add diced",
-      "price": "468.21",
-      "image": "https://cdn.dummyjson.com/recipe-images/13.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-      "category": {
-        "id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-        "name": "Pakistani",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:10.381Z",
-        "updatedAt": "2026-03-09T03:03:10.381Z"
-      }
-    },
-    {
-      "id": "c750786a-cc8c-49f8-9eff-a167050077fa",
-      "name": "Chapli Kebabs",
-      "description": "In a large bowl, mix ground beef, chopped onions, tomatoes, green chilies, coriander leaves, and pomegranate seeds. Add ginger-garlic paste, cumin powder, coriander powder, red chili powder, and salt",
-      "price": "265.1",
-      "image": "https://cdn.dummyjson.com/recipe-images/14.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-      "category": {
-        "id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-        "name": "Pakistani",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:10.381Z",
-        "updatedAt": "2026-03-09T03:03:10.381Z"
-      }
-    },
-    {
-      "id": "031ddcba-208e-4101-bd80-4169243b080b",
-      "name": "Saag (Spinach) with Makki di Roti",
-      "description": "Boil mustard greens and spinach until tender. Drain and blend into a coarse paste. In a pan, sauté chopped onions, green chilies, and grated ginger in ghee until golden brown. Add the greens paste an",
-      "price": "312.59",
-      "image": "https://cdn.dummyjson.com/recipe-images/15.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-      "category": {
-        "id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-        "name": "Pakistani",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:10.381Z",
-        "updatedAt": "2026-03-09T03:03:10.381Z"
-      }
-    },
-    {
-      "id": "97bb69a8-c215-4645-98a0-0efacff9ec74",
-      "name": "Japanese Ramen Soup",
-      "description": "Cook ramen noodles according to package instructions and set aside. In a pot, combine chicken broth, soy sauce, mirin, and sesame oil. Bring to a simmer. Add sliced shiitake mushrooms and chopped bok",
-      "price": "465.42",
-      "image": "https://cdn.dummyjson.com/recipe-images/16.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "7c963822-2513-431d-b059-92567acf8b95",
-      "category": {
-        "id": "7c963822-2513-431d-b059-92567acf8b95",
-        "name": "Japanese",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:20.216Z",
-        "updatedAt": "2026-03-09T03:03:20.216Z"
-      }
-    },
-    {
-      "id": "72830b61-3740-4c76-865c-aafdb905d1fd",
-      "name": "Moroccan Chickpea Tagine",
-      "description": "In a tagine or large pot, sauté chopped onions and minced garlic until softened. Add diced carrots, chopped tomatoes, and cooked chickpeas. Season with cumin, coriander, cinnamon, and paprika. Stir t",
-      "price": "494.96",
-      "image": "https://cdn.dummyjson.com/recipe-images/17.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "ccb34df1-71dd-476e-8393-c234a450d5cb",
-      "category": {
-        "id": "ccb34df1-71dd-476e-8393-c234a450d5cb",
-        "name": "Moroccan",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:22.169Z",
-        "updatedAt": "2026-03-09T03:03:22.169Z"
-      }
-    },
-    {
-      "id": "b16a34f3-028d-4fb4-8616-9ef567c22664",
-      "name": "Korean Bibimbap",
-      "description": "Arrange cooked white rice in a bowl. Top with beef bulgogi, sautéed carrots, seasoned spinach, grilled zucchini, and blanched bean sprouts. Place a fried egg on top and drizzle with gochujang and ses",
-      "price": "177.19",
-      "image": "https://cdn.dummyjson.com/recipe-images/18.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "dfbbba7c-0ebc-4dc1-9e5c-9573fa3f4dfa",
-      "category": {
-        "id": "dfbbba7c-0ebc-4dc1-9e5c-9573fa3f4dfa",
-        "name": "Korean",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:24.123Z",
-        "updatedAt": "2026-03-09T03:03:24.123Z"
-      }
-    },
-    {
-      "id": "1a7ca03e-c90f-4949-b2ac-be40284e75dc",
-      "name": "Greek Moussaka",
-      "description": "Preheat oven to 375°F (190°C). Sauté sliced eggplants in olive oil until browned. Set aside. In the same pan, cook chopped onions and minced garlic until softened. Add ground lamb or beef and brown. ",
-      "price": "354.3",
-      "image": "https://cdn.dummyjson.com/recipe-images/19.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
-      "category": {
-        "id": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
-        "name": "Greek",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:26.073Z",
-        "updatedAt": "2026-03-09T03:03:26.073Z"
-      }
-    },
-    {
-      "id": "f05d439d-c430-418c-9d7a-65c013b462f6",
-      "name": "Butter Chicken (Murgh Makhani)",
-      "description": "Marinate chicken thighs in a mixture of yogurt, ginger-garlic paste, garam masala, and Kashmiri red chili powder. In a pan, melt butter and sauté the marinated chicken until browned. Add tomato puree",
-      "price": "177.32",
-      "image": "https://cdn.dummyjson.com/recipe-images/20.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-      "category": {
-        "id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
-        "name": "Pakistani",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:10.381Z",
-        "updatedAt": "2026-03-09T03:03:10.381Z"
-      }
-    },
-    {
-      "id": "98407fd4-4f5f-4f2a-8558-9422f70c6380",
-      "name": "Thai Green Curry",
-      "description": "In a pot, simmer green curry paste in coconut milk. Add chicken, fish sauce, and sugar. Cook until chicken is tender. Stir in sliced eggplant and bell peppers. Simmer until vegetables are cooked. Gar",
-      "price": "192.05",
-      "image": "https://cdn.dummyjson.com/recipe-images/21.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "f30f3015-38ec-48d0-a2d4-656531d2682e",
-      "category": {
-        "id": "f30f3015-38ec-48d0-a2d4-656531d2682e",
-        "name": "Thai",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:30.002Z",
-        "updatedAt": "2026-03-09T03:03:30.002Z"
-      }
-    },
-    {
-      "id": "001b741e-d6df-475c-8e68-e154ec350532",
-      "name": "Mango Lassi",
-      "description": "In a blender, combine diced mango, yogurt, milk, honey, and cardamom powder. Blend until smooth and creamy. Add ice cubes and blend again until the lassi is chilled. Pour into glasses and garnish wit",
-      "price": "359.29",
-      "image": "https://cdn.dummyjson.com/recipe-images/22.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
-      "category": {
-        "id": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
-        "name": "Indian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:31.972Z",
-        "updatedAt": "2026-03-09T03:03:31.972Z"
-      }
-    },
-    {
-      "id": "13045048-a1e0-472c-8093-105eb5ba85d7",
-      "name": "Italian Tiramisu",
-      "description": "In a bowl, whip heavy cream until stiff peaks form. In another bowl, mix mascarpone cheese and sugar until smooth. Gently fold the whipped cream into the mascarpone mixture. Dip ladyfinger cookies in",
-      "price": "353.69",
-      "image": "https://cdn.dummyjson.com/recipe-images/23.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "858d1e19-2986-4924-a210-0cb31effb6ba",
-      "name": "Turkish Kebabs",
-      "description": "In a bowl, mix ground meat, grated onions, minced garlic, chopped parsley, and spices. Form the mixture into kebab shapes and grill until fully cooked. Serve the kebabs on flatbread with a drizzle of",
-      "price": "342.18",
-      "image": "https://cdn.dummyjson.com/recipe-images/24.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "45e6d7b5-7348-4884-8666-4cadc9bf8041",
-      "category": {
-        "id": "45e6d7b5-7348-4884-8666-4cadc9bf8041",
-        "name": "Turkish",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:35.885Z",
-        "updatedAt": "2026-03-09T03:03:35.885Z"
-      }
-    },
-    {
-      "id": "e06560aa-3391-4369-83db-ae7ae72654eb",
-      "name": "Blueberry Banana Smoothie",
-      "description": "In a blender, combine blueberries, banana, Greek yogurt, almond milk, and honey. Blend until smooth and creamy. Add chia seeds for extra nutrition and blend briefly. Pour into a glass and enjoy this ",
-      "price": "280.63",
-      "image": "https://cdn.dummyjson.com/recipe-images/25.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
-      "category": {
-        "id": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
-        "name": "Smoothie",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:37.844Z",
-        "updatedAt": "2026-03-09T03:03:37.844Z"
-      }
-    },
-    {
-      "id": "100111db-f8a2-461a-a4d7-d9c6bfdc388e",
-      "name": "Mexican Street Corn (Elote)",
-      "description": "Grill or roast corn on the cob until kernels are charred. Brush each cob with mayonnaise, then sprinkle with crumbled Cotija cheese and chili powder. Serve with lime wedges for squeezing over the top",
-      "price": "258.1",
-      "image": "https://cdn.dummyjson.com/recipe-images/26.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-      "category": {
-        "id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-        "name": "Mexican",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:58.583Z",
-        "updatedAt": "2026-03-09T03:02:58.583Z"
-      }
-    },
-    {
-      "id": "e5e390d3-7423-43bb-ab05-7131b2c5bb0d",
-      "name": "Russian Borscht",
-      "description": "In a pot, sauté chopped onions and garlic until softened. Add shredded beets, cabbage, diced potatoes, grated carrots, and tomato paste. Pour in broth and add bay leaves. Simmer until vegetables are ",
-      "price": "469.78",
-      "image": "https://cdn.dummyjson.com/recipe-images/27.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "1cc6d14e-c699-4ff4-9fac-69dbee99693a",
-      "category": {
-        "id": "1cc6d14e-c699-4ff4-9fac-69dbee99693a",
-        "name": "Russian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:41.850Z",
-        "updatedAt": "2026-03-09T03:03:41.850Z"
-      }
-    },
-    {
-      "id": "52f8839b-909f-4ab3-a27e-975b9dfa7566",
-      "name": "South Indian Masala Dosa",
-      "description": "In a pan, heat ghee and add mustard seeds, cumin seeds, and curry leaves. Add chopped onions, green chilies, and turmeric powder. Sauté until onions are golden brown. Mix in boiled and mashed potatoe",
-      "price": "226.57",
-      "image": "https://cdn.dummyjson.com/recipe-images/28.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
-      "category": {
-        "id": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
-        "name": "Indian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:31.972Z",
-        "updatedAt": "2026-03-09T03:03:31.972Z"
-      }
-    },
-    {
-      "id": "b931facc-9703-48f9-8169-2e750029d1f2",
-      "name": "Lebanese Falafel Wrap",
-      "description": "Warm falafel balls according to package instructions. Place a generous serving of falafel in the center of each wrap. Top with diced tomatoes, sliced cucumbers, red onions, shredded lettuce, and fres",
-      "price": "256.36",
-      "image": "https://cdn.dummyjson.com/recipe-images/29.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "69f6c733-1d4d-4d6c-ba0b-0ccc145112b2",
-      "category": {
-        "id": "69f6c733-1d4d-4d6c-ba0b-0ccc145112b2",
-        "name": "Lebanese",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:45.809Z",
-        "updatedAt": "2026-03-09T03:03:45.809Z"
-      }
-    },
-    {
-      "id": "a7c808d5-7d9f-40c2-8b86-bbc1d9a62c6f",
-      "name": "Brazilian Caipirinha",
-      "description": "In a glass, muddle lime wedges with granulated sugar to release the juice. Fill the glass with ice cubes. Pour cachaça over the ice and stir well. Sip and enjoy the refreshing taste of the Brazilian ",
-      "price": "268.33",
-      "image": "https://cdn.dummyjson.com/recipe-images/30.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "b5eb0412-06e9-467e-a424-ef8679d833de",
-      "category": {
-        "id": "b5eb0412-06e9-467e-a424-ef8679d833de",
-        "name": "Brazilian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:47.777Z",
-        "updatedAt": "2026-03-09T03:03:47.777Z"
-      }
-    },
-    {
-      "id": "06c2b18f-ecc4-478a-9366-3f05ff4c3de8",
-      "name": "Spanish Patatas Bravas",
-      "description": "Preheat oven to 425°F (220°C). Toss diced potatoes with olive oil, minced garlic, and smoked paprika. Roast until crispy. In a small saucepan, heat tomato sauce, mayonnaise, and hot sauce. Stir until",
-      "price": "317.62",
-      "image": "https://cdn.dummyjson.com/recipe-images/31.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "852d3267-2c85-426c-9a53-e0285153e925",
-      "category": {
-        "id": "852d3267-2c85-426c-9a53-e0285153e925",
-        "name": "Spanish",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:49.728Z",
-        "updatedAt": "2026-03-09T03:03:49.728Z"
-      }
-    },
-    {
-      "id": "a13dd991-cefd-4eba-abbf-09e67a34e36e",
-      "name": "Vietnamese Fresh Spring Rolls",
-      "description": "Dip rice paper wrappers in warm water to soften. Lay a wrapper on a flat surface and fill with shrimp, rice vermicelli, lettuce, carrots, cucumber, and mint leaves. Fold the sides of the wrapper and ",
-      "price": "383.55",
-      "image": "https://cdn.dummyjson.com/recipe-images/32.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "788591f4-4eae-425a-a838-301333feb6e8",
-      "category": {
-        "id": "788591f4-4eae-425a-a838-301333feb6e8",
-        "name": "Vietnamese",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:51.690Z",
-        "updatedAt": "2026-03-09T03:03:51.690Z"
-      }
-    },
-    {
-      "id": "3d69cb75-3391-4eb1-82d2-807740b65474",
-      "name": "Mediterranean Quinoa Salad",
-      "description": "In a large bowl, combine cooked quinoa, cherry tomatoes, cucumber, olives, red onion, feta cheese, and parsley. Drizzle with lemon vinaigrette dressing and toss to combine. Chill before serving. This",
-      "price": "296.83",
-      "image": "https://cdn.dummyjson.com/recipe-images/33.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
-      "category": {
-        "id": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
-        "name": "Mediterranean",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:00.542Z",
-        "updatedAt": "2026-03-09T03:03:00.542Z"
-      }
-    },
-    {
-      "id": "e94100e9-0ebc-46a5-a4a4-86004709f8c2",
-      "name": "Japanese Matcha Green Tea Ice Cream",
-      "description": "In a saucepan, heat heavy cream, whole milk, and granulated sugar until it begins to steam. Whisk in matcha green tea powder until fully combined. In a separate bowl, whisk egg yolks. Slowly pour the",
-      "price": "484.26",
-      "image": "https://cdn.dummyjson.com/recipe-images/34.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "7c963822-2513-431d-b059-92567acf8b95",
-      "category": {
-        "id": "7c963822-2513-431d-b059-92567acf8b95",
-        "name": "Japanese",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:20.216Z",
-        "updatedAt": "2026-03-09T03:03:20.216Z"
-      }
-    },
-    {
-      "id": "1f0d2130-1f55-4c96-adad-2b9725f9a221",
-      "name": "Brazilian Chocolate Brigadeiros",
-      "description": "In a saucepan, combine sweetened condensed milk, cocoa powder, and unsalted butter. Cook over medium heat, stirring constantly, until the mixture thickens and pulls away from the pan. Let the mixture",
-      "price": "293.68",
-      "image": "https://cdn.dummyjson.com/recipe-images/35.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "b5eb0412-06e9-467e-a424-ef8679d833de",
-      "category": {
-        "id": "b5eb0412-06e9-467e-a424-ef8679d833de",
-        "name": "Brazilian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:47.777Z",
-        "updatedAt": "2026-03-09T03:03:47.777Z"
-      }
-    },
-    {
-      "id": "7f88c165-e9c3-4d8e-967a-2d8cd34a39f0",
-      "name": "Mexican Chicken Enchiladas",
-      "description": "Preheat oven to 375°F (190°C). In a bowl, mix shredded chicken with black beans, corn, and chopped cilantro. Fill each corn tortilla with the chicken mixture and roll tightly. Place the rolled enchil",
-      "price": "480.32",
-      "image": "https://cdn.dummyjson.com/recipe-images/36.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-      "category": {
-        "id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-        "name": "Mexican",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:58.583Z",
-        "updatedAt": "2026-03-09T03:02:58.583Z"
-      }
-    },
-    {
-      "id": "a44b2157-b4d7-4dce-b3bd-5972fccd04d1",
-      "name": "Thai Coconut Shrimp Curry",
-      "description": "In a pan, simmer coconut milk with red curry paste, fish sauce, and sugar. Add sliced bell peppers and zucchini. Cook until vegetables are tender. Add shrimp and cook until they turn pink and opaque.",
-      "price": "442.46",
-      "image": "https://cdn.dummyjson.com/recipe-images/37.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "f30f3015-38ec-48d0-a2d4-656531d2682e",
-      "category": {
-        "id": "f30f3015-38ec-48d0-a2d4-656531d2682e",
-        "name": "Thai",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:30.002Z",
-        "updatedAt": "2026-03-09T03:03:30.002Z"
-      }
-    },
-    {
-      "id": "d84df695-a59e-4b59-9945-cc64cca75c82",
-      "name": "Greek Spanakopita",
-      "description": "Preheat oven to 375°F (190°C). In a bowl, mix cooked chopped spinach with crumbled feta, chopped onions, beaten eggs, olive oil, dill, salt, and pepper. Layer sheets of phyllo dough in a baking dish,",
-      "price": "407.4",
-      "image": "https://cdn.dummyjson.com/recipe-images/38.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
-      "category": {
-        "id": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
-        "name": "Greek",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:26.073Z",
-        "updatedAt": "2026-03-09T03:03:26.073Z"
-      }
-    },
-    {
-      "id": "f58904ae-ca2e-4f06-8871-1b12c8713a9b",
-      "name": "Moroccan Couscous Salad",
-      "description": "In a large bowl, combine cooked couscous, chickpeas, cherry tomatoes, cucumber, red onion, mint leaves, and crumbled feta. Drizzle with lemon vinaigrette dressing and toss to combine. Chill before se",
-      "price": "376.57",
-      "image": "https://cdn.dummyjson.com/recipe-images/39.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "ccb34df1-71dd-476e-8393-c234a450d5cb",
-      "category": {
-        "id": "ccb34df1-71dd-476e-8393-c234a450d5cb",
-        "name": "Moroccan",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:22.169Z",
-        "updatedAt": "2026-03-09T03:03:22.169Z"
-      }
-    },
-    {
-      "id": "9bf5630d-37fd-4b8e-b1c6-a48a292e8bfc",
-      "name": "Classic Mojito",
-      "description": "In a glass, muddle fresh mint leaves with granulated sugar and lime wedges to release the flavors. Add white rum and stir well. Fill the glass with ice cubes and top with club soda. Stir gently and g",
-      "price": "327.7",
-      "image": "https://cdn.dummyjson.com/recipe-images/40.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "98ac8964-b6db-40f3-90c8-5419fa5229dc",
-      "category": {
-        "id": "98ac8964-b6db-40f3-90c8-5419fa5229dc",
-        "name": "Cocktail",
-        "order": 0,
-        "createdAt": "2026-03-09T03:04:07.414Z",
-        "updatedAt": "2026-03-09T03:04:07.414Z"
-      }
-    },
-    {
-      "id": "0d2b3891-dd03-48ad-8c44-8e42d8eba9a2",
-      "name": "Caprese Bruschetta",
-      "description": "Preheat the oven broiler. Place baguette slices on a baking sheet and toast under the broiler until golden. In a bowl, combine diced tomatoes, sliced fresh mozzarella, minced garlic, and chopped fres",
-      "price": "184.1",
-      "image": "https://cdn.dummyjson.com/recipe-images/41.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "f7f6c7c9-7403-4e51-ad49-40b79ba7748f",
-      "name": "Teriyaki Chicken Stir-Fry",
-      "description": "In a wok or skillet, heat sesame oil and sauté minced garlic and grated ginger until fragrant. Add thinly sliced chicken and cook until browned. Stir in broccoli florets, sliced bell peppers, and jul",
-      "price": "486.31",
-      "image": "https://cdn.dummyjson.com/recipe-images/42.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "7c963822-2513-431d-b059-92567acf8b95",
-      "category": {
-        "id": "7c963822-2513-431d-b059-92567acf8b95",
-        "name": "Japanese",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:20.216Z",
-        "updatedAt": "2026-03-09T03:03:20.216Z"
-      }
-    },
-    {
-      "id": "46bbb5e6-bf71-404c-b738-0e01102852cb",
-      "name": "Mango Avocado Salsa",
-      "description": "In a bowl, combine diced mango, diced avocado, finely chopped red onion, and chopped cilantro. Drizzle with fresh lime juice and season with salt and pepper. Toss gently to combine. Serve this refres",
-      "price": "341.34",
-      "image": "https://cdn.dummyjson.com/recipe-images/43.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-      "category": {
-        "id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
-        "name": "Mexican",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:58.583Z",
-        "updatedAt": "2026-03-09T03:02:58.583Z"
-      }
-    },
-    {
-      "id": "ae77d6a9-525a-4456-86c9-87d923e8de6c",
-      "name": "Shrimp and Asparagus Stir-Fry",
-      "description": "In a wok or skillet, heat sesame oil and sauté minced garlic, grated ginger, and red pepper flakes until fragrant. Add shrimp and cook until they turn pink and opaque. Stir in asparagus pieces and co",
-      "price": "390.59",
-      "image": "https://cdn.dummyjson.com/recipe-images/44.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
-      "category": {
-        "id": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
-        "name": "Asian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:02:52.690Z",
-        "updatedAt": "2026-03-09T03:02:52.690Z"
-      }
-    },
-    {
-      "id": "274091e7-c1eb-455c-96ff-5fbc74ada09a",
-      "name": "Italian Margherita Pizza",
-      "description": "Preheat the oven to the highest temperature your oven can go. Roll out pizza dough on a floured surface and transfer to a pizza stone or baking sheet. Brush the dough with olive oil and sprinkle minc",
-      "price": "330.63",
-      "image": "https://cdn.dummyjson.com/recipe-images/45.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "2a5b3468-8d8a-4684-a269-a7afc6a7ec85",
-      "name": "Pesto Pasta with Cherry Tomatoes",
-      "description": "Cook penne pasta according to package instructions. Drain and set aside. In a pan, warm basil pesto sauce. Add cooked pasta and toss to coat evenly. Stir in halved cherry tomatoes and cook until they",
-      "price": "364.8",
-      "image": "https://cdn.dummyjson.com/recipe-images/46.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-      "category": {
-        "id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
-        "name": "Italian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:00:47.917Z",
-        "updatedAt": "2026-03-09T03:00:47.917Z"
-      }
-    },
-    {
-      "id": "883d00a5-80f8-4623-b3f4-80fa0c6e3e2c",
-      "name": "Hawaiian Chicken Skewers",
-      "description": "Preheat the grill or grill pan. In a bowl, whisk together soy sauce, pineapple juice, ketchup, brown sugar, and minced garlic to make the marinade. Thread chicken chunks, pineapple chunks, bell peppe",
-      "price": "334.61",
-      "image": "https://cdn.dummyjson.com/recipe-images/47.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "684f4ffd-71fd-4183-9360-2fae81c542fc",
-      "category": {
-        "id": "684f4ffd-71fd-4183-9360-2fae81c542fc",
-        "name": "Hawaiian",
-        "order": 0,
-        "createdAt": "2026-03-09T03:04:21.107Z",
-        "updatedAt": "2026-03-09T03:04:21.107Z"
-      }
-    },
-    {
-      "id": "0e76fb86-1557-41a3-a6d6-cd3e8ae9dca9",
-      "name": "Cucumber Avocado Rolls",
-      "description": "Place a sheet of nori on a bamboo sushi rolling mat. Spread seasoned sushi rice evenly over the nori, leaving a small border at the top. Arrange julienned cucumber and sliced avocado along the bottom",
-      "price": "403.08",
-      "image": "https://cdn.dummyjson.com/recipe-images/48.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "7c963822-2513-431d-b059-92567acf8b95",
-      "category": {
-        "id": "7c963822-2513-431d-b059-92567acf8b95",
-        "name": "Japanese",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:20.216Z",
-        "updatedAt": "2026-03-09T03:03:20.216Z"
-      }
-    },
-    {
-      "id": "bac6f043-5d47-4586-9481-c50e6f2c8866",
-      "name": "Mediterranean Chickpea Salad",
-      "description": "In a large bowl, combine chickpeas, cherry tomatoes, cucumber, red onion, olives, and feta cheese. In a small bowl, whisk together olive oil, lemon juice, dried oregano, salt, and pepper to make the ",
-      "price": "337.16",
-      "image": "https://cdn.dummyjson.com/recipe-images/49.webp",
-      "isVeg": true,
-      "isAvailable": true,
-      "categoryId": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
-      "category": {
-        "id": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
-        "name": "Mediterranean",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:00.542Z",
-        "updatedAt": "2026-03-09T03:03:00.542Z"
-      }
-    },
-    {
-      "id": "d0751ff3-9be7-4371-b146-b7f988b166fc",
-      "name": "Pineapple Coconut Smoothie",
-      "description": "In a blender, combine pineapple chunks, coconut milk, Greek yogurt, banana, and honey. Blend until smooth and creamy. Add ice cubes and blend again until the smoothie is chilled. Pour into a glass an",
-      "price": "385.17",
-      "image": "https://cdn.dummyjson.com/recipe-images/50.webp",
-      "isVeg": false,
-      "isAvailable": true,
-      "categoryId": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
-      "category": {
-        "id": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
-        "name": "Smoothie",
-        "order": 0,
-        "createdAt": "2026-03-09T03:03:37.844Z",
-        "updatedAt": "2026-03-09T03:03:37.844Z"
-      }
-    }
-  ],
-  "statusCode": 200
+	"success": true,
+	"message": "Menu items retrieved",
+	"data": [
+		{
+			"id": "ee03d0e2-4008-4872-87ba-b6eb111ef8aa",
+			"name": "Classic Margherita Pizza",
+			"description": "Preheat the oven to 475°F (245°C). Roll out the pizza dough and spread tomato sauce evenly. Top with slices of fresh mozzarella and fresh basil leaves. Drizzle with olive oil and season with salt and",
+			"price": "377.01",
+			"image": "https://cdn.dummyjson.com/recipe-images/1.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "609492d5-0c17-4e34-bfc9-2007880cdae5",
+			"name": "Vegetarian Stir-Fry",
+			"description": "In a wok, heat sesame oil over medium-high heat. Add minced ginger and garlic, sauté until fragrant. Add cubed tofu and stir-fry until golden brown. Add broccoli, carrots, and bell peppers. Cook unti",
+			"price": "206.98",
+			"image": "https://cdn.dummyjson.com/recipe-images/2.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
+			"category": {
+				"id": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
+				"name": "Asian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:52.690Z",
+				"updatedAt": "2026-03-09T03:02:52.690Z"
+			}
+		},
+		{
+			"id": "8388fc0c-f655-41d5-9f13-09375bd1bfb6",
+			"name": "Chocolate Chip Cookies",
+			"description": "Preheat the oven to 350°F (175°C). In a bowl, cream together softened butter, brown sugar, and white sugar. Beat in eggs one at a time, then stir in vanilla extract. Combine flour, baking soda, and s",
+			"price": "427.84",
+			"image": "https://cdn.dummyjson.com/recipe-images/3.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "337ebf1b-378c-4cd8-b01f-eee54fcab9d3",
+			"category": {
+				"id": "337ebf1b-378c-4cd8-b01f-eee54fcab9d3",
+				"name": "American",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:54.656Z",
+				"updatedAt": "2026-03-09T03:02:54.656Z"
+			}
+		},
+		{
+			"id": "da8eb9d6-b9f5-4915-969f-fc449b71bb30",
+			"name": "Chicken Alfredo Pasta",
+			"description": "Cook fettuccine pasta according to package instructions. In a pan, sauté sliced chicken in butter until fully cooked. Add minced garlic and cook until fragrant. Pour in heavy cream and grated Parmesa",
+			"price": "246.87",
+			"image": "https://cdn.dummyjson.com/recipe-images/4.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "7ee922d4-24ad-4212-885b-05f646b6008f",
+			"name": "Mango Salsa Chicken",
+			"description": "Season chicken thighs with salt and pepper. Grill or bake chicken until fully cooked. In a bowl, combine diced mango, chopped red onion, cilantro, minced jalapeño, and lime juice. Dice the cooked chi",
+			"price": "208.22",
+			"image": "https://cdn.dummyjson.com/recipe-images/5.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+			"category": {
+				"id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+				"name": "Mexican",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:58.583Z",
+				"updatedAt": "2026-03-09T03:02:58.583Z"
+			}
+		},
+		{
+			"id": "87d408d3-9f03-418c-aacb-8b03c5acc8b2",
+			"name": "Quinoa Salad with Avocado",
+			"description": "In a large bowl, combine cooked quinoa, diced avocado, halved cherry tomatoes, diced cucumber, diced red bell pepper, and crumbled feta cheese. Drizzle with lemon vinaigrette dressing and toss to com",
+			"price": "273.31",
+			"image": "https://cdn.dummyjson.com/recipe-images/6.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
+			"category": {
+				"id": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
+				"name": "Mediterranean",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:00.542Z",
+				"updatedAt": "2026-03-09T03:03:00.542Z"
+			}
+		},
+		{
+			"id": "d7907245-0e14-4bd9-a009-164d172932ac",
+			"name": "Tomato Basil Bruschetta",
+			"description": "Preheat the oven to 375°F (190°C). Place baguette slices on a baking sheet and toast in the oven until golden brown. In a bowl, combine diced tomatoes, chopped fresh basil, minced garlic, and a drizz",
+			"price": "404.05",
+			"image": "https://cdn.dummyjson.com/recipe-images/7.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "20c65934-2064-4d53-964f-4e34e56a3555",
+			"name": "Beef and Broccoli Stir-Fry",
+			"description": "In a bowl, mix soy sauce, oyster sauce, sesame oil, and cornstarch to create the sauce. In a wok, stir-fry thinly sliced beef until browned. Remove from the wok. Stir-fry broccoli florets, minced gar",
+			"price": "374.1",
+			"image": "https://cdn.dummyjson.com/recipe-images/8.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
+			"category": {
+				"id": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
+				"name": "Asian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:52.690Z",
+				"updatedAt": "2026-03-09T03:02:52.690Z"
+			}
+		},
+		{
+			"id": "78d5bd23-e925-4a32-8362-710eac39cffa",
+			"name": "Caprese Salad",
+			"description": "Arrange alternating slices of tomatoes and fresh mozzarella on a serving platter. Tuck fresh basil leaves between the slices. Drizzle with balsamic glaze and extra virgin olive oil. Season with salt ",
+			"price": "386.52",
+			"image": "https://cdn.dummyjson.com/recipe-images/9.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "ad04b694-86e0-4903-a62f-9ad96ebef2ce",
+			"name": "Shrimp Scampi Pasta",
+			"description": "Cook linguine pasta according to package instructions. In a skillet, sauté minced garlic in olive oil until fragrant. Add shrimp and cook until pink and opaque. Pour in white wine and lemon juice. Si",
+			"price": "219.69",
+			"image": "https://cdn.dummyjson.com/recipe-images/10.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "b62cf3ea-915f-4777-a4d6-7b5fb473a617",
+			"name": "Chicken Biryani",
+			"description": "Marinate chicken with yogurt, ginger-garlic paste, biryani masala, and salt. In a pot, sauté sliced onions until golden brown. Remove half for later use. Layer marinated chicken, chopped tomatoes, ha",
+			"price": "257.35",
+			"image": "https://cdn.dummyjson.com/recipe-images/11.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+			"category": {
+				"id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+				"name": "Pakistani",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:10.381Z",
+				"updatedAt": "2026-03-09T03:03:10.381Z"
+			}
+		},
+		{
+			"id": "acd06483-e71e-47c1-beb9-5e7f5b6f4406",
+			"name": "Chicken Karahi",
+			"description": "In a wok (karahi), heat cooking oil and sauté minced garlic until golden brown. Add chicken pieces and cook until browned on all sides. Add chopped tomatoes, green chilies, ginger, and spices. Cook u",
+			"price": "304.21",
+			"image": "https://cdn.dummyjson.com/recipe-images/12.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+			"category": {
+				"id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+				"name": "Pakistani",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:10.381Z",
+				"updatedAt": "2026-03-09T03:03:10.381Z"
+			}
+		},
+		{
+			"id": "d51edf47-6686-4ff1-9808-5ed6a91cacda",
+			"name": "Aloo Keema",
+			"description": "In a pan, heat cooking oil and sauté chopped onions until golden brown. Add ginger-garlic paste and sauté until fragrant. Add ground beef and cook until browned. Drain excess oil if needed. Add diced",
+			"price": "468.21",
+			"image": "https://cdn.dummyjson.com/recipe-images/13.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+			"category": {
+				"id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+				"name": "Pakistani",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:10.381Z",
+				"updatedAt": "2026-03-09T03:03:10.381Z"
+			}
+		},
+		{
+			"id": "c750786a-cc8c-49f8-9eff-a167050077fa",
+			"name": "Chapli Kebabs",
+			"description": "In a large bowl, mix ground beef, chopped onions, tomatoes, green chilies, coriander leaves, and pomegranate seeds. Add ginger-garlic paste, cumin powder, coriander powder, red chili powder, and salt",
+			"price": "265.1",
+			"image": "https://cdn.dummyjson.com/recipe-images/14.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+			"category": {
+				"id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+				"name": "Pakistani",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:10.381Z",
+				"updatedAt": "2026-03-09T03:03:10.381Z"
+			}
+		},
+		{
+			"id": "031ddcba-208e-4101-bd80-4169243b080b",
+			"name": "Saag (Spinach) with Makki di Roti",
+			"description": "Boil mustard greens and spinach until tender. Drain and blend into a coarse paste. In a pan, sauté chopped onions, green chilies, and grated ginger in ghee until golden brown. Add the greens paste an",
+			"price": "312.59",
+			"image": "https://cdn.dummyjson.com/recipe-images/15.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+			"category": {
+				"id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+				"name": "Pakistani",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:10.381Z",
+				"updatedAt": "2026-03-09T03:03:10.381Z"
+			}
+		},
+		{
+			"id": "97bb69a8-c215-4645-98a0-0efacff9ec74",
+			"name": "Japanese Ramen Soup",
+			"description": "Cook ramen noodles according to package instructions and set aside. In a pot, combine chicken broth, soy sauce, mirin, and sesame oil. Bring to a simmer. Add sliced shiitake mushrooms and chopped bok",
+			"price": "465.42",
+			"image": "https://cdn.dummyjson.com/recipe-images/16.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "7c963822-2513-431d-b059-92567acf8b95",
+			"category": {
+				"id": "7c963822-2513-431d-b059-92567acf8b95",
+				"name": "Japanese",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:20.216Z",
+				"updatedAt": "2026-03-09T03:03:20.216Z"
+			}
+		},
+		{
+			"id": "72830b61-3740-4c76-865c-aafdb905d1fd",
+			"name": "Moroccan Chickpea Tagine",
+			"description": "In a tagine or large pot, sauté chopped onions and minced garlic until softened. Add diced carrots, chopped tomatoes, and cooked chickpeas. Season with cumin, coriander, cinnamon, and paprika. Stir t",
+			"price": "494.96",
+			"image": "https://cdn.dummyjson.com/recipe-images/17.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "ccb34df1-71dd-476e-8393-c234a450d5cb",
+			"category": {
+				"id": "ccb34df1-71dd-476e-8393-c234a450d5cb",
+				"name": "Moroccan",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:22.169Z",
+				"updatedAt": "2026-03-09T03:03:22.169Z"
+			}
+		},
+		{
+			"id": "b16a34f3-028d-4fb4-8616-9ef567c22664",
+			"name": "Korean Bibimbap",
+			"description": "Arrange cooked white rice in a bowl. Top with beef bulgogi, sautéed carrots, seasoned spinach, grilled zucchini, and blanched bean sprouts. Place a fried egg on top and drizzle with gochujang and ses",
+			"price": "177.19",
+			"image": "https://cdn.dummyjson.com/recipe-images/18.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "dfbbba7c-0ebc-4dc1-9e5c-9573fa3f4dfa",
+			"category": {
+				"id": "dfbbba7c-0ebc-4dc1-9e5c-9573fa3f4dfa",
+				"name": "Korean",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:24.123Z",
+				"updatedAt": "2026-03-09T03:03:24.123Z"
+			}
+		},
+		{
+			"id": "1a7ca03e-c90f-4949-b2ac-be40284e75dc",
+			"name": "Greek Moussaka",
+			"description": "Preheat oven to 375°F (190°C). Sauté sliced eggplants in olive oil until browned. Set aside. In the same pan, cook chopped onions and minced garlic until softened. Add ground lamb or beef and brown. ",
+			"price": "354.3",
+			"image": "https://cdn.dummyjson.com/recipe-images/19.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
+			"category": {
+				"id": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
+				"name": "Greek",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:26.073Z",
+				"updatedAt": "2026-03-09T03:03:26.073Z"
+			}
+		},
+		{
+			"id": "f05d439d-c430-418c-9d7a-65c013b462f6",
+			"name": "Butter Chicken (Murgh Makhani)",
+			"description": "Marinate chicken thighs in a mixture of yogurt, ginger-garlic paste, garam masala, and Kashmiri red chili powder. In a pan, melt butter and sauté the marinated chicken until browned. Add tomato puree",
+			"price": "177.32",
+			"image": "https://cdn.dummyjson.com/recipe-images/20.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+			"category": {
+				"id": "1ec90013-3bfe-4d29-9d49-824aee59761a",
+				"name": "Pakistani",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:10.381Z",
+				"updatedAt": "2026-03-09T03:03:10.381Z"
+			}
+		},
+		{
+			"id": "98407fd4-4f5f-4f2a-8558-9422f70c6380",
+			"name": "Thai Green Curry",
+			"description": "In a pot, simmer green curry paste in coconut milk. Add chicken, fish sauce, and sugar. Cook until chicken is tender. Stir in sliced eggplant and bell peppers. Simmer until vegetables are cooked. Gar",
+			"price": "192.05",
+			"image": "https://cdn.dummyjson.com/recipe-images/21.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "f30f3015-38ec-48d0-a2d4-656531d2682e",
+			"category": {
+				"id": "f30f3015-38ec-48d0-a2d4-656531d2682e",
+				"name": "Thai",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:30.002Z",
+				"updatedAt": "2026-03-09T03:03:30.002Z"
+			}
+		},
+		{
+			"id": "001b741e-d6df-475c-8e68-e154ec350532",
+			"name": "Mango Lassi",
+			"description": "In a blender, combine diced mango, yogurt, milk, honey, and cardamom powder. Blend until smooth and creamy. Add ice cubes and blend again until the lassi is chilled. Pour into glasses and garnish wit",
+			"price": "359.29",
+			"image": "https://cdn.dummyjson.com/recipe-images/22.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
+			"category": {
+				"id": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
+				"name": "Indian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:31.972Z",
+				"updatedAt": "2026-03-09T03:03:31.972Z"
+			}
+		},
+		{
+			"id": "13045048-a1e0-472c-8093-105eb5ba85d7",
+			"name": "Italian Tiramisu",
+			"description": "In a bowl, whip heavy cream until stiff peaks form. In another bowl, mix mascarpone cheese and sugar until smooth. Gently fold the whipped cream into the mascarpone mixture. Dip ladyfinger cookies in",
+			"price": "353.69",
+			"image": "https://cdn.dummyjson.com/recipe-images/23.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "858d1e19-2986-4924-a210-0cb31effb6ba",
+			"name": "Turkish Kebabs",
+			"description": "In a bowl, mix ground meat, grated onions, minced garlic, chopped parsley, and spices. Form the mixture into kebab shapes and grill until fully cooked. Serve the kebabs on flatbread with a drizzle of",
+			"price": "342.18",
+			"image": "https://cdn.dummyjson.com/recipe-images/24.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "45e6d7b5-7348-4884-8666-4cadc9bf8041",
+			"category": {
+				"id": "45e6d7b5-7348-4884-8666-4cadc9bf8041",
+				"name": "Turkish",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:35.885Z",
+				"updatedAt": "2026-03-09T03:03:35.885Z"
+			}
+		},
+		{
+			"id": "e06560aa-3391-4369-83db-ae7ae72654eb",
+			"name": "Blueberry Banana Smoothie",
+			"description": "In a blender, combine blueberries, banana, Greek yogurt, almond milk, and honey. Blend until smooth and creamy. Add chia seeds for extra nutrition and blend briefly. Pour into a glass and enjoy this ",
+			"price": "280.63",
+			"image": "https://cdn.dummyjson.com/recipe-images/25.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
+			"category": {
+				"id": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
+				"name": "Smoothie",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:37.844Z",
+				"updatedAt": "2026-03-09T03:03:37.844Z"
+			}
+		},
+		{
+			"id": "100111db-f8a2-461a-a4d7-d9c6bfdc388e",
+			"name": "Mexican Street Corn (Elote)",
+			"description": "Grill or roast corn on the cob until kernels are charred. Brush each cob with mayonnaise, then sprinkle with crumbled Cotija cheese and chili powder. Serve with lime wedges for squeezing over the top",
+			"price": "258.1",
+			"image": "https://cdn.dummyjson.com/recipe-images/26.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+			"category": {
+				"id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+				"name": "Mexican",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:58.583Z",
+				"updatedAt": "2026-03-09T03:02:58.583Z"
+			}
+		},
+		{
+			"id": "e5e390d3-7423-43bb-ab05-7131b2c5bb0d",
+			"name": "Russian Borscht",
+			"description": "In a pot, sauté chopped onions and garlic until softened. Add shredded beets, cabbage, diced potatoes, grated carrots, and tomato paste. Pour in broth and add bay leaves. Simmer until vegetables are ",
+			"price": "469.78",
+			"image": "https://cdn.dummyjson.com/recipe-images/27.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "1cc6d14e-c699-4ff4-9fac-69dbee99693a",
+			"category": {
+				"id": "1cc6d14e-c699-4ff4-9fac-69dbee99693a",
+				"name": "Russian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:41.850Z",
+				"updatedAt": "2026-03-09T03:03:41.850Z"
+			}
+		},
+		{
+			"id": "52f8839b-909f-4ab3-a27e-975b9dfa7566",
+			"name": "South Indian Masala Dosa",
+			"description": "In a pan, heat ghee and add mustard seeds, cumin seeds, and curry leaves. Add chopped onions, green chilies, and turmeric powder. Sauté until onions are golden brown. Mix in boiled and mashed potatoe",
+			"price": "226.57",
+			"image": "https://cdn.dummyjson.com/recipe-images/28.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
+			"category": {
+				"id": "368c1fef-75fb-49f9-8230-b23b5b25b2f2",
+				"name": "Indian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:31.972Z",
+				"updatedAt": "2026-03-09T03:03:31.972Z"
+			}
+		},
+		{
+			"id": "b931facc-9703-48f9-8169-2e750029d1f2",
+			"name": "Lebanese Falafel Wrap",
+			"description": "Warm falafel balls according to package instructions. Place a generous serving of falafel in the center of each wrap. Top with diced tomatoes, sliced cucumbers, red onions, shredded lettuce, and fres",
+			"price": "256.36",
+			"image": "https://cdn.dummyjson.com/recipe-images/29.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "69f6c733-1d4d-4d6c-ba0b-0ccc145112b2",
+			"category": {
+				"id": "69f6c733-1d4d-4d6c-ba0b-0ccc145112b2",
+				"name": "Lebanese",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:45.809Z",
+				"updatedAt": "2026-03-09T03:03:45.809Z"
+			}
+		},
+		{
+			"id": "a7c808d5-7d9f-40c2-8b86-bbc1d9a62c6f",
+			"name": "Brazilian Caipirinha",
+			"description": "In a glass, muddle lime wedges with granulated sugar to release the juice. Fill the glass with ice cubes. Pour cachaça over the ice and stir well. Sip and enjoy the refreshing taste of the Brazilian ",
+			"price": "268.33",
+			"image": "https://cdn.dummyjson.com/recipe-images/30.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "b5eb0412-06e9-467e-a424-ef8679d833de",
+			"category": {
+				"id": "b5eb0412-06e9-467e-a424-ef8679d833de",
+				"name": "Brazilian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:47.777Z",
+				"updatedAt": "2026-03-09T03:03:47.777Z"
+			}
+		},
+		{
+			"id": "06c2b18f-ecc4-478a-9366-3f05ff4c3de8",
+			"name": "Spanish Patatas Bravas",
+			"description": "Preheat oven to 425°F (220°C). Toss diced potatoes with olive oil, minced garlic, and smoked paprika. Roast until crispy. In a small saucepan, heat tomato sauce, mayonnaise, and hot sauce. Stir until",
+			"price": "317.62",
+			"image": "https://cdn.dummyjson.com/recipe-images/31.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "852d3267-2c85-426c-9a53-e0285153e925",
+			"category": {
+				"id": "852d3267-2c85-426c-9a53-e0285153e925",
+				"name": "Spanish",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:49.728Z",
+				"updatedAt": "2026-03-09T03:03:49.728Z"
+			}
+		},
+		{
+			"id": "a13dd991-cefd-4eba-abbf-09e67a34e36e",
+			"name": "Vietnamese Fresh Spring Rolls",
+			"description": "Dip rice paper wrappers in warm water to soften. Lay a wrapper on a flat surface and fill with shrimp, rice vermicelli, lettuce, carrots, cucumber, and mint leaves. Fold the sides of the wrapper and ",
+			"price": "383.55",
+			"image": "https://cdn.dummyjson.com/recipe-images/32.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "788591f4-4eae-425a-a838-301333feb6e8",
+			"category": {
+				"id": "788591f4-4eae-425a-a838-301333feb6e8",
+				"name": "Vietnamese",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:51.690Z",
+				"updatedAt": "2026-03-09T03:03:51.690Z"
+			}
+		},
+		{
+			"id": "3d69cb75-3391-4eb1-82d2-807740b65474",
+			"name": "Mediterranean Quinoa Salad",
+			"description": "In a large bowl, combine cooked quinoa, cherry tomatoes, cucumber, olives, red onion, feta cheese, and parsley. Drizzle with lemon vinaigrette dressing and toss to combine. Chill before serving. This",
+			"price": "296.83",
+			"image": "https://cdn.dummyjson.com/recipe-images/33.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
+			"category": {
+				"id": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
+				"name": "Mediterranean",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:00.542Z",
+				"updatedAt": "2026-03-09T03:03:00.542Z"
+			}
+		},
+		{
+			"id": "e94100e9-0ebc-46a5-a4a4-86004709f8c2",
+			"name": "Japanese Matcha Green Tea Ice Cream",
+			"description": "In a saucepan, heat heavy cream, whole milk, and granulated sugar until it begins to steam. Whisk in matcha green tea powder until fully combined. In a separate bowl, whisk egg yolks. Slowly pour the",
+			"price": "484.26",
+			"image": "https://cdn.dummyjson.com/recipe-images/34.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "7c963822-2513-431d-b059-92567acf8b95",
+			"category": {
+				"id": "7c963822-2513-431d-b059-92567acf8b95",
+				"name": "Japanese",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:20.216Z",
+				"updatedAt": "2026-03-09T03:03:20.216Z"
+			}
+		},
+		{
+			"id": "1f0d2130-1f55-4c96-adad-2b9725f9a221",
+			"name": "Brazilian Chocolate Brigadeiros",
+			"description": "In a saucepan, combine sweetened condensed milk, cocoa powder, and unsalted butter. Cook over medium heat, stirring constantly, until the mixture thickens and pulls away from the pan. Let the mixture",
+			"price": "293.68",
+			"image": "https://cdn.dummyjson.com/recipe-images/35.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "b5eb0412-06e9-467e-a424-ef8679d833de",
+			"category": {
+				"id": "b5eb0412-06e9-467e-a424-ef8679d833de",
+				"name": "Brazilian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:47.777Z",
+				"updatedAt": "2026-03-09T03:03:47.777Z"
+			}
+		},
+		{
+			"id": "7f88c165-e9c3-4d8e-967a-2d8cd34a39f0",
+			"name": "Mexican Chicken Enchiladas",
+			"description": "Preheat oven to 375°F (190°C). In a bowl, mix shredded chicken with black beans, corn, and chopped cilantro. Fill each corn tortilla with the chicken mixture and roll tightly. Place the rolled enchil",
+			"price": "480.32",
+			"image": "https://cdn.dummyjson.com/recipe-images/36.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+			"category": {
+				"id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+				"name": "Mexican",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:58.583Z",
+				"updatedAt": "2026-03-09T03:02:58.583Z"
+			}
+		},
+		{
+			"id": "a44b2157-b4d7-4dce-b3bd-5972fccd04d1",
+			"name": "Thai Coconut Shrimp Curry",
+			"description": "In a pan, simmer coconut milk with red curry paste, fish sauce, and sugar. Add sliced bell peppers and zucchini. Cook until vegetables are tender. Add shrimp and cook until they turn pink and opaque.",
+			"price": "442.46",
+			"image": "https://cdn.dummyjson.com/recipe-images/37.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "f30f3015-38ec-48d0-a2d4-656531d2682e",
+			"category": {
+				"id": "f30f3015-38ec-48d0-a2d4-656531d2682e",
+				"name": "Thai",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:30.002Z",
+				"updatedAt": "2026-03-09T03:03:30.002Z"
+			}
+		},
+		{
+			"id": "d84df695-a59e-4b59-9945-cc64cca75c82",
+			"name": "Greek Spanakopita",
+			"description": "Preheat oven to 375°F (190°C). In a bowl, mix cooked chopped spinach with crumbled feta, chopped onions, beaten eggs, olive oil, dill, salt, and pepper. Layer sheets of phyllo dough in a baking dish,",
+			"price": "407.4",
+			"image": "https://cdn.dummyjson.com/recipe-images/38.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
+			"category": {
+				"id": "9d2ddb2a-41f2-4e84-b70a-a14422b5f53b",
+				"name": "Greek",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:26.073Z",
+				"updatedAt": "2026-03-09T03:03:26.073Z"
+			}
+		},
+		{
+			"id": "f58904ae-ca2e-4f06-8871-1b12c8713a9b",
+			"name": "Moroccan Couscous Salad",
+			"description": "In a large bowl, combine cooked couscous, chickpeas, cherry tomatoes, cucumber, red onion, mint leaves, and crumbled feta. Drizzle with lemon vinaigrette dressing and toss to combine. Chill before se",
+			"price": "376.57",
+			"image": "https://cdn.dummyjson.com/recipe-images/39.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "ccb34df1-71dd-476e-8393-c234a450d5cb",
+			"category": {
+				"id": "ccb34df1-71dd-476e-8393-c234a450d5cb",
+				"name": "Moroccan",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:22.169Z",
+				"updatedAt": "2026-03-09T03:03:22.169Z"
+			}
+		},
+		{
+			"id": "9bf5630d-37fd-4b8e-b1c6-a48a292e8bfc",
+			"name": "Classic Mojito",
+			"description": "In a glass, muddle fresh mint leaves with granulated sugar and lime wedges to release the flavors. Add white rum and stir well. Fill the glass with ice cubes and top with club soda. Stir gently and g",
+			"price": "327.7",
+			"image": "https://cdn.dummyjson.com/recipe-images/40.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "98ac8964-b6db-40f3-90c8-5419fa5229dc",
+			"category": {
+				"id": "98ac8964-b6db-40f3-90c8-5419fa5229dc",
+				"name": "Cocktail",
+				"order": 0,
+				"createdAt": "2026-03-09T03:04:07.414Z",
+				"updatedAt": "2026-03-09T03:04:07.414Z"
+			}
+		},
+		{
+			"id": "0d2b3891-dd03-48ad-8c44-8e42d8eba9a2",
+			"name": "Caprese Bruschetta",
+			"description": "Preheat the oven broiler. Place baguette slices on a baking sheet and toast under the broiler until golden. In a bowl, combine diced tomatoes, sliced fresh mozzarella, minced garlic, and chopped fres",
+			"price": "184.1",
+			"image": "https://cdn.dummyjson.com/recipe-images/41.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "f7f6c7c9-7403-4e51-ad49-40b79ba7748f",
+			"name": "Teriyaki Chicken Stir-Fry",
+			"description": "In a wok or skillet, heat sesame oil and sauté minced garlic and grated ginger until fragrant. Add thinly sliced chicken and cook until browned. Stir in broccoli florets, sliced bell peppers, and jul",
+			"price": "486.31",
+			"image": "https://cdn.dummyjson.com/recipe-images/42.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "7c963822-2513-431d-b059-92567acf8b95",
+			"category": {
+				"id": "7c963822-2513-431d-b059-92567acf8b95",
+				"name": "Japanese",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:20.216Z",
+				"updatedAt": "2026-03-09T03:03:20.216Z"
+			}
+		},
+		{
+			"id": "46bbb5e6-bf71-404c-b738-0e01102852cb",
+			"name": "Mango Avocado Salsa",
+			"description": "In a bowl, combine diced mango, diced avocado, finely chopped red onion, and chopped cilantro. Drizzle with fresh lime juice and season with salt and pepper. Toss gently to combine. Serve this refres",
+			"price": "341.34",
+			"image": "https://cdn.dummyjson.com/recipe-images/43.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+			"category": {
+				"id": "6bceeeac-7073-4a5e-a731-327ed26ae7a6",
+				"name": "Mexican",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:58.583Z",
+				"updatedAt": "2026-03-09T03:02:58.583Z"
+			}
+		},
+		{
+			"id": "ae77d6a9-525a-4456-86c9-87d923e8de6c",
+			"name": "Shrimp and Asparagus Stir-Fry",
+			"description": "In a wok or skillet, heat sesame oil and sauté minced garlic, grated ginger, and red pepper flakes until fragrant. Add shrimp and cook until they turn pink and opaque. Stir in asparagus pieces and co",
+			"price": "390.59",
+			"image": "https://cdn.dummyjson.com/recipe-images/44.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
+			"category": {
+				"id": "e7aa0c73-8f68-41b1-a57f-7173e59d059e",
+				"name": "Asian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:02:52.690Z",
+				"updatedAt": "2026-03-09T03:02:52.690Z"
+			}
+		},
+		{
+			"id": "274091e7-c1eb-455c-96ff-5fbc74ada09a",
+			"name": "Italian Margherita Pizza",
+			"description": "Preheat the oven to the highest temperature your oven can go. Roll out pizza dough on a floured surface and transfer to a pizza stone or baking sheet. Brush the dough with olive oil and sprinkle minc",
+			"price": "330.63",
+			"image": "https://cdn.dummyjson.com/recipe-images/45.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "2a5b3468-8d8a-4684-a269-a7afc6a7ec85",
+			"name": "Pesto Pasta with Cherry Tomatoes",
+			"description": "Cook penne pasta according to package instructions. Drain and set aside. In a pan, warm basil pesto sauce. Add cooked pasta and toss to coat evenly. Stir in halved cherry tomatoes and cook until they",
+			"price": "364.8",
+			"image": "https://cdn.dummyjson.com/recipe-images/46.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+			"category": {
+				"id": "d6103a6f-0b19-4aaf-8802-3e822b795509",
+				"name": "Italian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:00:47.917Z",
+				"updatedAt": "2026-03-09T03:00:47.917Z"
+			}
+		},
+		{
+			"id": "883d00a5-80f8-4623-b3f4-80fa0c6e3e2c",
+			"name": "Hawaiian Chicken Skewers",
+			"description": "Preheat the grill or grill pan. In a bowl, whisk together soy sauce, pineapple juice, ketchup, brown sugar, and minced garlic to make the marinade. Thread chicken chunks, pineapple chunks, bell peppe",
+			"price": "334.61",
+			"image": "https://cdn.dummyjson.com/recipe-images/47.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "684f4ffd-71fd-4183-9360-2fae81c542fc",
+			"category": {
+				"id": "684f4ffd-71fd-4183-9360-2fae81c542fc",
+				"name": "Hawaiian",
+				"order": 0,
+				"createdAt": "2026-03-09T03:04:21.107Z",
+				"updatedAt": "2026-03-09T03:04:21.107Z"
+			}
+		},
+		{
+			"id": "0e76fb86-1557-41a3-a6d6-cd3e8ae9dca9",
+			"name": "Cucumber Avocado Rolls",
+			"description": "Place a sheet of nori on a bamboo sushi rolling mat. Spread seasoned sushi rice evenly over the nori, leaving a small border at the top. Arrange julienned cucumber and sliced avocado along the bottom",
+			"price": "403.08",
+			"image": "https://cdn.dummyjson.com/recipe-images/48.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "7c963822-2513-431d-b059-92567acf8b95",
+			"category": {
+				"id": "7c963822-2513-431d-b059-92567acf8b95",
+				"name": "Japanese",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:20.216Z",
+				"updatedAt": "2026-03-09T03:03:20.216Z"
+			}
+		},
+		{
+			"id": "bac6f043-5d47-4586-9481-c50e6f2c8866",
+			"name": "Mediterranean Chickpea Salad",
+			"description": "In a large bowl, combine chickpeas, cherry tomatoes, cucumber, red onion, olives, and feta cheese. In a small bowl, whisk together olive oil, lemon juice, dried oregano, salt, and pepper to make the ",
+			"price": "337.16",
+			"image": "https://cdn.dummyjson.com/recipe-images/49.webp",
+			"isVeg": true,
+			"isAvailable": true,
+			"categoryId": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
+			"category": {
+				"id": "e48295be-ccbf-415c-92c2-b763b42a3d1e",
+				"name": "Mediterranean",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:00.542Z",
+				"updatedAt": "2026-03-09T03:03:00.542Z"
+			}
+		},
+		{
+			"id": "d0751ff3-9be7-4371-b146-b7f988b166fc",
+			"name": "Pineapple Coconut Smoothie",
+			"description": "In a blender, combine pineapple chunks, coconut milk, Greek yogurt, banana, and honey. Blend until smooth and creamy. Add ice cubes and blend again until the smoothie is chilled. Pour into a glass an",
+			"price": "385.17",
+			"image": "https://cdn.dummyjson.com/recipe-images/50.webp",
+			"isVeg": false,
+			"isAvailable": true,
+			"categoryId": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
+			"category": {
+				"id": "8dc33ce4-33df-4916-9ad7-74f993c2e279",
+				"name": "Smoothie",
+				"order": 0,
+				"createdAt": "2026-03-09T03:03:37.844Z",
+				"updatedAt": "2026-03-09T03:03:37.844Z"
+			}
+		}
+	],
+	"statusCode": 200
 }
