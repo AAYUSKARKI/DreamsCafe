@@ -1,5 +1,8 @@
 import { StatusCodes } from "http-status-codes";
-import { uploadOnCloudinary, deleteFromCloudinary } from "@/common/lib/cloudinary";
+import {
+	deleteFromCloudinary,
+	uploadOnCloudinary,
+} from "@/common/lib/cloudinary";
 import logger from "@/common/utils/logger";
 import { ServiceResponse } from "@/common/utils/serviceResponse";
 import type {
@@ -169,11 +172,7 @@ export class MenuItemService {
 			}
 
 			const item = await this.menuItemRepository.update(id, data, newImageUrl);
-			return ServiceResponse.success(
-				"Menu item updated",
-				item,
-				StatusCodes.OK,
-			);
+			return ServiceResponse.success("Menu item updated", item, StatusCodes.OK);
 		} catch (error) {
 			logger.error("Error updating menu item:", error);
 			return ServiceResponse.failure(
@@ -257,11 +256,7 @@ export class MenuItemService {
 				logger.warn("Could not delete Cloudinary image on item delete:", e);
 			}
 
-			return ServiceResponse.success(
-				"Menu item deleted",
-				null,
-				StatusCodes.OK,
-			);
+			return ServiceResponse.success("Menu item deleted", null, StatusCodes.OK);
 		} catch (error) {
 			logger.error("Error deleting menu item:", error);
 			return ServiceResponse.failure(

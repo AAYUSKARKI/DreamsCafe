@@ -2,10 +2,11 @@ import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 import { Router } from "express";
 import { StatusCodes } from "http-status-codes";
 import { createApiResponse } from "@/api-docs/openAPIResponseBuilders";
+import { upload } from "@/common/middleware/multer"; // your multer instance
 import { verifyJWT } from "@/common/middleware/verifyJWT";
 import { checkRole } from "@/common/middleware/verifyRole";
-import { upload } from "@/common/middleware/multer"; // your multer instance
 import { validateRequest } from "@/common/utils/httpHandler";
+import { Role } from "@/generated/prisma/enums";
 import { menuItemController } from "./menuItemController";
 import {
 	CreateMenuItemSchema,
@@ -13,7 +14,6 @@ import {
 	ToggleAvailabilitySchema,
 	UpdateMenuItemSchema,
 } from "./menuItemModel";
-import { Role } from "@/generated/prisma/enums";
 
 export const menuItemRegistry = new OpenAPIRegistry();
 export const menuItemRouter: Router = Router();
@@ -84,10 +84,7 @@ menuItemRegistry.registerPath({
 		StatusCodes.OK,
 	),
 });
-menuItemRouter.get(
-	"/category/:categoryId",
-	menuItemController.getByCategory,
-);
+menuItemRouter.get("/category/:categoryId", menuItemController.getByCategory);
 
 // GET /menu-items/:id
 menuItemRegistry.registerPath({

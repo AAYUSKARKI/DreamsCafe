@@ -24,7 +24,9 @@ class MenuItemController {
 		req: Request,
 		res: Response,
 	) => {
-		const serviceResponse = await menuItemService.findById(req.params.id as string);
+		const serviceResponse = await menuItemService.findById(
+			req.params.id as string,
+		);
 		return handleServiceResponse(serviceResponse, res);
 	};
 
@@ -85,7 +87,9 @@ class MenuItemController {
 		req: Request,
 		res: Response,
 	) => {
-		const serviceResponse = await menuItemService.delete(req.params.id as string);
+		const serviceResponse = await menuItemService.delete(
+			req.params.id as string,
+		);
 		return handleServiceResponse(serviceResponse, res);
 	};
 }

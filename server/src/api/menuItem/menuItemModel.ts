@@ -163,11 +163,7 @@ export const MenuItemQuerySchema = z
 			.optional()
 			.transform((v) => (v === undefined ? undefined : v === "true"))
 			.openapi({ example: "true" }),
-		search: z
-			.string()
-			.max(100)
-			.optional()
-			.openapi({ example: "americano" }),
+		search: z.string().max(100).optional().openapi({ example: "americano" }),
 		sortBy: z
 			.enum(["name", "price", "createdAt"])
 			.optional()

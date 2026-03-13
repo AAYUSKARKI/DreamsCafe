@@ -1,6 +1,11 @@
-import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/common/lib/prisma";
-import type { CreateMenuItem, MenuItem, MenuItemQuery, UpdateMenuItem } from "./menuItemModel";
+import type { Prisma } from "@/generated/prisma/client";
+import type {
+	CreateMenuItem,
+	MenuItem,
+	MenuItemQuery,
+	UpdateMenuItem,
+} from "./menuItemModel";
 
 export class MenuItemRepository {
 	async findAll(query?: MenuItemQuery): Promise<MenuItem[]> {
@@ -9,7 +14,8 @@ export class MenuItemRepository {
 		if (query) {
 			if (query.categoryId) where.categoryId = query.categoryId;
 			if (query.isVeg !== undefined) where.isVeg = query.isVeg;
-			if (query.isAvailable !== undefined) where.isAvailable = query.isAvailable;
+			if (query.isAvailable !== undefined)
+				where.isAvailable = query.isAvailable;
 			if (query.search) {
 				where.OR = [
 					{ name: { contains: query.search, mode: "insensitive" } },
@@ -70,7 +76,10 @@ export class MenuItemRepository {
 		});
 	}
 
-	async toggleAvailability(id: string, isAvailable: boolean): Promise<MenuItem> {
+	async toggleAvailability(
+		id: string,
+		isAvailable: boolean,
+	): Promise<MenuItem> {
 		return prisma.menuItem.update({
 			where: { id },
 			data: { isAvailable },

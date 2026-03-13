@@ -33,14 +33,14 @@ const uploadOnCloudinary = async (
 };
 
 const deleteFromCloudinary = async (publicId: string): Promise<any | null> => {
-  try {
-    const response = await cloudinary.uploader.destroy(publicId);
-    console.log("Image deleted from Cloudinary:", response);
-    return response;
-  } catch (error) {
-    console.error("Error deleting image from Cloudinary:", error);
-    return null;
-  }
+	try {
+		const response = await cloudinary.uploader.destroy(publicId);
+		console.log("Image deleted from Cloudinary:", response);
+		return response;
+	} catch (error) {
+		console.error("Error deleting image from Cloudinary:", error);
+		return null;
+	}
 };
 
 export { uploadOnCloudinary, deleteFromCloudinary };
