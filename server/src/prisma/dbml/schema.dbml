@@ -61,7 +61,6 @@ Table Order {
   shortId Int [increment, unique, not null]
   status OrderStatus [not null, default: 'PENDING']
   subTotal Decimal [not null]
-  taxAmount Decimal [not null, default: 0]
   discount Decimal [not null, default: 0]
   grandTotal Decimal [not null]
   paymentMethod PaymentMethod [not null, default: 'CASH']

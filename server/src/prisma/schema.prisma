@@ -113,7 +113,6 @@ model Order {
   
   // Financials
   subTotal        Decimal       @db.Decimal(10, 2)
-  taxAmount       Decimal       @db.Decimal(10, 2) @default(0)
   discount        Decimal       @db.Decimal(10, 2) @default(0)
   grandTotal      Decimal       @db.Decimal(10, 2)
   
