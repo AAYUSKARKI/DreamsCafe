@@ -1,16 +1,37 @@
 
 import { useParams, Link } from "react-router-dom";
-import { getProductById, getRelatedProducts, products } from "../data/mockData";
-import { ArrowLeft, Share2, Truck, Leaf, ShoppingBag } from "lucide-react";
+import { useMenuItem } from "../hooks/useMenuItems";
+import { useCart } from "../context/CartContext";
+import { ArrowLeft, Share2, Truck, Leaf, ShoppingBag, Check } from "lucide-react";
+import { useState } from "react";
+
 const ItemsDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
-  const product = id ? getProductById(id) : products[0];
-  const relatedProducts = id ? getRelatedProducts(id, 4) : getRelatedProducts(products[0].id, 4);
+  const { data: menuItem, isLoading, error } = useMenuItem(id || "");
+  const { addToCart } = useCart();
+  const [addedToCart, setAddedToCart] = useState(false);
 
-  // Fallback if product not found
-  if (!product) {
+  const handleAddToCart = () => {
+    if (menuItem) {
+      addToCart(menuItem, 1);
+      setAddedToCart(true);
+      setTimeout(() => setAddedToCart(false), 2000);
+    }
+  };
+
+  // Loading state
+  if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  // Error or not found state
+  if (error || !menuItem) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
         <div className="text-center">
           <h2 className="text-2xl font-bold mb-4">Product not found</h2>
           <Link to="/menu" className="text-primary hover:underline">Back to Menu</Link>
@@ -19,7 +40,9 @@ const ItemsDetailsPage = () => {
     );
   }
 
-
+  const price = typeof menuItem.price === 'number' 
+    ? `$${menuItem.price}` 
+    : menuItem.price;
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100">
@@ -69,7 +92,7 @@ const ItemsDetailsPage = () => {
               <div
                 className="aspect-square w-full bg-center bg-no-repeat bg-cover rounded-2xl shadow-xl overflow-hidden border border-primary/5"
                 style={{
-                  backgroundImage: `url("${product.image}")`,
+                  backgroundImage: `url("${menuItem.image}")`,
                 }}
               />
 
@@ -79,28 +102,30 @@ const ItemsDetailsPage = () => {
             <div className="flex flex-col gap-6">
 
               <div className="flex flex-col gap-2">
-                {product.badge && (
-                  <span className="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/20 w-fit">
-                    {product.badge}
-                  </span>
-                )}
+                {/* Veg/Non-veg badge */}
+                <div className="flex items-center gap-2">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center ${menuItem.isVeg ? 'bg-green-600' : 'bg-red-600'}`}>
+                    <span className="text-white text-xs font-bold">{menuItem.isVeg ? '✓' : '✗'}</span>
+                  </div>
+                  <span className="text-sm text-slate-500">{menuItem.isVeg ? 'Vegetarian' : 'Non-Vegetarian'}</span>
+                </div>
 
                 <h1 className="text-4xl lg:text-5xl font-black">
-                  {product.name}
+                  {menuItem.name}
                 </h1>
 
-                <p className="text-2xl font-bold text-primary">{product.price}</p>
+                <p className="text-2xl font-bold text-primary">{price}</p>
               </div>
 
               <p className="text-lg text-slate-600 dark:text-slate-300">
-                {product.description}
+                {menuItem.description}
               </p>
 
               {/* Detailed Description */}
               <div className="flex flex-col gap-4 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
                 <h3 className="text-xl font-bold">About This Product</h3>
                 <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {product.description}
+                  {menuItem.description || 'A delicious choice from Dreams Cafe, made with the finest ingredients.'}
                 </p>
                 <div className="flex gap-4 mt-2">
                   <div className="flex items-center gap-2 text-sm text-slate-500">
@@ -115,9 +140,22 @@ const ItemsDetailsPage = () => {
               </div>
 
               {/* Add to Cart */}
-              <button className="bg-primary text-slate-950 h-14 rounded-xl font-black text-lg shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-3">
-                <ShoppingBag className="w-5 h-5" />
-                Add to Cart — {product.price}
+              <button 
+                onClick={handleAddToCart}
+                disabled={!menuItem.isAvailable}
+                className={`${addedToCart ? 'bg-green-600' : 'bg-primary'} text-slate-950 h-14 rounded-xl font-black text-lg shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100`}
+              >
+                {addedToCart ? (
+                  <>
+                    <Check className="w-5 h-5" />
+                    Added to Cart
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-5 h-5" />
+                    {menuItem.isAvailable ? `Add to Cart — ${price}` : 'Out of Stock'}
+                  </>
+                )}
               </button>
 
             </div>
@@ -126,37 +164,6 @@ const ItemsDetailsPage = () => {
 
         </div>
       </main>
-
-      {/* You Might Also Like Section - Bottom of Page */}
-      <section className="py-12 bg-slate-50 dark:bg-slate-800/30">
-        <div className="max-w-[1024px] mx-auto px-6">
-          <h2 className="text-2xl font-black mb-8">You Might Also Like</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {relatedProducts.map((relatedProduct) => (
-              <Link
-                key={relatedProduct.id}
-                to={`/items/${relatedProduct.id}`}
-                className="group flex flex-col gap-3 p-4 rounded-2xl bg-white dark:bg-slate-800 shadow-md hover:shadow-xl transition-all hover:-translate-y-1"
-              >
-                <div
-                  className="aspect-square w-full rounded-xl bg-center bg-no-repeat bg-cover"
-                  style={{
-                    backgroundImage: `url("${relatedProduct.image}")`,
-                  }}
-                />
-                <div className="flex flex-col gap-1">
-                  <h3 className="font-bold text-lg group-hover:text-primary transition-colors">
-                    {relatedProduct.name}
-                  </h3>
-                  <p className="text-primary font-bold">{relatedProduct.price}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
 
       {/* Footer */}
       <footer className="mt-20 border-t border-primary/10 py-10 px-6 lg:px-40 text-center">

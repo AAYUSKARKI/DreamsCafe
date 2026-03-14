@@ -1,11 +1,22 @@
 import { Link } from 'react-router-dom';
 import { Header, Footer, FeaturedProductCard } from '../components';
-import { features ,featuredProducts} from '../data/mockData';
-import { ArrowRight, MapPin, Clock, Phone, Leaf, Flame, Users } from 'lucide-react';
-
-
+import { features } from '../data/mockData';
+import { useMenuItems } from '../hooks';
+import { ArrowRight, MapPin, Clock, Phone, Leaf, Flame, Users, Loader2 } from 'lucide-react';
 
 export default function Home() {
+  // Fetch featured products (available items) from API
+  const { data: menuItems = [], isLoading } = useMenuItems({ isAvailable: true });
+
+  // Use first 3 items as featured products
+  const featuredProducts = menuItems.slice(0, 3).map(item => ({
+    id: item.id,
+    image: item.image,
+    name: item.name,
+    price: typeof item.price === 'number' ? `$${item.price}` : item.price,
+    description: item.description || '',
+    badge: item.isVeg ? 'Vegetarian' : undefined,
+  }));
 
   return (
     <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100">
@@ -79,20 +90,31 @@ export default function Home() {
                   <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white leading-tight">Featured Blends</h2>
                   <div className="w-20 h-1.5 bg-primary rounded-full"></div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
-                  {featuredProducts.map((product, index) => (
-                    <div key={index}>
-                      <FeaturedProductCard
-                        id={product.id}
-                        image={product.image}
-                        name={product.name}
-                        price={product.price}
-                        description={product.description}
-                        badge={product.badge}
-                      />
-                    </div>
-                  ))}
-                </div>
+                
+                {isLoading ? (
+                  <div className="flex justify-center py-12">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  </div>
+                ) : featuredProducts.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+                    {featuredProducts.map((product, index) => (
+                      <div key={index}>
+                        <FeaturedProductCard
+                          id={product.id}
+                          image={product.image}
+                          name={product.name}
+                          price={product.price}
+                          description={product.description}
+                          badge={product.badge}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12 text-slate-500">
+                    No featured products available at the moment.
+                  </div>
+                )}
               </div>
             </section>
             {/* Visit Section & Map */}

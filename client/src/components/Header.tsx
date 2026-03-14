@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
-import { Coffee, Lightbulb, Moon, ArrowLeft, X, Search, Sun, Moon as MoonIcon, Menu } from 'lucide-react';
+import { Coffee, ArrowLeft, X, Search, Sun, Moon as MoonIcon, Menu } from 'lucide-react';
 
 interface HeaderProps {
   variant?: 'home' | 'menu' | 'checkout' | 'delivery' | 'track';
