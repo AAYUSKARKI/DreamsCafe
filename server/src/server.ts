@@ -28,7 +28,7 @@ if (env.NODE_ENV !== "development") {
 
 // Routes
 app.use("/health-check", healthCheckRouter);
-app.use("/user", userRouter);
+app.use("/users", userRouter);
 app.use("/categories", categoryRouter);
 app.use("/menu-items", menuItemRouter);
 app.use("/orders", orderRouter);
