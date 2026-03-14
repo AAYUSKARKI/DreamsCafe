@@ -6,7 +6,10 @@ import { openAPIRouter } from "@/api-docs/openAPIRouter";
 import errorHandler from "@/common/middleware/errorHandler";
 import rateLimiter from "@/common/middleware/rateLimiter";
 import { env } from "@/common/utils/envConfig";
+import { categoryRouter } from "./api/category/categoryRouter";
 import { healthCheckRouter } from "./api/healthCheck/healthCheckRouter";
+import { menuItemRouter } from "./api/menuItem/menuItemRouter";
+import { orderRouter } from "./api/order/orderRouter";
 
 const app: Express = express();
 
@@ -25,7 +28,10 @@ if (env.NODE_ENV !== "development") {
 
 // Routes
 app.use("/health-check", healthCheckRouter);
-app.use("/user", userRouter);
+app.use("/users", userRouter);
+app.use("/categories", categoryRouter);
+app.use("/menu-items", menuItemRouter);
+app.use("/orders", orderRouter);
 
 // Swagger UI
 app.use(openAPIRouter);
