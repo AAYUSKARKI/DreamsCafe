@@ -5,9 +5,11 @@ import { Prisma } from "@/generated/prisma/client";
 import { MenuItemRepository } from "../menuItem/menuItemRepository";
 import type {
 	ApplyDiscount,
-	CreateOrder,
+	CreateDeliveryOrder,
+	CreatePosOrder,
 	Order,
 	OrderItemInput,
+	OrderItemRequest,
 	OrderMetadataInput,
 	OrderQuery,
 	OrderStats,
@@ -28,21 +30,73 @@ export class OrderService {
 	}
 
 	// ─────────────────────────────────────────────
-	// CREATE
+	// CREATE - DELIVERY (Customer App)
+	//
+
+	async createDeliveryOrder(
+		userId: string,
+		data: CreateDeliveryOrder,
+	): Promise<ServiceResponse<Order | null>> {
+		const metadata: Partial<OrderMetadataInput> = {
+			source: "DELIVERY",
+			phone: data.phone,
+			address: data.address,
+			orderNote: data.orderNote ?? null,
+			status: "PENDING",
+			paymentStatus: "UNPAID",
+		};
+
+		return this.processOrderCreation(
+			userId,
+			data.items,
+			metadata,
+			data.paymentMethod,
+		);
+	}
+
+	// ─────────────────────────────────────────────
+	// CREATE - POS (Counter Staff)
 	// ─────────────────────────────────────────────
 
-	async createOrder(
-		userId: string,
-		data: CreateOrder,
+	async createPosOrder(
+		staffId: string,
+		data: CreatePosOrder,
+	): Promise<ServiceResponse<Order | null>> {
+		const metadata: Partial<OrderMetadataInput> = {
+			source: "POS",
+			phone: null,
+			address: null,
+			orderNote: null,
+			status: "COMPLETED", // POS orders are usually served immediately
+			paymentStatus: "PAID", // POS is usually paid at counter
+			processedById: staffId, // Track which cashier handled it
+		};
+		return this.processOrderCreation(
+			null,
+			data.items,
+			metadata,
+			data.paymentMethod,
+		);
+	}
+
+	// ─────────────────────────────────────────────
+	// INTERNAL CORE LOGIC (DRY)
+	// ─────────────────────────────────────────────
+
+	private async processOrderCreation(
+		userId: string | null,
+		items: OrderItemRequest[],
+		meta: Partial<OrderMetadataInput>,
+		paymentMethod: any,
 	): Promise<ServiceResponse<Order | null>> {
 		try {
-			const menuItemIds = data.items.map((item) => item.menuItemId);
+			const menuItemIds = items.map((item) => item.menuItemId);
 			const menuItems =
 				await this.menuItemRepository.findAvailableByIds(menuItemIds);
 
 			if (menuItems.length !== menuItemIds.length) {
 				return ServiceResponse.failure(
-					"One or more items are unavailable or do not exist",
+					"One or more items are unavailable",
 					null,
 					StatusCodes.BAD_REQUEST,
 				);
@@ -51,14 +105,10 @@ export class OrderService {
 			const menuItemMap = new Map(menuItems.map((m) => [m.id, m]));
 			let totalAmount = new Prisma.Decimal(0);
 
-			const orderItemsData: OrderItemInput[] = data.items.map((item) => {
-				const menuItem = menuItemMap.get(item.menuItemId);
-				if (!menuItem)
-					throw new Error(`Mapping failed for ID: ${item.menuItemId}`);
-
+			const orderItemsData: OrderItemInput[] = items.map((item) => {
+				const menuItem = menuItemMap.get(item.menuItemId)!;
 				const unitPrice = new Prisma.Decimal(menuItem.price);
-				const quantity = new Prisma.Decimal(item.quantity);
-				totalAmount = totalAmount.add(unitPrice.mul(quantity));
+				totalAmount = totalAmount.add(unitPrice.mul(item.quantity));
 
 				return {
 					menuItemId: item.menuItemId,
@@ -68,31 +118,35 @@ export class OrderService {
 				};
 			});
 
-			const metadata: OrderMetadataInput = {
-				phone: data.phone,
-				address: data.address,
-				orderNote: data.orderNote ?? null,
-				paymentMethod: data.paymentMethod,
+			const finalMetadata: OrderMetadataInput = {
+				source: meta.source!,
+				phone: meta.phone ?? null,
+				address: meta.address ?? null,
+				orderNote: meta.orderNote ?? null,
+				paymentMethod: paymentMethod,
+				status: meta.status || "PENDING",
+				paymentStatus: meta.paymentStatus || "UNPAID",
 				subTotal: totalAmount,
 				discount: new Prisma.Decimal(0),
 				grandTotal: totalAmount,
+				processedById: meta.processedById ?? null,
 			};
 
 			const order = await this.orderRepository.createOrder(
 				userId,
-				metadata,
+				finalMetadata,
 				orderItemsData,
 			);
 
 			return ServiceResponse.success(
-				"Order placed successfully",
+				"Order placed",
 				order,
 				StatusCodes.CREATED,
 			);
 		} catch (error) {
-			logger.error("Error creating order:", error);
+			logger.error("Order process error:", error);
 			return ServiceResponse.failure(
-				"Order creation failed",
+				"Failed to create order",
 				null,
 				StatusCodes.INTERNAL_SERVER_ERROR,
 			);

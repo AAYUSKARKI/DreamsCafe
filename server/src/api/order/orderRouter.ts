@@ -1,7 +1,6 @@
 import { OpenAPIRegistry } from "@asteasolutions/zod-to-openapi";
 import { Router } from "express";
 import { StatusCodes } from "http-status-codes";
-import { z } from "zod";
 import { createApiResponse } from "@/api-docs/openAPIResponseBuilders";
 import { verifyJWT } from "@/common/middleware/verifyJWT";
 import { checkRole } from "@/common/middleware/verifyRole";
@@ -11,7 +10,9 @@ import { orderController } from "./orderController";
 import {
 	ApplyDiscountSchema,
 	CancelOrderSchema,
-	CreateOrderSchema,
+	CreateDeliveryOrderSchema,
+	CreatePosOrderSchema,
+	OrderQuerySchema,
 	OrderStatsSchema,
 	orderSchema,
 	PaginatedOrdersSchema,
@@ -44,61 +45,9 @@ orderRegistry.registerPath({
 	summary: "List all orders with filters and pagination (Admin only)",
 	tags: ["Order"],
 	security: bearerAuth,
-	parameters: [
-		{ name: "page", in: "query", schema: { type: "integer", default: 1 } },
-		{ name: "limit", in: "query", schema: { type: "integer", default: 20 } },
-		{
-			name: "status",
-			in: "query",
-			schema: {
-				type: "string",
-				enum: [
-					"PENDING",
-					"CONFIRMED",
-					"PREPARING",
-					"ON_THE_WAY",
-					"COMPLETED",
-					"CANCELLED",
-				],
-			},
-		},
-		{
-			name: "paymentStatus",
-			in: "query",
-			schema: { type: "string", enum: ["UNPAID", "PAID", "REFUNDED"] },
-		},
-		{
-			name: "paymentMethod",
-			in: "query",
-			schema: { type: "string", enum: ["CASH", "KHALTI", "ESEWA", "FONEPAY"] },
-		},
-		{ name: "userId", in: "query", schema: { type: "string" } },
-		{ name: "search", in: "query", schema: { type: "string" } },
-		{
-			name: "from",
-			in: "query",
-			schema: { type: "string", format: "date-time" },
-		},
-		{
-			name: "to",
-			in: "query",
-			schema: { type: "string", format: "date-time" },
-		},
-		{
-			name: "sortBy",
-			in: "query",
-			schema: {
-				type: "string",
-				enum: ["createdAt", "grandTotal", "shortId", "status"],
-				default: "createdAt",
-			},
-		},
-		{
-			name: "sortOrder",
-			in: "query",
-			schema: { type: "string", enum: ["asc", "desc"], default: "desc" },
-		},
-	],
+	request: {
+		query: OrderQuerySchema,
+	},
 	responses: createApiResponse(
 		PaginatedOrdersSchema,
 		"Paginated orders",
@@ -184,15 +133,17 @@ orderRouter.patch(
 // USER ROUTES
 // ─────────────────────────────────────────────
 
-// POST /orders — place new order
+// POST /orders/delivery — place delivery order by user
 orderRegistry.registerPath({
 	method: "post",
-	path: "/orders",
-	summary: "Place a new order",
+	path: "/orders/delivery",
+	summary: "Place a new delivery order (Customer)",
 	tags: ["Order"],
 	security: bearerAuth,
 	request: {
-		body: { content: { "application/json": { schema: CreateOrderSchema } } },
+		body: {
+			content: { "application/json": { schema: CreateDeliveryOrderSchema } },
+		},
 	},
 	responses: createApiResponse(
 		orderSchema,
@@ -201,10 +152,10 @@ orderRegistry.registerPath({
 	),
 });
 orderRouter.post(
-	"/",
+	"/delivery",
 	verifyJWT,
-	validateRequest(CreateOrderSchema),
-	orderController.createOrder,
+	validateRequest(CreateDeliveryOrderSchema),
+	orderController.createDeliveryOrder,
 );
 
 // GET /orders/my-orders — user's own history
@@ -259,6 +210,30 @@ orderRouter.patch(
 // ─────────────────────────────────────────────
 // STAFF / CASHIER ROUTES
 // ─────────────────────────────────────────────
+
+// POST /orders/pos — place order via POS (walk-in)
+orderRegistry.registerPath({
+	method: "post",
+	path: "/orders/pos",
+	summary: "Place a new POS order (Admin/Cashier)",
+	tags: ["Order"],
+	security: bearerAuth,
+	request: {
+		body: { content: { "application/json": { schema: CreatePosOrderSchema } } },
+	},
+	responses: createApiResponse(
+		orderSchema,
+		"POS Order created",
+		StatusCodes.CREATED,
+	),
+});
+orderRouter.post(
+	"/pos",
+	verifyJWT,
+	checkRole([Role.ADMIN, Role.CASHIER]),
+	validateRequest(CreatePosOrderSchema),
+	orderController.createPosOrder,
+);
 
 // PATCH /orders/:id/pay — mark order as paid
 orderRegistry.registerPath({
