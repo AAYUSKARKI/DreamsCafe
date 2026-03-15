@@ -106,11 +106,16 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum OrderSource {
+  DELIVERY
+  POS
+}
+
 model Order {
   id              String        @id @default(uuid())
   shortId         Int           @unique @default(autoincrement()) 
   status          OrderStatus   @default(PENDING)
-  
+  source          OrderSource   @default(DELIVERY)
   // Financials
   subTotal        Decimal       @db.Decimal(10, 2)
   discount        Decimal       @db.Decimal(10, 2) @default(0)
@@ -120,15 +125,14 @@ model Order {
   paymentStatus   PaymentStatus @default(UNPAID)
 
   // Customer Info (Strictly Authenticated)
-  userId          String        
-  user            User          @relation("CustomerOrders", fields: [userId], references: [id])
+  userId          String?        
+  user            User?          @relation("CustomerOrders", fields: [userId], references: [id])
   
-  // Snapshots (Mandatory for Delivery)
-  phone           String        
-  address         String        // Mandatory for home delivery
+  // Mandatory for delivery, but null for POS
+  phone           String?        
+  address         String?        // Mandatory for home delivery
   orderNote       String?       // Optional: "Gate code", "Call on arrival"
   
-  // Internal Tracking
   processedById   String?       
   processedBy     User?         @relation("OrderProcessor", fields: [processedById], references: [id], onDelete: SetNull)
   
@@ -139,6 +143,7 @@ model Order {
   @@index([createdAt])
   @@index([userId])
   @@index([status])
+  @@index([source])
 }
 
 model OrderItem {
