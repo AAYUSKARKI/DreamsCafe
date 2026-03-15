@@ -1,12 +1,16 @@
 import { Link } from 'react-router-dom';
-import { ShoppingBasket, ArrowRight } from 'lucide-react';
+import { ShoppingBasket, ArrowRight, X } from 'lucide-react';
+import { useCart } from '../context/CartContext';
 
-interface CartStatusBarProps {
-  itemCount: number;
-  total: string;
-}
+export default function CartStatusBar() {
+  const { itemCount, subtotal, clearCart } = useCart();
+  
+  const formattedTotal = `$${subtotal.toFixed(2)}`;
 
-export default function CartStatusBar({ itemCount, total }: CartStatusBarProps) {
+  if (itemCount === 0) {
+    return null;
+  }
+
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-lg z-50">
       <div className="bg-slate-900 dark:bg-slate-800 text-white rounded-2xl p-4 shadow-2xl flex items-center justify-between border border-white/10">
@@ -21,13 +25,22 @@ export default function CartStatusBar({ itemCount, total }: CartStatusBarProps) 
           </div>
           <div>
             <p className="text-xs font-medium text-slate-400">Total Balance</p>
-            <p className="text-lg font-bold text-white">{total}</p>
+            <p className="text-lg font-bold text-white">{formattedTotal}</p>
           </div>
         </div>
-        <Link to="/checkout" className="bg-primary text-background-dark px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-primary/90 transition-all active:scale-95">
-          Checkout
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={clearCart}
+            className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+            title="Clear cart"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <Link to="/checkout" className="bg-primary text-background-dark px-6 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-primary/90 transition-all active:scale-95">
+            Checkout
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </div>
     </div>
   );

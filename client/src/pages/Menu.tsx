@@ -1,25 +1,67 @@
-
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Header, ProductCard, CartStatusBar } from '../components';
-import { categories, products } from '../data/mockData';
-
+import { useCategories, useMenuItems } from '../hooks';
+import type { Category, MenuItem } from '../types';
 
 export default function Menu() {
-  const [activeCategory, setActiveCategory] = useState('Coffee');
+  const [activeCategoryId, setActiveCategoryId] = useState<string>('');
   const [vegFilter, setVegFilter] = useState<'all' | 'veg' | 'nonveg'>('all');
 
-  // Filter products based on category and veg filter
-  const filteredProducts = products.filter(product => {
-    const matchesCategory = activeCategory === 'Coffee' || product.category === activeCategory || !product.category;
-    const matchesVeg = vegFilter === 'all' || 
-      (vegFilter === 'veg' && product.veg === true) || 
-      (vegFilter === 'nonveg' && product.veg === false);
-    return matchesCategory && matchesVeg;
-  });
+  // Fetch categories from API
+  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+  
+  // Build menu item filters
+  const menuItemFilters = useMemo(() => ({
+    categoryId: activeCategoryId || undefined,
+    isAvailable: true,
+    isVeg: vegFilter === 'veg' ? true : vegFilter === 'nonveg' ? false : undefined,
+  }), [activeCategoryId, vegFilter]);
 
-  // Calculate cart totals (mock for now)
-  const itemCount = 3;
-  const total = '$21.95';
+  // Fetch menu items from API
+  const { data: menuItems = [], isLoading: menuItemsLoading } = useMenuItems(menuItemFilters);
+
+  // Convert API categories to display format
+  const displayCategories = useMemo(() => {
+    const cats = categories.map((cat: Category) => ({
+      id: cat.id,
+      label: cat.name,
+      active: cat.isActive,
+    }));
+    // Add "All" option at the beginning
+    return [{ id: '', label: 'All', active: true }, ...cats];
+  }, [categories]);
+
+  // Convert API menu items to display format
+  const products = useMemo(() => {
+    return menuItems.map((item: MenuItem) => ({
+      id: item.id,
+      image: item.image,
+      name: item.name,
+      price: typeof item.price === 'number' ? `${item.price}` : item.price,
+      description: item.description || '',
+      veg: item.isVeg,
+      menuItemData: item,
+    }));
+  }, [menuItems]);
+
+  const isLoading = categoriesLoading || menuItemsLoading;
+
+  if (isLoading) {
+    return (
+      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 transition-colors duration-300">
+        <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
+          <div className="layout-container flex h-full grow flex-col">
+            <Header variant="menu" />
+            <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 md:px-10 py-6 space-y-8 pb-32">
+              <div className="flex justify-center items-center py-20">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 transition-colors duration-300">
@@ -34,11 +76,11 @@ export default function Menu() {
                 <button className="text-primary text-sm font-semibold">View All</button>
               </div>
               <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
-                {categories.map((category, index) => (
+                {displayCategories.map((category) => (
                   <button 
-                    key={index} 
-                    onClick={() => setActiveCategory(category.label)}
-                    className={`px-4 py-2 rounded-full transition-all whitespace-nowrap ${category.label === activeCategory ? 'bg-primary text-background-dark font-bold' : 'bg-white dark:bg-slate-800 border border-primary/20 text-slate-600 dark:text-slate-300 hover:bg-primary/10'}`}
+                    key={category.id || 'all'}
+                    onClick={() => setActiveCategoryId(category.id)}
+                    className={`px-4 py-2 rounded-full transition-all whitespace-nowrap ${category.id === activeCategoryId ? 'bg-primary text-background-dark font-bold' : 'bg-white dark:bg-slate-800 border border-primary/20 text-slate-600 dark:text-slate-300 hover:bg-primary/10'}`}
                   >
                     {category.label}
                   </button>
@@ -72,32 +114,38 @@ export default function Menu() {
                 </div>
               </div>
             </section>
-            {/* Featured Section */}
+
+            {/* Products Section */}
             <section>
-              <h2 className="text-2xl font-bold mb-6">Popular Right Now</h2>
+              <h2 className="text-2xl font-bold mb-6">
+                {activeCategoryId 
+                  ? displayCategories.find(c => c.id === activeCategoryId)?.label || 'Products'
+                  : 'All Products'
+                }
+              </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredProducts.map((product, index) => (
-                  <div key={index}>
+                {products.map((product) => (
+                  <div key={product.id}>
                     <ProductCard
                       id={product.id}
                       image={product.image}
                       name={product.name}
                       price={product.price}
                       description={product.description}
-                      rating={product.rating}
                       veg={product.veg}
+                      menuItemData={product.menuItemData}
                     />
                   </div>
                 ))}
               </div>
-              {filteredProducts.length === 0 && (
+              {products.length === 0 && (
                 <div className="text-center py-10 text-slate-500">
                   No products found in this category.
                 </div>
               )}
             </section>
           </main>
-          <CartStatusBar itemCount={itemCount} total={total} />
+          <CartStatusBar />
         </div>
       </div>
     </div>
