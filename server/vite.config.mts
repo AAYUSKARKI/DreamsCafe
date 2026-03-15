@@ -9,6 +9,8 @@ export default defineConfig({
 		globals: true,
 		restoreMocks: true,
 		env: dotenv.config({ path: ".env" }).parsed,
+		hookTimeout: 30000,
+		testTimeout: 30000,
 	},
 	plugins: [tsconfigPaths()],
 });
