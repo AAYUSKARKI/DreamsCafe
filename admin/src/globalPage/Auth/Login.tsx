@@ -8,6 +8,7 @@ export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigate = useNavigate();
   const { user, login } = useAuth();
@@ -19,26 +20,21 @@ export default function Login() {
     }
   }, [user, navigate]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Static credentials
-    if (username === "admin@gmail.com" && password === "admin123") {
-      login("admin");
-      toast.success("Logged in as Admin");
-      navigate("/admin", { replace: true });
-    } else if (username === "cashier@gmail.com" && password === "cashier123") {
-      login("cashier");
-      toast.success("Logged in as Cashier");
-      navigate("/cashier", { replace: true });
-    } else {
+    setIsSubmitting(true);
+    try {
+      await login(username, password);
+      toast.success("Login successful");
+    } catch {
       toast.error("Invalid credentials. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="bg-background-light dark:bg-background-dark font-display text-slate-800 dark:text-slate-100 min-h-screen flex flex-col">
-      {/* Header */}
       <header className="flex items-center justify-between px-6 py-4 lg:px-10 dark:bg-background-dark shadow-sm">
         <div className="flex items-center gap-3">
           <div className="bg-amber-900 p-2 rounded-lg flex items-center justify-center shadow">
@@ -50,7 +46,6 @@ export default function Login() {
         </div>
       </header>
 
-      {/* Main */}
       <main className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-4xl">
           <div className="bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
@@ -63,15 +58,13 @@ export default function Login() {
                   <h1 className="text-4xl font-bold text-amber-900">
                     Welcome Back
                   </h1>
-                 
                 </div>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">
-                 <p className="text-amber-900 font-bold text-md mt-1">
-                    Please sign in to your account (Admin/Cashier)
-                  </p>
-                {/* Email */}
+                <p className="text-amber-900 font-bold text-md mt-1">
+                  Please sign in to your account (Admin/Cashier)
+                </p>
                 <div className="space-y-2 relative">
                   <label className="block text-sm font-semibold text-amber-900">
                     Email
@@ -89,7 +82,6 @@ export default function Login() {
                   </span>
                 </div>
 
-                {/* Password */}
                 <div className="space-y-2">
                   <label className="block text-sm font-semibold text-amber-900">
                     Password
@@ -100,7 +92,7 @@ export default function Login() {
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
+                      placeholder="********"
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg  py-2 px-10 text-slate-700 focus:ring-2 focus:ring-primary focus:border-primary outline-none"
                     />
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
@@ -117,12 +109,12 @@ export default function Login() {
                   </div>
                 </div>
 
-                {/* Login */}
                 <button
                   type="submit"
-                  className="w-full bg-amber-900 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow-lg transition active:scale-[0.98]"
+                  disabled={isSubmitting}
+                  className="w-full bg-amber-900 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow-lg transition active:scale-[0.98] disabled:opacity-60"
                 >
-                  Login
+                  {isSubmitting ? "Signing in..." : "Login"}
                 </button>
               </form>
             </div>

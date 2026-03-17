@@ -11,6 +11,7 @@ export interface Category {
   order: number
   createdAt: string
   updatedAt: string
+  isActive?: boolean
 }
 
 export interface MenuItem {
@@ -23,6 +24,8 @@ export interface MenuItem {
   isAvailable: boolean
   categoryId: string
   category: Category
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Order {

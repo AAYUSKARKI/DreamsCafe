@@ -24,7 +24,7 @@ export default function CartSummary({
 
       <div className="flex justify-between pt-2 border-t">
         <span className="font-bold">Total</span>
-        <span className="text-orange-400 font-bold">${total.toFixed(2)}</span>
+        <span className="text-orange-400 font-bold">NPR {total.toFixed(2)}</span>
       </div>
     </div>
   );

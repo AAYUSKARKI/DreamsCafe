@@ -1,15 +1,17 @@
+import { memo, type MouseEvent } from "react";
 import type { MenuItem } from "../../../types";
 import { Plus } from "lucide-react";
-import { useCart } from "../../../contexts/CartContext";
+import { useCartActions } from "../../../contexts/CartContext";
 
 interface Props {
   item: MenuItem;
 }
 
-export default function MenuItemCard({ item }: Props) {
-  const { addItem } = useCart();
+function MenuItemCard({ item }: Props) {
+  const { addItem } = useCartActions();
 
-  const handleAdd = () => {
+  const handleAdd = (event?: MouseEvent<HTMLButtonElement>) => {
+    event?.stopPropagation();
     if (!item.isAvailable) return;
     addItem({
       id: item.id,
@@ -21,7 +23,7 @@ export default function MenuItemCard({ item }: Props) {
 
   return (
     <div
-      onClick={handleAdd}
+      onClick={() => handleAdd()}
       className="relative bg-white shadow rounded-lg p-4"
     >
       <img
@@ -33,7 +35,7 @@ export default function MenuItemCard({ item }: Props) {
       <button
         onClick={handleAdd}
         disabled={!item.isAvailable}
-        className="absolute top-2 right-2 bg-indigo-600 text-white rounded-full p-1 hover:bg-indigo-700 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed"
+        className="absolute top-2 right-2 bg-amber-900 text-white rounded-full p-1 hover:bg-amber-800 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed"
         aria-label="Add to cart"
       >
         <Plus className="h-4 w-4" />
@@ -43,7 +45,7 @@ export default function MenuItemCard({ item }: Props) {
         <h3 className="font-semibold text-xs">{item.name}</h3>
 
         <div className="flex justify-between mt-2">
-          <span className=" text-sm">Rs {item.price}</span>
+          <span className=" text-sm">NPR {item.price}</span>
 
           {item.isVeg ? (
             <span className="text-green-600 text-xs">Veg</span>
@@ -58,3 +60,5 @@ export default function MenuItemCard({ item }: Props) {
     </div>
   );
 }
+
+export default memo(MenuItemCard);

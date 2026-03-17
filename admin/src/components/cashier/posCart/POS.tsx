@@ -4,12 +4,15 @@ import CartItems from "./CartItems";
 import CartSummary from "./CartSummary";
 import CheckoutButton from "./CartCheckout";
 import PaymentMethodSelector from "./PaymentMethodSelector";
-import { useCart } from "../../../contexts/CartContext";
+import CheckoutModal from "./CheckoutModal";
+import { useCartActions, useCartItems } from "../../../contexts/CartContext";
 import type { PaymentMethod } from "../../../types/cart";
 
 export default function POS() {
-  const { items, updateQty, removeItem, clearCart } = useCart();
+  const items = useCartItems();
+  const { updateQty, removeItem, clearCart } = useCartActions();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   // subtotal, tax etc. unchanged
 
@@ -20,14 +23,24 @@ export default function POS() {
   const totalQty = items.reduce((s, i) => s + i.quantity, 0);
 
   const handleCheckout = () => {
-    console.log("Order:", items);
-    console.log("Payment:", paymentMethod);
-    console.log("Total:", total);
+    setIsModalOpen(true);
+  };
+
+  const handleConfirmPayment = () => {
+    const payload = {
+      items: items.map((item) => ({
+        menuItemId: String(item.id),
+        quantity: item.quantity,
+      })),
+      paymentMethod,
+    };
+
+    console.log("Checkout payload:", payload);
     clearCart();
   };
 
   return (
-    <div className="flex flex-col h-full w-full max-w-sm  ">
+    <div className="flex flex-col h-full w-full">
       <CartHeader clearall={clearCart} />
 
       <CartItems items={items} updateQty={updateQty} removeItem={removeItem}  />
@@ -47,6 +60,15 @@ export default function POS() {
         disabled={items.length === 0}
         paymentMethod={paymentMethod}
         onCheckout={handleCheckout}
+      />
+
+      <CheckoutModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        items={items}
+        total={total}
+        paymentMethod={paymentMethod}
+        onConfirm={handleConfirmPayment}
       />
     </div>
   );

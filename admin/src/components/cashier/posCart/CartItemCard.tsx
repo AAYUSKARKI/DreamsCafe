@@ -10,18 +10,16 @@ interface Props {
 
 export default function CartItemCard({ item, updateQty, removeItem }: Props) {
   return (
-    <div className="flex items-center gap-3 bg-white/4 rounded-xl p-3">
-
-      <div className="w-10 h-10 flex items-center justify-center text-lg">
-        {item.emoji}
-      </div>
+    <div className="flex items-center  gap-3 bg-amber-200 rounded-xl p-3">
 
       <div className="flex-1">
-        <p className="text-sm font-semibold">{item.name}</p>
-        <p className="text-xs text-white/40">${Number(item.price).toFixed(2)}</p>
+        <p className="text-xs font-semibold">{item.name}</p>
+        <p className="text-xs text-slate-500">
+          NPR {Number(item.price).toFixed(2)}
+        </p>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex bg-slate-100 p-1 rounded-sm items-center gap-4">
         <button onClick={() => updateQty(item.id, -1)}>
           <Minus size={12}/>
         </button>
@@ -33,12 +31,12 @@ export default function CartItemCard({ item, updateQty, removeItem }: Props) {
         </button>
       </div>
 
-      <div className="text-right">
-        <p className="text-sm font-bold">
-          ${(Number(item.price) * item.quantity).toFixed(2)}
+      <div className="flex gap-2 text-right">
+        <p className="text-xs font-bold">
+          NPR {(Number(item.price) * item.quantity).toFixed(2)}
         </p>
 
-        <button onClick={() => removeItem(item.id)}>
+        <button onClick={() => removeItem(item.id)} className="bg-slate-100 text-red-600 p-2">
           <Trash2 size={12}/>
         </button>
       </div>
