@@ -49,7 +49,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       
       // Add new item to cart
       const price = typeof menuItem.price === 'number' 
-        ? `$${menuItem.price}` 
+        ? `Rs ${menuItem.price}` 
         : menuItem.price;
         
       const newItem: CartItem = {

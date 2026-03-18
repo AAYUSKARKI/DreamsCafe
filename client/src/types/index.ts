@@ -85,6 +85,15 @@ export interface OrderItem {
   quantity: number;
   price: string;
   notes: string | null;
+  menuItem?: {
+    id: string;
+    name: string;
+    image: string;
+    isVeg: boolean;
+    category?: {
+      name: string;
+    };
+  };
 }
 
 export interface OrderItemRequest {

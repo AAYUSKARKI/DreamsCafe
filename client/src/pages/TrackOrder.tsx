@@ -1,8 +1,7 @@
-import { Link, useParams } from 'react-router-dom';
-import { mockOrder } from '../data/mockData';
-import type { OrderStatus as OrderStatusType } from '../data/mockData';
+import { Link, useParams, useLocation } from 'react-router-dom';
 import { useTrackOrder } from '../hooks';
-import { X, Check, User, MessageCircle, Phone, Loader2 } from 'lucide-react';
+import { X, Check, User, MessageCircle, Phone, Loader2, PartyPopper, AlertTriangle } from 'lucide-react';
+import type { OrderItem as OrderItemType, OrderStatusLegacy as OrderStatusType } from '../types';
 
 // Map server order status to UI status
 const statusMap: Record<string, OrderStatusType> = {
@@ -31,20 +30,50 @@ const getDisplayStatus = (status: string): string => {
   return mapped || status.toLowerCase();
 };
 
+// Component to verify order items match
+function OrderItemsVerification({ orderItems }: { orderItems: OrderItemType[] }) {
+  // Check if all items have menuItem data (meaning they can be properly displayed)
+  const itemsWithDetails = orderItems.filter(item => item.menuItem);
+  const itemsWithoutDetails = orderItems.filter(item => !item.menuItem);
+  
+  const hasAllDetails = itemsWithoutDetails.length === 0;
+  const totalItems = orderItems.length;
+  const verifiedItems = itemsWithDetails.length;
+  
+  if (hasAllDetails) {
+    return (
+      <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-3 mb-4 flex items-center gap-2">
+        <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
+        <span className="text-sm text-green-700 dark:text-green-300">
+          All {verifiedItems} items verified
+        </span>
+      </div>
+    );
+  }
+  
+  return (
+    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 mb-4 flex items-center gap-2">
+      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+      <span className="text-sm text-amber-700 dark:text-amber-300">
+        {itemsWithoutDetails.length} of {totalItems} items cannot be verified
+      </span>
+    </div>
+  );
+}
+
 export default function TrackOrder() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const isNewOrder = location.state?.from === '/checkout' || new URLSearchParams(location.search).get('new') === 'true';
   
-  // Try to fetch order from API
-  const { data: order, isLoading } = useTrackOrder(id || '');
+  const { data: order, isLoading, error } = useTrackOrder(id || '');
 
-  // Use API data if available, otherwise fall back to mock data
-  const displayOrder = order || mockOrder;
-  
-  // Convert server status to UI status
-  const uiStatus = order ? getDisplayStatus(order.status) : displayOrder.status;
+  const displayOrder = (order && !error) ? order : null;
+ 
+  const uiStatus = order ? getDisplayStatus(order.status) : (displayOrder?.status || 'pending');
   const currentStepIndex = getStepIndex(uiStatus as OrderStatusType);
 
-  // Format date
+
   const estimatedDelivery = order?.createdAt 
     ? new Date(new Date(order.createdAt).getTime() + 45 * 60000).toISOString()
     : '2024-03-14T11:15:00Z';
@@ -53,6 +82,27 @@ export default function TrackOrder() {
     return (
       <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+
+  if (!displayOrder) {
+    return (
+      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col items-center justify-center px-4">
+        <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mb-4">
+          <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
+        </div>
+        <h2 className="text-xl font-bold mb-2">Order Not Found</h2>
+        <p className="text-slate-500 dark:text-slate-400 text-center mb-6">
+          We couldn't find an order with ID "{id}". Please check your order ID and try again.
+        </p>
+        <Link 
+          to="/orders"
+          className="bg-primary text-background-dark font-black px-6 py-3 rounded-xl hover:opacity-90 transition-opacity"
+        >
+          View My Orders
+        </Link>
       </div>
     );
   }
@@ -66,12 +116,25 @@ export default function TrackOrder() {
             <X className="w-5 h-5" />
           </Link>
           <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-2 rounded-full shadow-sm border border-slate-200 dark:border-slate-700 font-bold text-sm">
-            Order #{order?.shortId || displayOrder.id}
+            Order #{order?.shortId || displayOrder?.id || 'N/A'}
           </div>
         </div>
       </header>
 
       <main className="pt-24 pb-8 px-4 max-w-3xl mx-auto">
+       
+        {isNewOrder && (
+          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-2xl p-4 mb-6 flex items-center gap-3">
+            <div className="w-10 h-10 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center flex-shrink-0">
+              <PartyPopper className="w-5 h-5 text-green-600 dark:text-green-400" />
+            </div>
+            <div>
+              <h3 className="font-bold text-green-800 dark:text-green-300">Order Placed Successfully!</h3>
+              <p className="text-sm text-green-700 dark:text-green-400">Your order has been received and is being processed.</p>
+            </div>
+          </div>
+        )}
+
         {/* Order Status Card */}
         <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 mb-6 border border-primary/10">
           <div className="text-center mb-8">
@@ -148,26 +211,37 @@ export default function TrackOrder() {
         <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 mb-6 border border-primary/10">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold">Order Items</h2>
-            <span className="text-sm text-slate-500">#{order?.shortId || displayOrder.id}</span>
+            <span className="text-sm text-slate-500">#{order?.shortId || displayOrder?.id || 'N/A'}</span>
           </div>
+          
+          {/* Order Items Verification - shows if tracked items match confirmed items */}
+          {order && <OrderItemsVerification orderItems={order.items} />}
+          
           <div className="space-y-3">
-            {(order?.items || displayOrder.items).map((item: any, index: number) => (
-              <div key={index} className="flex items-center gap-3">
-                <div 
-                  className="w-12 h-12 rounded-lg bg-center bg-cover"
-                  style={{ backgroundImage: `url("${item.image || 'https://via.placeholder.com/48'}")` }}
-                />
-                <div className="flex-1">
-                  <p className="font-medium">{item.name || item.menuItemId}</p>
-                  <p className="text-sm text-slate-500">Qty: {item.quantity}</p>
+            {(order?.items || displayOrder?.items || []).map((item: any, index: number) => {
+              // Handle both API response (with menuItem) and mock data
+              const itemName = item.menuItem?.name || item.name || 'Unknown Item';
+              const itemImage = item.menuItem?.image || item.image || 'https://via.placeholder.com/48';
+              const itemPrice = item.price;
+              
+              return (
+                <div key={index} className="flex items-center gap-3">
+                  <div 
+                    className="w-12 h-12 rounded-lg bg-center bg-cover"
+                    style={{ backgroundImage: `url("${itemImage}")` }}
+                  />
+                  <div className="flex-1">
+                    <p className="font-medium">{itemName}</p>
+                    <p className="text-sm text-slate-500">Qty: {item.quantity}</p>
+                  </div>
+                  <p className="font-medium">${(parseFloat(String(itemPrice).replace(/[^0-9.]/g, '')) * item.quantity).toFixed(2)}</p>
                 </div>
-                <p className="font-medium">${(parseFloat(String(item.price).replace('$', '')) * item.quantity).toFixed(2)}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <div className="border-t border-slate-200 dark:border-slate-700 mt-4 pt-4 flex justify-between">
             <span className="font-bold">Total</span>
-            <span className="font-bold text-primary">${order?.grandTotal || '0.00'}</span>
+            <span className="font-bold text-primary">Rs {order?.grandTotal ?? '0.00'}</span>
           </div>
         </div>
 

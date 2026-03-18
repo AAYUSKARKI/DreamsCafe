@@ -63,11 +63,10 @@ export default function ProductCard({
           )}
         </div>
         <div className="p-5 flex flex-col flex-1">
-          <div className="flex justify-between items-start mb-2">
+          <div className="flex justify-between items-start">
             <h4 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors">{name}</h4>
-            <span className="text-primary font-bold text-lg">{price}</span>
+            <span className="text-primary font-bold text-lg">Rs {price}</span>
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 flex-1">{description}</p>
         </div>
       </Link>
       {showAddToCart && (
@@ -75,16 +74,16 @@ export default function ProductCard({
           <button 
             onClick={handleAddToCart}
             disabled={!menuItemData}
-            className={`w-full py-3 rounded-xl flex items-center justify-center gap-2 transition-colors ${
+            className={`w-full py-4 rounded-xl font-bold text-base shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all flex items-center justify-center gap-2 ${
               added 
                 ? 'bg-green-600 text-white' 
                 : 'bg-primary hover:bg-primary/90 text-background-dark'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
+            } disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100`}
           >
             {added ? (
               <>
                 <Check className="w-5 h-5" />
-                Added
+                Added to Cart
               </>
             ) : (
               <>
@@ -127,12 +126,11 @@ export function FeaturedProductCard({ image, name, price, description, badge, id
         <div className="flex flex-col gap-1 px-1">
           <div className="flex justify-between items-center">
             <h4 className="text-xl font-bold text-slate-900 dark:text-white">{name}</h4>
-            <p className="text-lg font-black text-primary">{price}</p>
+            <p className="text-lg font-black text-primary">Rs {price}</p>
           </div>
-          <p className="text-slate-500 dark:text-slate-400">{description}</p>
         </div>
       </Link>
-      <Link to="/menu" className="mt-4 w-full h-11 border border-primary text-primary font-bold rounded-lg hover:bg-primary hover:text-background-dark transition-colors flex items-center justify-center">
+      <Link to={id ? `/item/${id}` : '/menu'} className="mt-4 w-full py-3 rounded-xl font-bold text-base shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all flex items-center justify-center bg-primary text-background-dark hover:bg-primary/90">
         Add to Cart
       </Link>
     </div>

@@ -13,7 +13,7 @@ export default function Home() {
     id: item.id,
     image: item.image,
     name: item.name,
-    price: typeof item.price === 'number' ? `$${item.price}` : item.price,
+    price: typeof item.price === 'number' ? `Rs ${item.price}` : item.price,
     description: item.description || '',
     badge: item.isVeg ? 'Vegetarian' : undefined,
   }));

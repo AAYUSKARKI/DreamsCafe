@@ -5,7 +5,7 @@ import { useCart } from '../context/CartContext';
 export default function CartStatusBar() {
   const { itemCount, subtotal, clearCart } = useCart();
   
-  const formattedTotal = `$${subtotal.toFixed(2)}`;
+  const formattedTotal = `Rs ${subtotal.toFixed(2)}`;
 
   if (itemCount === 0) {
     return null;
