@@ -159,24 +159,23 @@ export class OrderRepository {
 			}),
 		};
 
-		const [data, total] = await prisma.$transaction([
-			prisma.order.findMany({
-				where,
-				skip,
-				take: limit,
-				orderBy: { [sortBy]: sortOrder },
-				include: {
-					items: {
-						include: {
-							menuItem: { select: { name: true, image: true } },
-						},
-					},
-					user: { select: { id: true, name: true, email: true } },
-					processedBy: { select: { id: true, name: true } },
-				},
-			}),
-			prisma.order.count({ where }),
-		]);
+		const data = await prisma.order.findMany({
+  where,
+  skip,
+  take: limit,
+  orderBy: { [sortBy]: sortOrder },
+  include: {
+    items: {
+      include: {
+        menuItem: { select: { name: true, image: true } },
+      },
+    },
+    user: { select: { id: true, name: true, email: true } },
+    processedBy: { select: { id: true, name: true } },
+  },
+});
+
+const total = await prisma.order.count({ where });
 
 		return {
 			data: data as Order[],

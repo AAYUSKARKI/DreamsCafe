@@ -1,15 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { api } from "../../../services/api";
+import { useCachedQuery } from "../../../hooks/useCachedQuery";
 import type { OrderSource, OrderStats } from "../../../types/api";
+import { getErrorMessage } from "../../../utils/errorHandler";
+import { createLogger } from "../../../utils/logger";
 import DailyTrendChart from "./DailyTrendChart";
 import PaymentDistributionCard from "./PaymentDistributionCard";
+import PageHeader from "../../common/PageHeader";
 import ReportSummaryCard from "./ReportSummaryCard";
+import StatePanel from "../../common/StatePanel";
 import TopProductsCard from "./TopProductsCard";
 import type { ReportPeriod, ReportPeriodMap } from "./reportsUtils";
 
+const logger = createLogger("reports");
+
 export default function ReportsAndAnalytics() {
-  const [stats, setStats] = useState<OrderStats | null>(null);
   const [period, setPeriod] = useState<ReportPeriod>("weekly");
   const [sourceSummary, setSourceSummary] = useState({
     pos: 0,
@@ -26,24 +32,16 @@ export default function ReportsAndAnalytics() {
     []
   );
 
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    api.orders
-      .getStats(periodMap[period].days)
-      .then((data) => {
-        if (!active) return;
-        setStats(data);
-      })
-      .catch((err) => {
-        if (!active) return;
-        console.error("Failed to load report stats", err);
-        setError("Unable to load report data.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [period, periodMap]);
+  const cacheKey = `admin.reports.stats.${periodMap[period].days}`;
+  const {
+    data: stats,
+    isLoading,
+    refresh,
+  } = useCachedQuery<OrderStats>({
+    cacheKey,
+    queryFn: () => api.orders.getStats(periodMap[period].days),
+    staleTime: 60_000,
+  });
 
   useEffect(() => {
     let active = true;
@@ -75,7 +73,8 @@ export default function ReportsAndAnalytics() {
       })
       .catch((err) => {
         if (!active) return;
-        console.error("Failed to load order source summary", err);
+        logger.error("Failed to load order source summary", { err, period });
+        setError(getErrorMessage(err));
       });
     return () => {
       active = false;
@@ -120,7 +119,7 @@ export default function ReportsAndAnalytics() {
       const escaped = values.map((value) => {
         const text = String(value ?? "");
         if (text.includes(",") || text.includes("\"") || text.includes("\n")) {
-          return `"${text.replace(/\"/g, "\"\"")}"`;
+          return `"${text.replace(/"/g, "\"\"")}"`;
         }
         return text;
       });
@@ -158,33 +157,38 @@ export default function ReportsAndAnalytics() {
     URL.revokeObjectURL(url);
   };
 
+  if (isLoading && !stats) {
+    return (
+      <StatePanel title="Loading report..." />
+    );
+  }
+
   if (!stats) {
     return (
-      <div className="h-64 rounded-2xl border border-slate-200 bg-white/70 flex items-center justify-center text-sm text-slate-500">
-        {error ?? "Loading report..."}
-      </div>
+      <StatePanel
+        title={error ?? "Unable to load report data."}
+        tone="error"
+        actionLabel="Retry"
+        onAction={() => void refresh()}
+      />
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900">
-            Reports & Analytics
-          </h2>
-          <p className="text-sm text-slate-500">
-            Export insights and profitability trends.
-          </p>
-        </div>
-        <button
-          onClick={handleExport}
-          className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm flex items-center gap-2"
-        >
-          <Download size={16} />
-          Export Report
-        </button>
-      </div>
+      <PageHeader
+        title="Reports & Analytics"
+        description="Export insights and profitability trends."
+        actions={
+          <button
+            onClick={handleExport}
+            className="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm flex items-center gap-2"
+          >
+            <Download size={16} />
+            Export Report
+          </button>
+        }
+      />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <ReportSummaryCard

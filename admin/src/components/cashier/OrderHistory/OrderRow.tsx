@@ -11,6 +11,7 @@ const statusStyles: Record<string, string> = {
 };
 
 export default function OrderRow({ order }: Props) {
+  console.log("order ko ho",order);
   const statusKey = order.status.toLowerCase();
   const statusClass = statusStyles[statusKey] ?? "text-gray-500";
   const orderDate = new Date(order.createdAt);
@@ -43,6 +44,10 @@ export default function OrderRow({ order }: Props) {
 
       <td className="py-3.5 px-4 text-right font-semibold text-gray-800">
         NPR {order.total.toFixed(2)}
+      </td>
+
+      <td className="py-3.5 px-4 text-gray-400">
+        {order.source}
       </td>
     </tr>
   );

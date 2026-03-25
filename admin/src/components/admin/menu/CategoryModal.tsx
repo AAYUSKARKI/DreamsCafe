@@ -4,7 +4,6 @@ import type { Category } from "../../../types";
 
 interface CategoryFormState {
   name: string;
-  order: string;
 }
 
 interface Props {
@@ -13,7 +12,6 @@ interface Props {
   form: CategoryFormState;
   errors: {
     name?: string;
-    order?: string;
   };
   editingCategory: Category | null;
   onChange: (next: Partial<CategoryFormState>) => void;
@@ -72,22 +70,6 @@ export default function CategoryModal({
             />
             {errors.name && (
               <p className="text-xs text-rose-600 mt-1">{errors.name}</p>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1">
-              Display Order (optional)
-            </label>
-            <input
-              type="number"
-              value={form.order}
-              onChange={(event) => onChange({ order: event.target.value })}
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm"
-              placeholder="1"
-            />
-            {errors.order && (
-              <p className="text-xs text-rose-600 mt-1">{errors.order}</p>
             )}
           </div>
         </div>

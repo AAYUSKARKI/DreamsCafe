@@ -12,6 +12,8 @@ const styles: Record<string, string> = {
   PAID: "bg-emerald-100 text-emerald-700",
   UNPAID: "bg-amber-100 text-amber-700",
   REFUNDED: "bg-slate-200 text-slate-600",
+  ACTIVE: "bg-emerald-100 text-emerald-700",
+  INACTIVE: "bg-slate-200 text-slate-600",
 };
 
 export default function StatusBadge({ label }: Props) {

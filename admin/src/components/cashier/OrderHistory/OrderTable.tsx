@@ -21,6 +21,7 @@ export default function OrderTable({ orders }: Props) {
               Items
             </th>
 
+
             <th className="py-3 px-4 text-left text-xs text-gray-400 uppercase">
               Status
             </th>
@@ -31,6 +32,10 @@ export default function OrderTable({ orders }: Props) {
 
             <th className="py-3 px-4 text-right text-xs text-gray-400 uppercase">
               Total
+            </th>
+            
+            <th className="py-3 px-4 text-left text-xs text-gray-400 uppercase">
+              source
             </th>
           </tr>
         </thead>

@@ -20,6 +20,7 @@ interface Props {
     name?: string;
     price?: string;
     categoryId?: string;
+    imageFile?: string;
   };
   categories: Category[];
   editingItem: MenuItem | null;
@@ -122,6 +123,7 @@ export default function MenuItemModal({
               </label>
               <select
                 value={form.categoryId}
+                // size={10}
                 onChange={(event) =>
                   onChange({ categoryId: event.target.value })
                 }
@@ -144,7 +146,7 @@ export default function MenuItemModal({
 
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1">
-              Item Image (optional)
+              Item Image
             </label>
             <input
               type="file"
@@ -154,6 +156,9 @@ export default function MenuItemModal({
               }
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-white"
             />
+            {errors.imageFile && (
+              <p className="text-xs text-rose-600 mt-1">{errors.imageFile}</p>
+            )}
             {form.imageFile && (
               <p className="text-xs text-slate-500 mt-1">
                 Selected: {form.imageFile.name}

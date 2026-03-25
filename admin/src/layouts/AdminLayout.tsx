@@ -1,5 +1,5 @@
-import { lazy, Suspense, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { lazy, Suspense, useMemo } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   ClipboardList,
@@ -32,10 +32,22 @@ const UserManagement = lazy(
   () => import("../components/admin/users/UserManagement")
 );
 
+const adminSections = {
+  dashboard: DashboardOverview,
+  delivery: FoodDeliveryOrders,
+  menu: MenuManagement,
+  history: OrderHistory,
+  reports: ReportsAndAnalytics,
+  users: UserManagement,
+} as const;
+
+type AdminSection = keyof typeof adminSections;
+
 const AdminLayout = () => {
-  const [activeItem, setActiveItem] = useState("dashboard");
+  const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const currentSection = location.pathname.split("/")[2] ?? "";
 
   const adminMenuItems: SidebarItem[] = useMemo(
     () => [
@@ -48,7 +60,6 @@ const AdminLayout = () => {
         id: "delivery",
         label: "Delivery Orders",
         icon: <PackageSearch size={18} />,
-        badge: "4",
       },
       {
         id: "menu",
@@ -74,31 +85,23 @@ const AdminLayout = () => {
     []
   );
 
-  const renderContent = () => {
-    switch (activeItem) {
-      case "dashboard":
-        return <DashboardOverview />;
-      case "delivery":
-        return <FoodDeliveryOrders />;
-      case "menu":
-        return <MenuManagement />;
-      case "history":
-        return <OrderHistory />;
-      case "reports":
-        return <ReportsAndAnalytics />;
-      case "users":
-        return <UserManagement />;
-      default:
-        return <DashboardOverview />;
-    }
-  };
+  if (!currentSection) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  if (!(currentSection in adminSections)) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  const activeItem = currentSection as AdminSection;
+  const ActiveSection = adminSections[activeItem] ?? DashboardOverview;
 
   return (
     <div className="h-screen bg-gradient-to-br from-amber-50 via-white to-slate-50 text-slate-900 flex">
       <Sidebar
         items={adminMenuItems}
         activeItem={activeItem}
-        onItemClick={setActiveItem}
+        onItemClick={(item) => navigate(`/admin/${item}`)}
         subtitle="Admin Console"
         bottomContent={<SystemHealthSidebar />}
         footer={
@@ -135,7 +138,7 @@ const AdminLayout = () => {
                 </div>
               }
             >
-              {renderContent()}
+              <ActiveSection />
             </Suspense>
           </div>
         </main>

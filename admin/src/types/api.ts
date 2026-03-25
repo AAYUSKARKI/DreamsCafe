@@ -65,6 +65,10 @@ export interface OrderItem {
   orderId: string;
   menuItemId: string;
   name?: string;
+  menuItem?: {
+    name?: string;
+    image?: string;
+  };
   quantity: number;
   notes?: string;
   price: string;

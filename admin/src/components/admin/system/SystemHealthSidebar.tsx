@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
 import { Activity, Database, HardDrive, Cpu } from "lucide-react";
 import { api } from "../../../services/api";
-import type { HealthCheck } from "../../../types/api";
+import { useCachedQuery } from "../../../hooks/useCachedQuery";
 
 const formatNumber = (value: number, digits = 0) =>
   value.toLocaleString("en-US", {
@@ -10,24 +9,11 @@ const formatNumber = (value: number, digits = 0) =>
   });
 
 export default function SystemHealthSidebar() {
-  const [health, setHealth] = useState<HealthCheck | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    api.health
-      .get()
-      .then((data) => {
-        if (!mounted) return;
-        setHealth(data);
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setHealth(null);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { data: health } = useCachedQuery({
+    cacheKey: "admin.system.health",
+    queryFn: () => api.health.get(),
+    staleTime: 30_000,
+  });
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">

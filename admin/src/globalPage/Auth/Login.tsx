@@ -15,8 +15,11 @@ export default function Login() {
 
   useEffect(() => {
     if (user) {
-      if (user.role === "admin") navigate("/admin", { replace: true });
-      else navigate("/cashier", { replace: true });
+      if (user.role === "admin") {
+        navigate("/admin/dashboard", { replace: true });
+      } else {
+        navigate("/cashier/menu", { replace: true });
+      }
     }
   }, [user, navigate]);
 

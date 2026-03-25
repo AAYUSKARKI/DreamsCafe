@@ -12,7 +12,11 @@ export default function SearchBar({ value, onChange }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    onChange(e.target.value);
+    const newValue = e.target.value;
+    if (import.meta.env.MODE === "development") {
+      console.log(`[SearchBar] Input changed to: "${newValue}"`);
+    }
+    onChange(newValue);
   };
 
   const handleClear = () => {

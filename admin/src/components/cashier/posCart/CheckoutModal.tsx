@@ -1,6 +1,12 @@
 import { useState } from "react";
-import { toast } from "react-toastify";
+import { Loader } from "lucide-react";
 import type { CartItem, PaymentMethod } from "../../../types/cart";
+import { handleError } from "../../../utils/errorHandler";
+import {
+  notifyPayment,
+  notifyWarning,
+  updateToast,
+} from "../../../utils/notificationHandler";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -8,7 +14,7 @@ interface CheckoutModalProps {
   items: CartItem[];
   total: number;
   paymentMethod: PaymentMethod;
-  onConfirm: () => void;
+  onConfirm: () => Promise<boolean> | boolean;
 }
 
 export default function CheckoutModal({
@@ -21,6 +27,9 @@ export default function CheckoutModal({
 }: CheckoutModalProps) {
   const [receivedAmount, setReceivedAmount] = useState<string>("");
   const [printReceipt, setPrintReceipt] = useState<boolean>(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [processingError, setProcessingError] = useState<string | null>(null);
+
   const quickAmounts = [100, 500, 1000, 2000];
   const paymentLabels: Record<PaymentMethod, string> = {
     cash: "Cash",
@@ -35,22 +44,67 @@ export default function CheckoutModal({
       ? parseFloat(receivedAmount || "0") - total
       : 0;
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
+    // Reset error state
+    setProcessingError(null);
+
+    // Validation
     if (paymentMethod === "cash") {
       const received = parseFloat(receivedAmount || "0");
+      if (!receivedAmount || received === 0) {
+        notifyWarning("Please enter received amount");
+        return;
+      }
       if (received < total) {
-        toast.error("Received amount is less than total!");
+        notifyPayment.insufficientAmount();
         return;
       }
     }
-    onConfirm();
-    if (printReceipt) {
-      toast.info("Receipt printed!");
+
+    // Start processing
+    setIsProcessing(true);
+    const toastId = notifyPayment.processing();
+
+    try {
+      const ok = await onConfirm();
+
+      if (!ok) {
+        const errorMsg = handleError("Payment confirmation", "Unknown error");
+        setProcessingError(errorMsg);
+        updateToast(toastId, {
+          render: errorMsg,
+          type: "error",
+          isLoading: false,
+        });
+        return;
+      }
+
+      // Success - update loading toast to success
+      updateToast(toastId, {
+        render: `Payment via ${paymentLabels[paymentMethod]} completed successfully!`,
+        type: "success",
+        isLoading: false,
+        autoClose: 3000,
+      });
+
+      // Print receipt notification
+      if (printReceipt) {
+        notifyWarning("Receipt printing...");
+      }
+
+      // Reset form and close
+      setTimeout(() => {
+        onClose();
+        setReceivedAmount("");
+        setPrintReceipt(false);
+      }, 500);
+    } catch (error) {
+      const errorMsg = handleError("Payment processing", error);
+      setProcessingError(errorMsg);
+      notifyPayment.processingError(errorMsg);
+    } finally {
+      setIsProcessing(false);
     }
-    toast.success("Payment successful!");
-    onClose();
-    setReceivedAmount("");
-    setPrintReceipt(false);
   };
 
   return (
@@ -104,7 +158,8 @@ export default function CheckoutModal({
                   step="0.01"
                   value={receivedAmount}
                   onChange={(e) => setReceivedAmount(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-200"
+                  disabled={isProcessing}
+                  className="w-full border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-amber-200 disabled:bg-slate-50 disabled:cursor-not-allowed"
                   placeholder="0.00"
                 />
               </div>
@@ -114,7 +169,8 @@ export default function CheckoutModal({
                   <button
                     key={amount}
                     onClick={() => setReceivedAmount(String(amount))}
-                    className="px-2 py-2 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
+                    disabled={isProcessing}
+                    className="px-2 py-2 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     NPR {amount}
                   </button>
@@ -123,10 +179,25 @@ export default function CheckoutModal({
 
               <div className="flex items-center justify-between text-sm bg-white border border-slate-200 rounded-xl px-3 py-2">
                 <span className="text-slate-500">Change</span>
-                <span className={change >= 0 ? "text-emerald-600 font-semibold" : "text-rose-600 font-semibold"}>
+                <span
+                  className={
+                    change >= 0
+                      ? "text-emerald-600 font-semibold"
+                      : "text-rose-600 font-semibold"
+                  }
+                >
                   NPR {change.toFixed(2)}
                 </span>
               </div>
+            </div>
+          )}
+
+          {processingError && (
+            <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
+              <p className="text-sm font-semibold text-rose-800 mb-1">
+                Payment Error
+              </p>
+              <p className="text-sm text-rose-700">{processingError}</p>
             </div>
           )}
 
@@ -135,7 +206,8 @@ export default function CheckoutModal({
               type="checkbox"
               checked={printReceipt}
               onChange={(e) => setPrintReceipt(e.target.checked)}
-              className="w-4 h-4"
+              disabled={isProcessing}
+              className="w-4 h-4 disabled:cursor-not-allowed"
             />
             Print receipt after payment
           </label>
@@ -144,15 +216,18 @@ export default function CheckoutModal({
         <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 border border-slate-200 rounded-xl py-2 text-sm font-semibold text-slate-600 hover:bg-white"
+            disabled={isProcessing}
+            className="flex-1 border border-slate-200 rounded-xl py-2 text-sm font-semibold text-slate-600 hover:bg-white disabled:opacity-60 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={handleConfirm}
-            className="flex-1 bg-amber-900 hover:bg-amber-800 text-white rounded-xl py-2 text-sm font-semibold"
+            disabled={isProcessing}
+            className="flex-1 bg-amber-900 hover:bg-amber-800 text-white rounded-xl py-2 text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            Confirm Payment
+            {isProcessing && <Loader size={16} className="animate-spin" />}
+            {isProcessing ? "Processing..." : "Confirm Payment"}
           </button>
         </div>
       </div>

@@ -65,7 +65,7 @@ export default function Sidebar({
                   onClick={() => onItemClick(item.id)}
                 >
                   <span className="shrink-0">
-                    {/* {item.icon ? item.icon : null} */}
+                    {item.icon ? item.icon : null}
                   </span>
                   <span className="flex-1 text-left">{item.label}</span>
                   {item.badge ? (

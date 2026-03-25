@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { appLogger } from "../../utils/logger";
 
 interface Props {
   children: ReactNode;
@@ -16,7 +17,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("UI crash:", error, info);
+    appLogger.error("UI crash", { error, info });
   }
 
   render() {

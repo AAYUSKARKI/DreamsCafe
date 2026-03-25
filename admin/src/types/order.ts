@@ -11,5 +11,6 @@ export interface Order {
   items: OrderItem[];
   status: string;
   createdAt: string;
+  source: string;
   total: number;
 }

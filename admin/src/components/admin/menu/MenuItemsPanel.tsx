@@ -1,46 +1,77 @@
 import { Pencil, Search, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import type { MenuItem } from "../../../types";
+import PaginationBar from "../../common/PaginationBar";
+import StatePanel from "../../common/StatePanel";
 
 interface Props {
   search: string;
+  isGlobalSearch: boolean;
+  activeCategoryName?: string;
   onSearchChange: (value: string) => void;
   items: MenuItem[];
+  isLoading: boolean;
+  error: string | null;
+  totalItems: number;
+  currentPage: number;
+  totalPages: number;
+  startIndex: number;
+  endIndex: number;
   onToggleAvailability: (item: MenuItem) => void;
   onEdit: (item: MenuItem) => void;
   onDelete: (item: MenuItem) => void;
+  onPageChange: (page: number) => void;
 }
 
 export default function MenuItemsPanel({
   search,
+  isGlobalSearch,
+  activeCategoryName,
   onSearchChange,
   items,
+  isLoading,
+  error,
+  totalItems,
+  currentPage,
+  totalPages,
+  startIndex,
+  endIndex,
   onToggleAvailability,
   onEdit,
   onDelete,
+  onPageChange,
 }: Props) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col min-h-0">
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-        <div className="relative">
-          <Search
-            size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search menu item..."
-            className="pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg"
-          />
+        <div className="space-y-1">
+          <div className="relative">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              value={search}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Search all menu items..."
+              className="pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg"
+            />
+          </div>
+          <p className="text-xs text-slate-500">
+            {isGlobalSearch
+              ? "Showing matches from all categories"
+              : `Browsing ${activeCategoryName ?? "all categories"}`}
+          </p>
         </div>
         <span className="text-xs text-slate-500">{items.length} items</span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4">
-        {items.length === 0 ? (
-          <div className="text-center py-12 text-sm text-slate-500">
-            No items match the current filters.
-          </div>
+        {isLoading ? (
+          <StatePanel title="Loading menu items..." />
+        ) : error ? (
+          <StatePanel title={error} tone="error" />
+        ) : items.length === 0 ? (
+          <StatePanel title="No items match the current filters." />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {items.map((item) => (
@@ -118,6 +149,14 @@ export default function MenuItemsPanel({
           </div>
         )}
       </div>
+      <PaginationBar
+        currentPage={currentPage}
+        totalPages={totalPages}
+        startIndex={startIndex}
+        endIndex={endIndex}
+        totalItems={totalItems}
+        onPageChange={onPageChange}
+      />
     </div>
   );
 }

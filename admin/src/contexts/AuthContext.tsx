@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../services/api';
 import type { ApiUser, AuthTokens } from '../types/api';
@@ -34,7 +35,7 @@ const loadSession = () => {
 };
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const session = useMemo(loadSession, []);
+  const session = useMemo(() => loadSession(), []);
   const [user, setUser] = useState<AuthUser | null>(session?.user ?? null);
   const [tokens, setTokens] = useState<AuthTokens | null>(session?.tokens ?? null);
 

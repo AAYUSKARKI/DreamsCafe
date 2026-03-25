@@ -1,5 +1,6 @@
 import type { Category, MenuItem } from "../../../types";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Power, Trash2 } from "lucide-react";
+import StatusBadge from "../../common/StatusBadge";
 
 interface Props {
   categories: Category[];
@@ -9,6 +10,7 @@ interface Props {
   onAdd: () => void;
   onEdit: (category: Category) => void;
   onDelete: (category: Category) => void;
+  onToggleActive: (category: Category) => void;
 }
 
 export default function CategoryPanel({
@@ -19,6 +21,7 @@ export default function CategoryPanel({
   onAdd,
   onEdit,
   onDelete,
+  onToggleActive,
 }: Props) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col min-h-0">
@@ -48,12 +51,31 @@ export default function CategoryPanel({
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              <span className="flex-1 text-left">{category.name}</span>
+              <div className="flex-1 text-left">
+                <p>{category.name}</p>
+                <div className="mt-1">
+                  <StatusBadge label={category.isActive ? "ACTIVE" : "INACTIVE"} />
+                </div>
+              </div>
               <span className="text-xs">
                 {menuItems.filter((item) => item.categoryId === category.id)
                   .length ?? 0}
               </span>
               <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onToggleActive(category);
+                  }}
+                  className={`p-1 rounded ${
+                    isActive
+                      ? "text-white/80 hover:text-white"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  <Power size={14} />
+                </button>
                 <button
                   type="button"
                   onClick={(event) => {

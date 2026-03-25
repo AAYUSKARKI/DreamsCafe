@@ -7,6 +7,10 @@ import PaymentMethodSelector from "./PaymentMethodSelector";
 import CheckoutModal from "./CheckoutModal";
 import { useCartActions, useCartItems } from "../../../contexts/CartContext";
 import type { PaymentMethod } from "../../../types/cart";
+import type { PaymentMethod as ApiPaymentMethod } from "../../../types/api";
+import { api } from "../../../services/api";
+import { handleError } from "../../../utils/errorHandler";
+import { notifyOrder } from "../../../utils/notificationHandler";
 
 export default function POS() {
   const items = useCartItems();
@@ -21,22 +25,38 @@ export default function POS() {
   const total = subtotal;
 
   const totalQty = items.reduce((s, i) => s + i.quantity, 0);
+  const paymentMethodMap: Record<PaymentMethod, ApiPaymentMethod> = {
+    cash: "CASH",
+    qr: "FONEPAY",
+    card: "ESEWA",
+  };
 
   const handleCheckout = () => {
     setIsModalOpen(true);
   };
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
     const payload = {
       items: items.map((item) => ({
         menuItemId: String(item.id),
         quantity: item.quantity,
       })),
-      paymentMethod,
+      paymentMethod: paymentMethodMap[paymentMethod],
     };
 
     console.log("Checkout payload:", payload);
-    clearCart();
+    try {
+      const response = await api.orders.createPos(payload);
+      console.log("Order created:", response);
+      clearCart();
+      notifyOrder.created();
+      return true;
+    } catch (error) {
+      const errorMsg = handleError("POS order creation", error);
+      console.error("Failed to create POS order:", errorMsg);
+      notifyOrder.error(errorMsg);
+      return false;
+    }
   };
 
   return (

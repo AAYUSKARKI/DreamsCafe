@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { DateFilter, Order } from "../../../types/order";
 import { api } from "../../../services/api";
 import { isSameDay } from "../../../utils";
+import { useAuth } from "../../../contexts/AuthContext";
 import OrderFilters from "./OrderFilters";
 import OrderTable from "./OrderTable";
 import Pagination from "./Pagination";
@@ -14,6 +15,7 @@ export default function OrderHistory() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   useEffect(() => {
     let active = true;
@@ -21,22 +23,30 @@ export default function OrderHistory() {
       setIsLoading(true);
       setError(null);
       try {
-        const [orderResponse, menuItems] = await Promise.all([
-          api.orders.list({ limit: 50, page: 1 }),
+        const [menuItems, orderResponse] = await Promise.all([
           api.menuItems.list(),
+          user?.role === "cashier"
+            ? api.orders.list({ limit: 20, page: 1 }).then((res) => res.data)
+            : api.orders.getMyOrders(),
         ]);
+        console.log("Loaded orders", orderResponse);
         if (!active) return;
         const menuLookup = new Map(
           menuItems.map((item) => [item.id, item.name])
         );
-        const mappedOrders: Order[] = orderResponse.data.map((order) => ({
+        const mappedOrders: Order[] = orderResponse.map((order) => ({
           id: order.id,
           shortId: order.shortId,
           status: order.status,
           createdAt: order.createdAt,
           total: Number(order.grandTotal),
+          source: order.source,
           items: order.items.map((item) => ({
-            name: menuLookup.get(item.menuItemId) ?? "Menu Item",
+            name:
+              item.name ??
+              item.menuItem?.name ??
+              menuLookup.get(item.menuItemId) ??
+              "Menu Item",
             qty: item.quantity,
           })),
         }));
@@ -53,7 +63,7 @@ export default function OrderHistory() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user?.role]);
 
   const filteredOrders = useMemo(() => {
     const today = new Date();

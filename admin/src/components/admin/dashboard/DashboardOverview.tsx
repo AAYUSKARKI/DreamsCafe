@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   BadgeCheck,
   CircleDollarSign,
@@ -6,7 +6,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { api } from "../../../services/api";
-import type { OrderStats } from "../../../types/api";
+import { useCachedQuery } from "../../../hooks/useCachedQuery";
+import StatePanel from "../../common/StatePanel";
 import OrdersByStatusCard from "./OrdersByStatusCard";
 import PaymentMixCard from "./PaymentMixCard";
 import RevenueTrendCard from "./RevenueTrendCard";
@@ -15,47 +16,39 @@ import TopItemsCard from "./TopItemsCard";
 import { buildTrendPoints, formatCount, formatMoney } from "./dashboardUtils";
 
 export default function DashboardOverview() {
-  const [stats, setStats] = useState<OrderStats | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    api.orders
-      .getStats()
-      .then((data) => {
-        if (!active) return;
-        setStats(data);
-      })
-      .catch((err) => {
-        if (!active) return;
-        console.error("Failed to load dashboard stats", err);
-        setError("Unable to load dashboard data.");
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const {
+    data: stats,
+    isLoading,
+    error,
+    refresh,
+  } = useCachedQuery({
+    cacheKey: "admin.dashboard.stats.30",
+    queryFn: () => api.orders.getStats(),
+    staleTime: 60_000,
+  });
 
   const trendPoints = useMemo(
     () => (stats ? buildTrendPoints(stats) : []),
     [stats]
   );
 
-  if (!stats) {
+  if (isLoading && !stats) {
     return (
       <div className="grid gap-4">
-        {error ? (
-          <div className="h-28 bg-white rounded-2xl border border-rose-200 flex items-center justify-center text-sm text-rose-500">
-            {error}
-          </div>
-        ) : (
-          <>
-            <div className="h-28 bg-white/70 rounded-2xl border border-slate-200 animate-pulse" />
-            <div className="h-64 bg-white/70 rounded-2xl border border-slate-200 animate-pulse" />
-          </>
-        )}
+        <div className="h-28 bg-white/70 rounded-2xl border border-slate-200 animate-pulse" />
+        <div className="h-64 bg-white/70 rounded-2xl border border-slate-200 animate-pulse" />
       </div>
+    );
+  }
+
+  if (!stats) {
+    return (
+      <StatePanel
+        title={error ?? "Unable to load dashboard data."}
+        tone="error"
+        actionLabel="Retry"
+        onAction={() => void refresh()}
+      />
     );
   }
 
