@@ -5,6 +5,7 @@ import MenuGrid from "../menu/MenuGrid";
 
 interface CashierContentProps {
   categoriesError: string | null;
+  onRetryCategories: () => void;
   activeItem: string;
   specialSections: Partial<Record<string, ReactNode>>;
   menuItems: MenuItem[];
@@ -20,6 +21,7 @@ interface CashierContentProps {
 
 export default function CashierContent({
   categoriesError,
+  onRetryCategories,
   activeItem,
   specialSections,
   menuItems,
@@ -39,10 +41,10 @@ export default function CashierContent({
           <AlertCircle className="mx-auto text-rose-500" size={40} />
           <p className="text-sm text-rose-600 font-medium">{categoriesError}</p>
           <button
-            onClick={() => window.location.reload()}
+            onClick={onRetryCategories}
             className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700"
           >
-            Reload
+            Retry
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Order, OrderStatus, PaymentStatus } from "../../../types/api";
 import { api } from "../../../services/api";
 import useDebouncedValue from "../../../hooks/useDebouncedValue";
@@ -7,6 +8,8 @@ import {
   useOrderDateRange,
 } from "../../../hooks/useOrderDateRange";
 import { usePaginatedOrders } from "../../../hooks/usePaginatedOrders";
+import { queryKeys } from "../../../lib/queryClient";
+import { invalidateAndBroadcast } from "../../../lib/queryBroadcast";
 import PageHeader from "../../common/PageHeader";
 import SearchField from "../../common/SearchField";
 import { handleError } from "../../../utils/errorHandler";
@@ -40,6 +43,7 @@ const paymentFilters: Array<PaymentStatus | "ALL"> = [
 const pageSize = 8;
 
 export default function FoodDeliveryOrders() {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<OrderStatus | "ALL">("ALL");
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | "ALL">(
     "ALL"
@@ -47,7 +51,6 @@ export default function FoodDeliveryOrders() {
   const [search, setSearch] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [refreshToken, setRefreshToken] = useState(0);
   const debouncedSearch = useDebouncedValue(search, 300);
   const { dateFilter, setDateFilter, from, to } = useOrderDateRange();
 
@@ -60,20 +63,33 @@ export default function FoodDeliveryOrders() {
     to,
     page,
     limit: pageSize,
-    refreshToken,
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
+      api.orders.updateStatus(id, status),
+    onSuccess: async (_updated, variables) => {
+      notifyOrder.statusChanged(variables.status.replace(/_/g, " "));
+      await Promise.all([
+        invalidateAndBroadcast(queryClient, queryKeys.orders.all),
+        invalidateAndBroadcast(queryClient, queryKeys.orderStats.all),
+        invalidateAndBroadcast(queryClient, queryKeys.reports.all),
+      ]);
+    },
   });
 
   const handleStatusChange = async (order: Order, nextStatus: OrderStatus) => {
     if (order.status === nextStatus) return;
     setUpdatingId(order.id);
     try {
-      const updated = await api.orders.updateStatus(order.id, nextStatus);
+      const updated = await updateStatusMutation.mutateAsync({
+        id: order.id,
+        status: nextStatus,
+      });
       if (!updated) {
         notifyOrder.error("Status update failed. Please try again.");
         return;
       }
-      notifyOrder.statusChanged(nextStatus.replace(/_/g, " "));
-      setRefreshToken((current) => current + 1);
     } catch (error) {
       const errorMsg = handleError("Status update", error);
       notifyOrder.error(errorMsg);

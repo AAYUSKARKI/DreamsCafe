@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { DateFilter, Order } from "../../../types/order";
 import { api } from "../../../services/api";
+import { queryKeys } from "../../../lib/queryClient";
 import { isSameDay } from "../../../utils";
+import type { Order as ApiOrder } from "../../../types/api";
 import { useAuth } from "../../../contexts/AuthContext";
+import { getErrorMessage } from "../../../utils/errorHandler";
 import OrderFilters from "./OrderFilters";
 import OrderTable from "./OrderTable";
 import Pagination from "./Pagination";
@@ -12,58 +16,60 @@ const ITEMS_PER_PAGE = 6;
 export default function OrderHistory() {
   const [filter, setFilter] = useState<DateFilter>("Today");
   const [page, setPage] = useState(1);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const { user } = useAuth();
 
-  useEffect(() => {
-    let active = true;
-    const loadOrders = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const [menuItems, orderResponse] = await Promise.all([
-          api.menuItems.list(),
-          user?.role === "cashier"
-            ? api.orders.list({ limit: 20, page: 1 }).then((res) => res.data)
-            : api.orders.getMyOrders(),
-        ]);
-        console.log("Loaded orders", orderResponse);
-        if (!active) return;
-        const menuLookup = new Map(
-          menuItems.map((item) => [item.id, item.name])
-        );
-        const mappedOrders: Order[] = orderResponse.map((order) => ({
-          id: order.id,
-          shortId: order.shortId,
-          status: order.status,
-          createdAt: order.createdAt,
-          total: Number(order.grandTotal),
-          source: order.source,
-          items: order.items.map((item) => ({
-            name:
-              item.name ??
-              item.menuItem?.name ??
-              menuLookup.get(item.menuItemId) ??
-              "Menu Item",
-            qty: item.quantity,
-          })),
-        }));
-        setOrders(mappedOrders);
-      } catch (err) {
-        if (!active) return;
-        console.error("Failed to load cashier orders", err);
-        setError("Unable to load orders. Please try again.");
-      } finally {
-        if (active) setIsLoading(false);
+  const menuItemsQuery = useQuery({
+    queryKey: queryKeys.menuItems.list(),
+    queryFn: () => api.menuItems.list(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const ordersQuery = useQuery<ApiOrder[]>({
+    queryKey:
+      user?.role === "cashier"
+        ? queryKeys.orders.cashierHistory(user.role)
+        : queryKeys.orders.myOrders(),
+    queryFn: async () => {
+      if (user?.role === "cashier") {
+        const response = await api.orders.list({ limit: 20, page: 1 });
+        return response.data;
       }
-    };
-    loadOrders();
-    return () => {
-      active = false;
-    };
-  }, [user?.role]);
+
+      return api.orders.getMyOrders();
+    },
+    enabled: Boolean(user),
+    staleTime: 30_000,
+  });
+
+  const orders = useMemo<Order[]>(() => {
+    const menuLookup = new Map(
+      (menuItemsQuery.data ?? []).map((item) => [item.id, item.name])
+    );
+
+    return (ordersQuery.data ?? []).map((order) => ({
+      id: order.id,
+      shortId: order.shortId,
+      status: order.status,
+      createdAt: order.createdAt,
+      total: Number(order.grandTotal),
+      source: order.source,
+      items: order.items.map((item) => ({
+        name:
+          item.name ??
+          item.menuItem?.name ??
+          menuLookup.get(item.menuItemId) ??
+          "Menu Item",
+        qty: item.quantity,
+      })),
+    }));
+  }, [menuItemsQuery.data, ordersQuery.data]);
+
+  const isLoading = menuItemsQuery.isLoading || ordersQuery.isLoading;
+  const error = ordersQuery.error
+    ? getErrorMessage(ordersQuery.error)
+    : menuItemsQuery.error
+      ? getErrorMessage(menuItemsQuery.error)
+      : null;
 
   const filteredOrders = useMemo(() => {
     const today = new Date();

@@ -42,7 +42,7 @@ export const menuItemsApi = {
     return data.data;
   },
   remove: async (id: string) => {
-    const { data } = await apiClient.delete<ApiResponse<MenuItem>>(
+    const { data } = await apiClient.delete<ApiResponse<MenuItem | null>>(
       `/menu-items/${id}`
     );
     return data.data;

@@ -48,6 +48,7 @@ export default function OrderHistory() {
     page,
     limit: pageSize,
   });
+  console.log("Orders:", orders, "Loading:", isLoading, "Error:", error);
 
   const formatItems = (items: Order["items"]) => {
     const labels = items.map(

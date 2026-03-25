@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Clock,
   Receipt,
@@ -20,6 +21,7 @@ import { CartProvider } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useCategoryMenuItems } from "../hooks/useCategoryMenuItems";
 import { useGlobalSearch } from "../hooks/useGlobalSearch";
+import { queryKeys } from "../lib/queryClient";
 import { api } from "../services/api";
 import type { Category, MenuItem } from "../types";
 
@@ -38,8 +40,6 @@ const HISTORY_SECTION = "history";
 const DELIVERY_SECTION = "delivery";
 
 const CashierLayout = () => {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   const location = useLocation();
@@ -51,31 +51,16 @@ const CashierLayout = () => {
   const isHistorySection = currentSection === HISTORY_SECTION;
   const isDeliverySection = currentSection === DELIVERY_SECTION;
 
-  useEffect(() => {
-    let active = true;
-
-    const loadCategories = async () => {
-      setCategoriesError(null);
-
-      try {
-        const categoryData = await api.categories.list();
-        if (!active) return;
-
-        setCategories(categoryData);
-      } catch (err) {
-        if (!active) return;
-
-        console.error("Failed to load categories", err);
-        setCategoriesError("Unable to load categories. Please try again.");
-      }
-    };
-
-    loadCategories();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const {
+    data: categories = [],
+    error: categoriesQueryError,
+    refetch: refetchCategories,
+  } = useQuery<Category[]>({
+    queryKey: queryKeys.categories.active(),
+    queryFn: () => api.categories.list(),
+    staleTime: 30_000,
+    refetchOnMount: "always",
+  });
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -148,6 +133,13 @@ const CashierLayout = () => {
     errorType: searchErrorType,
     isCached: isSearchCached,
   } = useGlobalSearch(searchQuery, isSearchMode);
+
+  const categoriesError =
+    categoriesQueryError instanceof Error
+      ? categoriesQueryError.message
+      : categoriesQueryError
+        ? "Unable to load categories. Please try again."
+        : null;
 
   const menuItems = isSearchMode ? searchResults : categoryMenuItems;
   const isMenuLoading = isSearchMode ? isSearchLoading : isCategoryLoading;
@@ -320,6 +312,7 @@ const CashierLayout = () => {
             >
               <CashierContent
                 categoriesError={categoriesError}
+                onRetryCategories={() => void refetchCategories()}
                 activeItem={activeItem}
                 specialSections={specialSections}
                 menuItems={menuItems}

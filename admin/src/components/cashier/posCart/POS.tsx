@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import CartHeader from "./cartHeader";
 import CartItems from "./CartItems";
 import CartSummary from "./CartSummary";
@@ -9,12 +10,15 @@ import { useCartActions, useCartItems } from "../../../contexts/CartContext";
 import type { PaymentMethod } from "../../../types/cart";
 import type { PaymentMethod as ApiPaymentMethod } from "../../../types/api";
 import { api } from "../../../services/api";
+import { queryKeys } from "../../../lib/queryClient";
+import { invalidateAndBroadcast } from "../../../lib/queryBroadcast";
 import { handleError } from "../../../utils/errorHandler";
 import { notifyOrder } from "../../../utils/notificationHandler";
 
 export default function POS() {
   const items = useCartItems();
   const { updateQty, removeItem, clearCart } = useCartActions();
+  const queryClient = useQueryClient();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -35,6 +39,20 @@ export default function POS() {
     setIsModalOpen(true);
   };
 
+  const createPosOrderMutation = useMutation({
+    mutationFn: api.orders.createPos,
+    onSuccess: async () => {
+      clearCart();
+      notifyOrder.created();
+
+      await Promise.all([
+        invalidateAndBroadcast(queryClient, queryKeys.orders.all),
+        invalidateAndBroadcast(queryClient, queryKeys.orderStats.all),
+        invalidateAndBroadcast(queryClient, queryKeys.reports.all),
+      ]);
+    },
+  });
+
   const handleConfirmPayment = async () => {
     const payload = {
       items: items.map((item) => ({
@@ -46,10 +64,8 @@ export default function POS() {
 
     console.log("Checkout payload:", payload);
     try {
-      const response = await api.orders.createPos(payload);
+      const response = await createPosOrderMutation.mutateAsync(payload);
       console.log("Order created:", response);
-      clearCart();
-      notifyOrder.created();
       return true;
     } catch (error) {
       const errorMsg = handleError("POS order creation", error);

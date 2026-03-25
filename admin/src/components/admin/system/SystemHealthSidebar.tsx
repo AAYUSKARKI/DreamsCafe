@@ -1,6 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { Activity, Database, HardDrive, Cpu } from "lucide-react";
 import { api } from "../../../services/api";
-import { useCachedQuery } from "../../../hooks/useCachedQuery";
+import { queryKeys } from "../../../lib/queryClient";
 
 const formatNumber = (value: number, digits = 0) =>
   value.toLocaleString("en-US", {
@@ -9,8 +10,8 @@ const formatNumber = (value: number, digits = 0) =>
   });
 
 export default function SystemHealthSidebar() {
-  const { data: health } = useCachedQuery({
-    cacheKey: "admin.system.health",
+  const { data: health } = useQuery({
+    queryKey: queryKeys.health.system(),
     queryFn: () => api.health.get(),
     staleTime: 30_000,
   });

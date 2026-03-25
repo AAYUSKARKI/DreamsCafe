@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState, type FormEvent } from "react";
 import { Plus, Shield } from "lucide-react";
 import type { ApiUser, UserRole } from "../../../types/api";
-import { useCachedQuery } from "../../../hooks/useCachedQuery";
+import { queryKeys } from "../../../lib/queryClient";
+import { invalidateAndBroadcast } from "../../../lib/queryBroadcast";
 import { handleError } from "../../../utils/errorHandler";
 import { usePagination } from "../../../hooks/usePagination";
 import { notifyOperation } from "../../../utils/notificationHandler";
@@ -19,18 +21,22 @@ const roleOptions: UserRole[] = ["ADMIN", "CASHIER", "USER"];
 const pageSize = 9;
 
 export default function UserManagement() {
-  const { data, isLoading, error, refresh } = useCachedQuery<ApiUser[]>({
-    cacheKey: "admin.users.list",
+  const queryClient = useQueryClient();
+  const {
+    data: users = [],
+    isLoading,
+    error,
+    refetch,
+  } = useQuery<ApiUser[]>({
+    queryKey: queryKeys.users.list(),
     queryFn: () => api.users.list(),
     staleTime: 60_000,
   });
-  const [users, setUsers] = useState<ApiUser[]>([]);
+
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [editingUser, setEditingUser] = useState<ApiUser | null>(null);
   const [deletingUser, setDeletingUser] = useState<ApiUser | null>(null);
-  const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -43,11 +49,72 @@ export default function UserManagement() {
     password?: string;
   }>({});
 
-  useEffect(() => {
-    if (data) {
-      setUsers(data);
-    }
-  }, [data]);
+  const syncUserQueries = async () => {
+    await invalidateAndBroadcast(queryClient, queryKeys.users.all);
+  };
+
+  const saveUserMutation = useMutation({
+    mutationFn: ({
+      userId,
+      payload,
+    }: {
+      userId?: string;
+      payload:
+        | {
+            name: string;
+            email: string;
+            role: UserRole;
+          }
+        | {
+            name: string;
+            email: string;
+            password: string;
+            role: UserRole;
+            isActive: true;
+          };
+    }) =>
+      userId
+        ? api.users.update(userId, payload)
+        : api.users.register(payload as Parameters<typeof api.users.register>[0]),
+    onSuccess: async (savedUser, variables) => {
+      queryClient.setQueryData<ApiUser[]>(queryKeys.users.list(), (current) => {
+        if (!current) return current;
+        if (variables.userId) {
+          return current.map((entry) =>
+            entry.id === savedUser.id ? savedUser : entry
+          );
+        }
+        return [savedUser, ...current];
+      });
+      await syncUserQueries();
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: (userId: string) => api.users.remove(userId),
+    onSuccess: async (removedUser) => {
+      queryClient.setQueryData<ApiUser[]>(queryKeys.users.list(), (current) =>
+        current?.filter((entry) => entry.id !== removedUser.id)
+      );
+      await syncUserQueries();
+    },
+  });
+
+  const toggleUserMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      api.users.update(id, { isActive }),
+    onSuccess: async (updatedUser) => {
+      queryClient.setQueryData<ApiUser[]>(queryKeys.users.list(), (current) =>
+        current?.map((entry) =>
+          entry.id === updatedUser.id ? updatedUser : entry
+        )
+      );
+      await syncUserQueries();
+    },
+  });
+
+  const isSaving = saveUserMutation.isPending;
+  const isDeletingUser = deleteUserMutation.isPending;
 
   const debouncedSearch = useDebouncedValue(search, 200);
 
@@ -139,77 +206,75 @@ export default function UserManagement() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setIsSaving(true);
     try {
       if (editingUser) {
-        const updated = await api.users.update(editingUser.id, {
-          name: form.name.trim(),
-          email: form.email.trim(),
-          role: form.role,
+        const updated = await saveUserMutation.mutateAsync({
+          userId: editingUser.id,
+          payload: {
+            name: form.name.trim(),
+            email: form.email.trim(),
+            role: form.role,
+          },
         });
         if (!updated) {
           notifyOperation.error("Update user", "Unknown error occurred");
           return;
         }
-        setUsers((prev) =>
-          prev.map((entry) => (entry.id === updated.id ? updated : entry))
-        );
         notifyOperation.success("User updated");
       } else {
-        const created = await api.users.register({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          password: form.password,
-          role: form.role,
-          isActive: true,
+        await saveUserMutation.mutateAsync({
+          payload: {
+            name: form.name.trim(),
+            email: form.email.trim(),
+            password: form.password,
+            role: form.role,
+            isActive: true,
+          },
         });
-        setUsers((prev) => [created, ...prev]);
         notifyOperation.success("User created");
       }
       setEditingUser(null);
       setIsOpen(false);
-    } catch (error) {
-      const errorMsg = handleError("User save", error);
-      notifyOperation.error(editingUser ? "Update user" : "Create user", errorMsg);
-    } finally {
-      setIsSaving(false);
+    } catch (mutationError) {
+      const errorMsg = handleError("User save", mutationError);
+      notifyOperation.error(
+        editingUser ? "Update user" : "Create user",
+        errorMsg
+      );
     }
   };
 
   const handleDelete = async () => {
     if (!deletingUser) return;
 
-    setIsDeletingUser(true);
     try {
-      const removed = await api.users.remove(deletingUser.id);
+      const removed = await deleteUserMutation.mutateAsync(deletingUser.id);
       if (!removed) {
         notifyOperation.error("Delete user", "Unknown error occurred");
         return;
       }
-      setUsers((prev) => prev.filter((entry) => entry.id !== deletingUser.id));
       notifyOperation.success("User deleted");
       setDeletingUser(null);
-    } catch (error) {
-      const errorMsg = handleError("User delete", error);
+    } catch (mutationError) {
+      const errorMsg = handleError("User delete", mutationError);
       notifyOperation.error("Delete user", errorMsg);
-    } finally {
-      setIsDeletingUser(false);
     }
   };
 
   const handleToggleActive = async (user: ApiUser) => {
     try {
-      const updated = await api.users.update(user.id, {
+      const updated = await toggleUserMutation.mutateAsync({
+        id: user.id,
         isActive: !user.isActive,
       });
-      setUsers((prev) =>
-        prev.map((entry) => (entry.id === user.id ? updated : entry))
-      );
       notifyOperation.success(
         `${updated.name} ${updated.isActive ? "activated" : "deactivated"}`
       );
-    } catch (error) {
-      notifyOperation.error("Update user status", handleError("User status", error));
+    } catch (mutationError) {
+      notifyOperation.error(
+        "Update user status",
+        handleError("User status", mutationError)
+      );
     }
   };
 
@@ -257,10 +322,10 @@ export default function UserManagement() {
             <StatePanel title="Loading users..." />
           ) : error ? (
             <StatePanel
-              title={error}
+              title={error instanceof Error ? error.message : "Unable to load users."}
               tone="error"
               actionLabel="Retry"
-              onAction={() => void refresh()}
+              onAction={() => void refetch()}
             />
           ) : filteredUsers.length === 0 ? (
             <StatePanel title="No users match the current filters." />

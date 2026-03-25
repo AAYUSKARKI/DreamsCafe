@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
+import { queryKeys } from "../../../lib/queryClient";
+import { invalidateAndBroadcast } from "../../../lib/queryBroadcast";
 import { api } from "../../../services/api";
-import { useCachedQuery } from "../../../hooks/useCachedQuery";
 import useDebouncedValue from "../../../hooks/useDebouncedValue";
 import { usePagination } from "../../../hooks/usePagination";
 import type { Category, MenuItem } from "../../../types";
@@ -29,16 +31,22 @@ interface CategoryFormState {
   name: string;
 }
 
+interface MenuCatalogData {
+  categories: Category[];
+  menuItems: MenuItem[];
+}
+
 const pageSize = 9;
 
 export default function MenuManagement() {
+  const queryClient = useQueryClient();
   const {
     data,
     isLoading,
     error,
-    refresh,
-  } = useCachedQuery<{ categories: Category[]; menuItems: MenuItem[] }>({
-    cacheKey: "admin.menu.catalog",
+    refetch,
+  } = useQuery<MenuCatalogData>({
+    queryKey: queryKeys.menuCatalog.detail(),
     queryFn: async () => {
       const [categories, menuItems] = await Promise.all([
         api.categories.listAll(),
@@ -48,20 +56,15 @@ export default function MenuManagement() {
     },
     staleTime: 60_000,
   });
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+
   const [activeCategory, setActiveCategory] = useState<string>("");
   const [search, setSearch] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
-  const [isDeletingItem, setIsDeletingItem] = useState(false);
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
-  const [isCategorySaving, setIsCategorySaving] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
-  const [isDeletingCategory, setIsDeletingCategory] = useState(false);
   const [form, setForm] = useState<ItemFormState>({
     name: "",
     description: "",
@@ -84,12 +87,237 @@ export default function MenuManagement() {
     name?: string;
   }>({});
 
-  useEffect(() => {
-    if (!data) return;
-    setCategories(data.categories);
-    setMenuItems(data.menuItems);
-    setActiveCategory((current) => current || data.categories[0]?.id || "");
-  }, [data]);
+  const categories = useMemo(() => data?.categories ?? [], [data?.categories]);
+  const menuItems = useMemo(() => data?.menuItems ?? [], [data?.menuItems]);
+  const resolvedActiveCategory =
+    activeCategory && categories.some((category) => category.id === activeCategory)
+      ? activeCategory
+      : categories[0]?.id ?? "";
+
+  const sortCategoriesByOrder = (items: Category[]) =>
+    [...items].sort((left, right) => left.order - right.order);
+
+  const updateAdminCategoriesCache = (
+    updater: (current: Category[]) => Category[]
+  ) => {
+    queryClient.setQueryData<Category[]>(queryKeys.categories.admin(), (current) =>
+      sortCategoriesByOrder(updater(current ?? []))
+    );
+  };
+
+  const updateActiveCategoriesCache = (
+    updater: (current: Category[]) => Category[]
+  ) => {
+    queryClient.setQueryData<Category[]>(queryKeys.categories.active(), (current) =>
+      sortCategoriesByOrder(updater(current ?? []))
+    );
+  };
+
+  const refreshCategoryQueries = async () => {
+    await Promise.all([
+      queryClient.fetchQuery({
+        queryKey: queryKeys.categories.admin(),
+        queryFn: () => api.categories.listAll(),
+      }),
+      queryClient.fetchQuery({
+        queryKey: queryKeys.categories.active(),
+        queryFn: () => api.categories.list(),
+      }),
+    ]);
+  };
+
+  const syncCatalogQueries = async () => {
+    await Promise.all([
+      invalidateAndBroadcast(queryClient, queryKeys.menuCatalog.all),
+      invalidateAndBroadcast(queryClient, queryKeys.categories.admin()),
+      invalidateAndBroadcast(queryClient, queryKeys.categories.active()),
+      invalidateAndBroadcast(queryClient, queryKeys.menuItems.all),
+    ]);
+  };
+
+  const toggleAvailabilityMutation = useMutation({
+    mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
+      api.menuItems.toggleAvailability(id, isAvailable),
+    onSuccess: async (updatedItem) => {
+      queryClient.setQueryData<MenuCatalogData>(
+        queryKeys.menuCatalog.detail(),
+        (current) =>
+          current
+            ? {
+                ...current,
+                menuItems: current.menuItems.map((entry) =>
+                  entry.id === updatedItem.id ? updatedItem : entry
+                ),
+              }
+            : current
+      );
+      await syncCatalogQueries();
+    },
+  });
+
+  const saveCategoryMutation = useMutation({
+    mutationFn: ({
+      categoryId,
+      payload,
+    }: {
+      categoryId?: string;
+      payload: { name: string };
+    }) =>
+      categoryId
+        ? api.categories.update(categoryId, payload)
+        : api.categories.create(payload),
+    onSuccess: async (nextCategory, variables) => {
+      updateAdminCategoriesCache((current) => {
+        const withoutCurrent = current.filter((entry) => entry.id !== nextCategory.id);
+        return [...withoutCurrent, nextCategory];
+      });
+      updateActiveCategoriesCache((current) => {
+        const withoutCurrent = current.filter((entry) => entry.id !== nextCategory.id);
+        return nextCategory.isActive === false
+          ? withoutCurrent
+          : [...withoutCurrent, nextCategory];
+      });
+
+      queryClient.setQueryData<MenuCatalogData>(
+        queryKeys.menuCatalog.detail(),
+        (current) => {
+          if (!current) return current;
+
+          const nextCategories = variables.categoryId
+            ? current.categories.map((entry) =>
+                entry.id === nextCategory.id ? nextCategory : entry
+              )
+            : [...current.categories, nextCategory];
+
+          return {
+            categories: nextCategories,
+            menuItems: current.menuItems.map((item) =>
+              item.categoryId === nextCategory.id
+                ? { ...item, category: nextCategory }
+                : item
+            ),
+          };
+        }
+      );
+      await refreshCategoryQueries();
+      await syncCatalogQueries();
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: (categoryId: string) => api.categories.remove(categoryId),
+    onSuccess: async (removedCategory) => {
+      updateAdminCategoriesCache((current) =>
+        current.filter((entry) => entry.id !== removedCategory.id)
+      );
+      updateActiveCategoriesCache((current) =>
+        current.filter((entry) => entry.id !== removedCategory.id)
+      );
+
+      queryClient.setQueryData<MenuCatalogData>(
+        queryKeys.menuCatalog.detail(),
+        (current) =>
+          current
+            ? {
+                ...current,
+                categories: current.categories.filter(
+                  (entry) => entry.id !== removedCategory.id
+                ),
+              }
+            : current
+      );
+      await refreshCategoryQueries();
+      await syncCatalogQueries();
+    },
+  });
+
+  const toggleCategoryStatusMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      api.categories.toggleStatus(id, isActive),
+    onSuccess: async (updatedCategory) => {
+      updateAdminCategoriesCache((current) => {
+        const withoutCurrent = current.filter((entry) => entry.id !== updatedCategory.id);
+        return [...withoutCurrent, updatedCategory];
+      });
+      updateActiveCategoriesCache((current) => {
+        const withoutCurrent = current.filter((entry) => entry.id !== updatedCategory.id);
+        return updatedCategory.isActive ? [...withoutCurrent, updatedCategory] : withoutCurrent;
+      });
+
+      queryClient.setQueryData<MenuCatalogData>(
+        queryKeys.menuCatalog.detail(),
+        (current) =>
+          current
+            ? {
+                categories: current.categories.map((entry) =>
+                  entry.id === updatedCategory.id ? updatedCategory : entry
+                ),
+                menuItems: current.menuItems.map((item) =>
+                  item.categoryId === updatedCategory.id
+                    ? { ...item, category: updatedCategory }
+                    : item
+                ),
+              }
+            : current
+      );
+      await refreshCategoryQueries();
+      await syncCatalogQueries();
+    },
+  });
+
+  const saveItemMutation = useMutation({
+    mutationFn: ({
+      itemId,
+      payload,
+    }: {
+      itemId?: string;
+      payload: FormData;
+    }) => (itemId ? api.menuItems.update(itemId, payload) : api.menuItems.create(payload)),
+    onSuccess: async (nextItem, variables) => {
+      queryClient.setQueryData<MenuCatalogData>(
+        queryKeys.menuCatalog.detail(),
+        (current) => {
+          if (!current) return current;
+
+          const nextMenuItems = variables.itemId
+            ? current.menuItems.map((entry) =>
+                entry.id === nextItem.id ? nextItem : entry
+              )
+            : [nextItem, ...current.menuItems];
+
+          return {
+            ...current,
+            menuItems: nextMenuItems,
+          };
+        }
+      );
+      await syncCatalogQueries();
+    },
+  });
+
+  const deleteItemMutation = useMutation({
+    mutationFn: (itemId: string) => api.menuItems.remove(itemId),
+    onSuccess: async (_removedItem, itemId) => {
+      queryClient.setQueryData<MenuCatalogData>(
+        queryKeys.menuCatalog.detail(),
+        (current) =>
+          current
+            ? {
+                ...current,
+                menuItems: current.menuItems.filter(
+                  (entry) => entry.id !== itemId
+                ),
+              }
+            : current
+      );
+      await syncCatalogQueries();
+    },
+  });
+
+  const isSaving = saveItemMutation.isPending;
+  const isDeletingItem = deleteItemMutation.isPending;
+  const isCategorySaving = saveCategoryMutation.isPending;
+  const isDeletingCategory = deleteCategoryMutation.isPending;
 
   const deferredSearch = useDebouncedValue(search, 200);
   const isGlobalSearch = deferredSearch.trim().length > 0;
@@ -99,8 +327,8 @@ export default function MenuManagement() {
     return menuItems.filter((item) => {
       const matchesCategory = isGlobalSearch
         ? true
-        : activeCategory
-          ? item.categoryId === activeCategory
+        : resolvedActiveCategory
+          ? item.categoryId === resolvedActiveCategory
           : true;
       const itemName = item.name?.toLowerCase() ?? "";
       const itemDesc = item.description?.toLowerCase() ?? "";
@@ -109,11 +337,12 @@ export default function MenuManagement() {
 
       return matchesCategory && matchesSearch;
     });
-  }, [menuItems, activeCategory, deferredSearch, isGlobalSearch]);
+  }, [menuItems, resolvedActiveCategory, deferredSearch, isGlobalSearch]);
 
   const activeCategoryName = useMemo(
-    () => categories.find((category) => category.id === activeCategory)?.name,
-    [activeCategory, categories]
+    () =>
+      categories.find((category) => category.id === resolvedActiveCategory)?.name,
+    [resolvedActiveCategory, categories]
   );
 
   const {
@@ -134,26 +363,25 @@ export default function MenuManagement() {
 
   const toggleAvailability = async (item: MenuItem) => {
     try {
-      const updated = await api.menuItems.toggleAvailability(
-        item.id,
-        !item.isAvailable
-      );
+      const updated = await toggleAvailabilityMutation.mutateAsync({
+        id: item.id,
+        isAvailable: !item.isAvailable,
+      });
       if (!updated) {
         notifyOperation.error("Toggle availability", "Unknown error occurred");
         return;
       }
-      setMenuItems((prev) =>
-        prev.map((entry) => (entry.id === item.id ? updated : entry))
+      notifyOperation.success(
+        `Item marked as ${updated.isAvailable ? "available" : "unavailable"}`
       );
-      notifyOperation.success(`Item marked as ${updated.isAvailable ? "available" : "unavailable"}`);
-    } catch (error) {
-      const errorMsg = handleError("Toggle availability", error);
+    } catch (mutationError) {
+      const errorMsg = handleError("Toggle availability", mutationError);
       notifyOperation.error("Toggle availability", errorMsg);
     }
   };
 
   const openCreateModal = () => {
-    const categoryId = activeCategory || categories[0]?.id || "";
+    const categoryId = resolvedActiveCategory || categories[0]?.id || "";
     setForm({
       name: "",
       description: "",
@@ -228,87 +456,64 @@ export default function MenuManagement() {
     setCategoryErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setIsCategorySaving(true);
     try {
-      if (editingCategory) {
-        const updated = await api.categories.update(editingCategory.id, {
+      const savedCategory = await saveCategoryMutation.mutateAsync({
+        categoryId: editingCategory?.id,
+        payload: {
           name: categoryForm.name.trim(),
-        });
-        if (!updated) {
-          notifyOperation.error("Update category", "Unknown error occurred");
-          return;
-        }
-        setCategories((prev) =>
-          prev.map((entry) => (entry.id === updated.id ? updated : entry))
-        );
-        setMenuItems((prev) =>
-          prev.map((item) =>
-            item.categoryId === updated.id
-              ? { ...item, category: updated }
-              : item
-          )
-        );
+        },
+      });
+
+      if (editingCategory) {
         notifyOperation.success("Category updated");
       } else {
-        const created = await api.categories.create({
-          name: categoryForm.name.trim(),
-        });
-        setCategories((prev) => [...prev, created]);
-        setActiveCategory(created.id);
+        setActiveCategory(savedCategory.id);
         notifyOperation.success("Category created");
       }
       setEditingCategory(null);
       setIsCategoryOpen(false);
-    } catch (error) {
-      const errorMsg = handleError("Category save", error);
-      notifyOperation.error(editingCategory ? "Update category" : "Create category", errorMsg);
-    } finally {
-      setIsCategorySaving(false);
+    } catch (mutationError) {
+      const errorMsg = handleError("Category save", mutationError);
+      notifyOperation.error(
+        editingCategory ? "Update category" : "Create category",
+        errorMsg
+      );
     }
   };
 
   const handleCategoryDelete = async () => {
     if (!deletingCategory) return;
 
-    setIsDeletingCategory(true);
     try {
-      const removed = await api.categories.remove(deletingCategory.id);
+      const removed = await deleteCategoryMutation.mutateAsync(deletingCategory.id);
       if (!removed) {
         notifyOperation.error("Delete category", "Unknown error occurred");
         return;
       }
-      setCategories((prev) =>
-        prev.filter((entry) => entry.id !== deletingCategory.id)
-      );
-      if (activeCategory === deletingCategory.id) {
+      if (resolvedActiveCategory === deletingCategory.id) {
         setActiveCategory("");
       }
       notifyOperation.success("Category deleted");
       setDeletingCategory(null);
-    } catch (error) {
-      const errorMsg = handleError("Category delete", error);
+    } catch (mutationError) {
+      const errorMsg = handleError("Category delete", mutationError);
       notifyOperation.error("Delete category", errorMsg);
-    } finally {
-      setIsDeletingCategory(false);
     }
   };
 
   const handleCategoryToggleActive = async (category: Category) => {
     try {
-      const updated = await api.categories.toggleStatus(
-        category.id,
-        !category.isActive
-      );
-      setCategories((prev) =>
-        prev.map((entry) => (entry.id === updated.id ? updated : entry))
-      );
+      const updated = await toggleCategoryStatusMutation.mutateAsync({
+        id: category.id,
+        isActive: !category.isActive,
+      });
       notifyOperation.success(
         `${updated.name} ${updated.isActive ? "activated" : "hidden"}`
       );
-    } catch (error) {
+    } catch (mutationError) {
       notifyOperation.error(
         "Update category status",
-        handleError("Category status", error)
+        handleError("Category status", mutationError)
       );
     }
   };
@@ -333,7 +538,6 @@ export default function MenuManagement() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setIsSaving(true);
     try {
       const formData = new FormData();
       formData.append("name", form.name.trim());
@@ -346,51 +550,39 @@ export default function MenuManagement() {
         formData.append("image", form.imageFile);
       }
 
+      const savedItem = await saveItemMutation.mutateAsync({
+        itemId: editingItem?.id,
+        payload: formData,
+      });
+
       if (editingItem) {
-        const updated = await api.menuItems.update(editingItem.id, formData);
-        if (!updated) {
-          notifyOperation.error("Update menu item", "Unknown error occurred");
-          return;
-        }
-        setMenuItems((prev) =>
-          prev.map((entry) => (entry.id === updated.id ? updated : entry))
-        );
-        setActiveCategory(updated.categoryId);
+        setActiveCategory(savedItem.categoryId);
         notifyOperation.success("Menu item updated");
       } else {
-        const created = await api.menuItems.create(formData);
-        setMenuItems((prev) => [created, ...prev]);
-        setActiveCategory(created.categoryId);
+        setActiveCategory(savedItem.categoryId);
         notifyOperation.success("Menu item created");
       }
       setEditingItem(null);
       setIsCreateOpen(false);
-    } catch (error) {
-      const errorMsg = handleError("Menu item save", error);
-      notifyOperation.error(editingItem ? "Update menu item" : "Create menu item", errorMsg);
-    } finally {
-      setIsSaving(false);
+    } catch (mutationError) {
+      const errorMsg = handleError("Menu item save", mutationError);
+      notifyOperation.error(
+        editingItem ? "Update menu item" : "Create menu item",
+        errorMsg
+      );
     }
   };
 
   const handleDelete = async () => {
     if (!deletingItem) return;
 
-    setIsDeletingItem(true);
     try {
-      const removed = await api.menuItems.remove(deletingItem.id);
-      if (!removed) {
-        notifyOperation.error("Delete menu item", "Unknown error occurred");
-        return;
-      }
-      setMenuItems((prev) => prev.filter((entry) => entry.id !== deletingItem.id));
+      await deleteItemMutation.mutateAsync(deletingItem.id);
       notifyOperation.success("Menu item deleted");
       setDeletingItem(null);
-    } catch (error) {
-      const errorMsg = handleError("Menu item delete", error);
+    } catch (mutationError) {
+      const errorMsg = handleError("Menu item delete", mutationError);
       notifyOperation.error("Delete menu item", errorMsg);
-    } finally {
-      setIsDeletingItem(false);
     }
   };
 
@@ -412,10 +604,10 @@ export default function MenuManagement() {
 
       {error && !data ? (
         <StatePanel
-          title={error}
+          title={error instanceof Error ? error.message : "Unable to load menu data."}
           tone="error"
           actionLabel="Retry"
-          onAction={() => void refresh()}
+          onAction={() => void refetch()}
         />
       ) : null}
 
@@ -423,7 +615,7 @@ export default function MenuManagement() {
         <CategoryPanel
           categories={categories}
           menuItems={menuItems}
-          activeCategory={activeCategory}
+          activeCategory={resolvedActiveCategory}
           onSelect={(categoryId) => {
             setActiveCategory(categoryId);
             setCurrentPage(1);
@@ -444,7 +636,7 @@ export default function MenuManagement() {
           }}
           items={paginatedItems}
           isLoading={isLoading && !data}
-          error={error}
+          error={error instanceof Error ? error.message : null}
           totalItems={filteredItems.length}
           currentPage={currentPage}
           totalPages={totalPages}

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { api } from "../../../services/api";
-import { useCachedQuery } from "../../../hooks/useCachedQuery";
+import { queryKeys } from "../../../lib/queryClient";
 import type { OrderSource, OrderStats } from "../../../types/api";
 import { getErrorMessage } from "../../../utils/errorHandler";
 import { createLogger } from "../../../utils/logger";
@@ -17,11 +18,6 @@ const logger = createLogger("reports");
 
 export default function ReportsAndAnalytics() {
   const [period, setPeriod] = useState<ReportPeriod>("weekly");
-  const [sourceSummary, setSourceSummary] = useState({
-    pos: 0,
-    delivery: 0,
-  });
-  const [error, setError] = useState<string | null>(null);
 
   const periodMap = useMemo<ReportPeriodMap>(
     () => ({
@@ -32,54 +28,65 @@ export default function ReportsAndAnalytics() {
     []
   );
 
-  const cacheKey = `admin.reports.stats.${periodMap[period].days}`;
   const {
     data: stats,
     isLoading,
-    refresh,
-  } = useCachedQuery<OrderStats>({
-    cacheKey,
+    error: statsError,
+    refetch: refetchStats,
+  } = useQuery<OrderStats>({
+    queryKey: queryKeys.orderStats.detail(periodMap[period].days),
     queryFn: () => api.orders.getStats(periodMap[period].days),
     staleTime: 60_000,
   });
 
-  useEffect(() => {
-    let active = true;
-    const now = new Date();
-    const from = new Date();
-    from.setDate(now.getDate() - (periodMap[period].days - 1));
+  const {
+    data: sourceSummary = { pos: 0, delivery: 0 },
+    error: sourceSummaryError,
+    refetch: refetchSourceSummary,
+  } = useQuery({
+    queryKey: queryKeys.reports.sourceSummary(periodMap[period].days),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const now = new Date();
+      const from = new Date();
+      from.setDate(now.getDate() - (periodMap[period].days - 1));
 
-    api.orders
-      .list({
+      const response = await api.orders.list({
         from: from.toISOString(),
         to: now.toISOString(),
         limit: 200,
         page: 1,
-      })
-      .then((response) => {
-        if (!active) return;
-        const counts = { pos: 0, delivery: 0 };
-        response.data.forEach((order) => {
-          const source =
-            order.source ??
-            (order.address ? ("DELIVERY" as OrderSource) : "POS");
-          if (source === "POS") {
-            counts.pos += 1;
-          } else {
-            counts.delivery += 1;
-          }
-        });
-        setSourceSummary(counts);
-      })
-      .catch((err) => {
-        if (!active) return;
-        logger.error("Failed to load order source summary", { err, period });
-        setError(getErrorMessage(err));
       });
-    return () => {
-      active = false;
-    };
-  }, [period, periodMap]);
+
+      const counts = { pos: 0, delivery: 0 };
+      response.data.forEach((order) => {
+        const source =
+          order.source ??
+          (order.address ? ("DELIVERY" as OrderSource) : "POS");
+        if (source === "POS") {
+          counts.pos += 1;
+        } else {
+          counts.delivery += 1;
+        }
+      });
+
+      return counts;
+    },
+  });
+
+  const error = useMemo(() => {
+    if (statsError) {
+      return getErrorMessage(statsError);
+    }
+    if (sourceSummaryError) {
+      logger.error("Failed to load order source summary", {
+        err: sourceSummaryError,
+        period,
+      });
+      return getErrorMessage(sourceSummaryError);
+    }
+    return null;
+  }, [period, sourceSummaryError, statsError]);
 
   const summary = useMemo(() => {
     if (!stats) return null;
@@ -169,7 +176,10 @@ export default function ReportsAndAnalytics() {
         title={error ?? "Unable to load report data."}
         tone="error"
         actionLabel="Retry"
-        onAction={() => void refresh()}
+        onAction={() => {
+          void refetchStats();
+          void refetchSourceSummary();
+        }}
       />
     );
   }

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   BadgeCheck,
   CircleDollarSign,
@@ -6,7 +7,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { api } from "../../../services/api";
-import { useCachedQuery } from "../../../hooks/useCachedQuery";
+import { queryKeys } from "../../../lib/queryClient";
 import StatePanel from "../../common/StatePanel";
 import OrdersByStatusCard from "./OrdersByStatusCard";
 import PaymentMixCard from "./PaymentMixCard";
@@ -20,10 +21,10 @@ export default function DashboardOverview() {
     data: stats,
     isLoading,
     error,
-    refresh,
-  } = useCachedQuery({
-    cacheKey: "admin.dashboard.stats.30",
-    queryFn: () => api.orders.getStats(),
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.orderStats.detail(30),
+    queryFn: () => api.orders.getStats(30),
     staleTime: 60_000,
   });
 
@@ -44,10 +45,10 @@ export default function DashboardOverview() {
   if (!stats) {
     return (
       <StatePanel
-        title={error ?? "Unable to load dashboard data."}
+        title={(error instanceof Error ? error.message : null) ?? "Unable to load dashboard data."}
         tone="error"
         actionLabel="Retry"
-        onAction={() => void refresh()}
+        onAction={() => void refetch()}
       />
     );
   }

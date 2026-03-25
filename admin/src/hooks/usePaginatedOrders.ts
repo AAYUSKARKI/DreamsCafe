@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { api } from "../services/api";
+import { queryKeys } from "../lib/queryClient";
 import type {
   Order,
   OrderStatus,
@@ -48,10 +50,6 @@ export function usePaginatedOrders({
   refreshToken = 0,
   transform,
 }: UsePaginatedOrdersOptions) {
-  const [orders, setOrders] = useState<Paginated<Order>>(emptyOrders);
-  const [isLoading, setIsLoading] = useState(enabled);
-  const [error, setError] = useState<string | null>(null);
-
   const requestParams = useMemo(
     () => ({
       status,
@@ -68,43 +66,28 @@ export function usePaginatedOrders({
     [from, limit, page, paymentStatus, search, source, status, to]
   );
 
-  useEffect(() => {
-    if (!enabled) return;
+  const query = useQuery({
+    queryKey: [...queryKeys.orders.list(requestParams), refreshToken] as const,
+    queryFn: async () => {
+      const response = await api.orders.list(requestParams);
+      return transform ? transform(response) : response;
+    },
+    enabled,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
 
-    let active = true;
-    queueMicrotask(() => {
-      if (!active) return;
-      setIsLoading(true);
-      setError(null);
+  if (query.error) {
+    logger.error("Failed to load orders", {
+      requestParams,
+      err: query.error,
     });
-
-    api.orders
-      .list(requestParams)
-      .then((response) => {
-        if (!active) return;
-        const nextResponse = transform ? transform(response) : response;
-        setOrders(nextResponse);
-      })
-      .catch((err) => {
-        if (!active) return;
-        logger.error("Failed to load orders", { requestParams, err });
-        setError(getErrorMessage(err));
-        setOrders(emptyOrders);
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [enabled, refreshToken, requestParams, transform]);
+  }
 
   return {
-    orders,
-    isLoading,
-    error,
+    orders: query.data ?? emptyOrders,
+    isLoading: query.isLoading,
+    error: query.error ? getErrorMessage(query.error) : null,
+    refetch: query.refetch,
   };
 }
