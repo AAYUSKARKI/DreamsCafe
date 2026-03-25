@@ -1,4 +1,8 @@
+import dotenv from "dotenv";
 import { z } from "zod";
+
+// Load .env file
+dotenv.config();
 
 const envSchema = z.object({
 	// Infrastructure
@@ -19,8 +23,8 @@ const envSchema = z.object({
 	ACCESS_TOKEN_EXPIRES_IN: z.string().default("15m"),
 
 	// CORS and Base URL
-	CORS_ORIGIN: z.string().url(),
-	BASE_URL: z.string().url(),
+	CORS_ORIGIN: z.url(),
+	BASE_URL: z.url(),
 
 	// Rate Limiting
 	COMMON_RATE_LIMIT_WINDOW_MS: z.coerce.number(),
