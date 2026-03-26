@@ -104,7 +104,6 @@ export default function Home() {
                           image={product.image}
                           name={product.name}
                           price={product.price}
-                          description={product.description}
                           badge={product.badge}
                         />
                       </div>

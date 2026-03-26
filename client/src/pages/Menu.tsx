@@ -5,7 +5,7 @@ import { useCategories, useMenuItems } from '../hooks';
 import { useDebounce, useLazyLoad } from '../hooks/usePerformance';
 import type { Category, MenuItem } from '../types';
 
-// Number of products to display per page
+
 const ITEMS_PER_PAGE = 12;
 
 export default function Menu() {
@@ -16,10 +16,9 @@ export default function Menu() {
   const [vegFilter, setVegFilter] = useState<'all' | 'veg' | 'nonveg'>('all');
   const [localSearchQuery, setLocalSearchQuery] = useState(urlSearchQuery);
   
-  // Debounce search query to avoid excessive API calls
+ 
   const debouncedSearchQuery = useDebounce(localSearchQuery, 300);
   
-  // Sync URL search param to local state on mount
   useEffect(() => {
     setLocalSearchQuery(urlSearchQuery);
   }, [urlSearchQuery]);
@@ -175,7 +174,6 @@ export default function Menu() {
                       image={product.image}
                       name={product.name}
                       price={product.price}
-                      description={product.description}
                       veg={product.veg}
                       menuItemData={product.menuItemData}
                     />

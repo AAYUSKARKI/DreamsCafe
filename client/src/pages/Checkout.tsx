@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Header, CartStatusBar } from '../components';
 import { useCreateOrder, useIsAuthenticated } from '../hooks';
 import { useCart } from '../context/CartContext';

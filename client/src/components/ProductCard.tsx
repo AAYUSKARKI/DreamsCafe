@@ -8,7 +8,6 @@ interface ProductCardProps {
   image: string;
   name: string;
   price: string;
-  description: string;
   badge?: string;
   rating?: number;
   showAddToCart?: boolean;
@@ -21,7 +20,6 @@ export default function ProductCard({
   image,
   name,
   price,
-  description,
   badge,
   rating: _rating,
   showAddToCart = true,
@@ -103,12 +101,11 @@ interface FeaturedProductCardProps {
   image: string;
   name: string;
   price: string;
-  description: string;
   badge?: string;
   id?: string;
 }
 
-export function FeaturedProductCard({ image, name, price, description, badge, id }: FeaturedProductCardProps) {
+export function FeaturedProductCard({ image, name, price, badge, id }: FeaturedProductCardProps) {
   return (
     <div className="group flex flex-col gap-4">
       <Link to={id ? `/item/${id}` : '#'} className="block">
