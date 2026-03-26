@@ -1,5 +1,6 @@
 import { type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
 import { queryClient, queryKeys } from '../lib/queryClient';
+import { authStorage } from './useAuth';
 import {
   ApiError,
   NetworkError,
@@ -19,25 +20,125 @@ const API_CONFIG = {
   },
 };
 
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (value: string) => void;
+  reject: (reason?: unknown) => void;
+}> = [];
+
+const processQueue = (
+  error: unknown,
+  token: string | null = null
+) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token ?? "");
+    }
+  });
+  failedQueue = [];
+};
+
+const refreshAccessToken = async (): Promise<string | null> => {
+  try {
+    const refreshToken = authStorage.getRefreshToken();
+    if (!refreshToken) {
+      authStorage.clearAuth();
+      return null;
+    }
+
+    const response = await fetch(`${API_CONFIG.baseUrl}/users/refresh`, {
+      method: 'POST',
+      headers: {
+        ...API_CONFIG.headers,
+        Authorization: `Bearer ${authStorage.getAccessToken() || ''}`,
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!response.ok) {
+      authStorage.clearAuth();
+      return null;
+    }
+
+    const data = await response.json() as {
+      data: { accessToken: string; refreshToken: string };
+    };
+    
+    const { accessToken, refreshToken: newRefreshToken } = data.data;
+    authStorage.setAccessToken(accessToken);
+    authStorage.setRefreshToken(newRefreshToken);
+    
+    return accessToken;
+  } catch (error) {
+    authStorage.clearAuth();
+    return null;
+  }
+};
+
 /**
- * Generic fetch function with error handling
+ * Generic fetch function with error handling and token refresh interceptor
  */
 async function fetchApi<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  retryCount = 0
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);
 
   try {
+    const token = authStorage.getAccessToken();
+    const headers = {
+      ...API_CONFIG.headers,
+      ...options.headers,
+      ...(token && { Authorization: `Bearer ${token}` }),
+    };
+
     const response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
       ...options,
       signal: controller.signal,
-      headers: {
-        ...API_CONFIG.headers,
-        ...options.headers,
-      },
+      headers,
     });
+
+    // Handle 401 Unauthorized - attempt token refresh
+    if (response.status === 401 && retryCount === 0) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({
+            resolve: (newToken: string) => {
+              if (newToken) {
+                resolve(fetchApi<T>(endpoint, options, 1));
+              } else {
+                reject(new ApiError('Unauthorized', 401));
+              }
+            },
+            reject: (error) => reject(error),
+          });
+        });
+      }
+
+      isRefreshing = true;
+      
+      try {
+        const newToken = await refreshAccessToken();
+        if (newToken) {
+          processQueue(null, newToken);
+          // Retry the original request with new token
+          return fetchApi<T>(endpoint, options, 1);
+        } else {
+          const error = new ApiError('Unauthorized', 401);
+          processQueue(error, null);
+          throw error;
+        }
+      } catch (error) {
+        processQueue(error, null);
+        throw error;
+      } finally {
+        isRefreshing = false;
+      }
+    }
 
     if (!response.ok) {
       throw await ApiError.fromResponse(response);
