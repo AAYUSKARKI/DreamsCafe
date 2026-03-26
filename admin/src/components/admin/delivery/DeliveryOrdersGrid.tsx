@@ -27,7 +27,7 @@ export default function DeliveryOrdersGrid({
   onPageChange,
 }: DeliveryOrdersGridProps) {
   if (isLoading) {
-    return <StatePanel title="Loading delivery orders..." />;
+    return <StatePanel title="Loading delivery orders..." tone="loading" />;
   }
 
   if (error) {

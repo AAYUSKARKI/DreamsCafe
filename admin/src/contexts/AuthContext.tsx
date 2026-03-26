@@ -15,8 +15,9 @@ interface AuthUser {
 interface AuthContextType {
   user: AuthUser | null;
   tokens: AuthTokens | null;
+  isLoggingOut: boolean;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -38,6 +39,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const session = useMemo(() => loadSession(), []);
   const [user, setUser] = useState<AuthUser | null>(session?.user ?? null);
   const [tokens, setTokens] = useState<AuthTokens | null>(session?.tokens ?? null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const mapRole = (role: ApiUser["role"]): Role => {
     if (role === "ADMIN") return "admin";
@@ -63,16 +65,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const logout = () => {
-    setUser(null);
-    setTokens(null);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(STORAGE_KEY);
+  const logout = async () => {
+    if (isLoggingOut) return;
+
+    setIsLoggingOut(true);
+
+    try {
+      if (tokens?.refreshToken) {
+        await api.auth.logout(tokens.refreshToken);
+      }
+    } catch (error) {
+      console.error("Logout API failed:", error);
+    } finally {
+      setUser(null);
+      setTokens(null);
+
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+
+      setIsLoggingOut(false);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, tokens, login, logout }}>
+    <AuthContext.Provider value={{ user, tokens, isLoggingOut, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

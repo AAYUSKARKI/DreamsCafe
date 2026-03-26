@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { X } from "lucide-react";
+import { Loader, X } from "lucide-react";
 import type { Category } from "../../../types";
 
 interface CategoryFormState {
@@ -51,7 +51,8 @@ export default function CategoryModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100"
+            disabled={isSaving}
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X size={18} />
           </button>
@@ -78,15 +79,17 @@ export default function CategoryModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 border border-slate-200 rounded-xl py-2 text-sm font-semibold text-slate-600 hover:bg-white"
+            disabled={isSaving}
+            className="flex-1 border border-slate-200 rounded-xl py-2 text-sm font-semibold text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="flex-1 bg-amber-900 hover:bg-amber-800 text-white rounded-xl py-2 text-sm font-semibold disabled:opacity-70"
+            className="flex-1 bg-amber-900 hover:bg-amber-800 text-white rounded-xl py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-70 flex items-center justify-center gap-2"
           >
+            {isSaving && <Loader size={16} className="animate-spin" />}
             {isSaving
               ? "Saving..."
               : editingCategory

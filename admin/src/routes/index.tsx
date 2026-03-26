@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { lazy, Suspense } from 'react';
 import ProtectedRoute from '../app/ProtectedRoute';
 import { SessionExpiredHandler } from '../components/common/SessionExpiredHandler';
+import StatePanel from '../components/common/StatePanel';
 
 const AdminLayout = lazy(() => import('../layouts/AdminLayout'));
 const CashierLayout = lazy(() => import('../layouts/CashierLayout'));
@@ -14,8 +15,10 @@ const InnerRoutes = () => {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-          Loading...
+        <div className="min-h-screen flex items-center justify-center px-6">
+          <div className="w-full max-w-md">
+            <StatePanel title="Loading application..." tone="loading" />
+          </div>
         </div>
       }
     >

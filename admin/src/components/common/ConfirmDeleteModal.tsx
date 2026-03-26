@@ -1,4 +1,4 @@
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, Loader, X } from "lucide-react";
 
 interface ConfirmDeleteModalProps {
   isOpen: boolean;
@@ -40,7 +40,7 @@ export default function ConfirmDeleteModal({
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <X size={18} />
           </button>
@@ -60,7 +60,7 @@ export default function ConfirmDeleteModal({
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="flex-1 border border-slate-200 rounded-xl py-2 text-sm font-semibold text-slate-600 hover:bg-white disabled:opacity-50"
+            className="flex-1 border border-slate-200 rounded-xl py-2 text-sm font-semibold text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -68,8 +68,9 @@ export default function ConfirmDeleteModal({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-2 text-sm font-semibold disabled:opacity-70"
+            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-70 flex items-center justify-center gap-2"
           >
+            {isDeleting && <Loader size={16} className="animate-spin" />}
             {isDeleting ? "Deleting..." : confirmLabel}
           </button>
         </div>

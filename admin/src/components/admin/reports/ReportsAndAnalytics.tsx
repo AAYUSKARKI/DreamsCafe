@@ -54,7 +54,7 @@ export default function ReportsAndAnalytics() {
       const response = await api.orders.list({
         from: from.toISOString(),
         to: now.toISOString(),
-        limit: 200,
+        limit: 100,
         page: 1,
       });
 
@@ -165,9 +165,7 @@ export default function ReportsAndAnalytics() {
   };
 
   if (isLoading && !stats) {
-    return (
-      <StatePanel title="Loading report..." />
-    );
+    return <StatePanel title="Loading report..." tone="loading" />;
   }
 
   if (!stats) {

@@ -15,17 +15,17 @@ export const useSessionExpired = () => {
   useEffect(() => {
     // Subscribe to session expired event
     const unsubscribe = onSessionExpired(() => {
-      // Show error message
-      toast.error('Session expired. Please login again.', {
-        position: 'top-right',
-        autoClose: 5000,
-      });
+      const handleSessionExpiry = async () => {
+        toast.error('Session expired. Please login again.', {
+          position: 'top-right',
+          autoClose: 5000,
+        });
 
-      // Logout user
-      logout();
+        await logout();
+        navigate('/login', { replace: true });
+      };
 
-      // Redirect to login
-      navigate('/login', { replace: true });
+      void handleSessionExpiry();
     });
 
     // Cleanup subscription on unmount

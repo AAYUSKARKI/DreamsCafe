@@ -13,7 +13,8 @@ export default function SystemHealthSidebar() {
   const { data: health } = useQuery({
     queryKey: queryKeys.health.system(),
     queryFn: () => api.health.get(),
-    staleTime: 30_000,
+    staleTime: 5_000,
+    refetchInterval: 5_000,
   });
 
   return (

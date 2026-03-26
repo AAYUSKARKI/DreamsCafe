@@ -34,12 +34,7 @@ export default function DashboardOverview() {
   );
 
   if (isLoading && !stats) {
-    return (
-      <div className="grid gap-4">
-        <div className="h-28 bg-white/70 rounded-2xl border border-slate-200 animate-pulse" />
-        <div className="h-64 bg-white/70 rounded-2xl border border-slate-200 animate-pulse" />
-      </div>
-    );
+    return <StatePanel title="Loading dashboard..." tone="loading" />;
   }
 
   if (!stats) {

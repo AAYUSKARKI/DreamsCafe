@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import Sidebar, { type SidebarItem } from "../components/common/Sidebar";
 import SystemHealthSidebar from "../components/admin/system/SystemHealthSidebar";
+import LogoutLoader from "../components/common/LogoutLoader";
+import StatePanel from "../components/common/StatePanel";
 import { useAuth } from "../contexts/AuthContext";
 
 const DashboardOverview = lazy(
@@ -46,8 +48,13 @@ type AdminSection = keyof typeof adminSections;
 const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
   const currentSection = location.pathname.split("/")[2] ?? "";
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const adminMenuItems: SidebarItem[] = useMemo(
     () => [
@@ -98,6 +105,7 @@ const AdminLayout = () => {
 
   return (
     <div className="h-screen bg-gradient-to-br from-amber-50 via-white to-slate-50 text-slate-900 flex">
+      {isLoggingOut ? <LogoutLoader message="Signing you out..." /> : null}
       <Sidebar
         items={adminMenuItems}
         activeItem={activeItem}
@@ -115,11 +123,9 @@ const AdminLayout = () => {
               </p>
             </div>
             <button
-              onClick={() => {
-                logout();
-                navigate("/login", { replace: true });
-              }}
-              className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100"
+              onClick={() => void handleLogout()}
+              disabled={isLoggingOut}
+              className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-70"
               aria-label="Log out"
             >
               <LogOut size={14} />
@@ -133,8 +139,8 @@ const AdminLayout = () => {
           <div className="h-full overflow-y-auto">
             <Suspense
               fallback={
-                <div className="h-full flex items-center justify-center text-sm text-slate-500">
-                  Loading section...
+                <div className="mx-auto max-w-md">
+                  <StatePanel title="Loading section..." tone="loading" />
                 </div>
               }
             >

@@ -319,7 +319,7 @@ export default function UserManagement() {
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto p-4">
           {isLoading ? (
-            <StatePanel title="Loading users..." />
+            <StatePanel title="Loading users..." tone="loading" />
           ) : error ? (
             <StatePanel
               title={error instanceof Error ? error.message : "Unable to load users."}

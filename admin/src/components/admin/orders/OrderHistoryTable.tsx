@@ -25,7 +25,7 @@ export default function OrderHistoryTable({
   onPageChange,
 }: OrderHistoryTableProps) {
   if (isLoading) {
-    return <StatePanel title="Loading orders..." />;
+    return <StatePanel title="Loading orders..." tone="loading" />;
   }
 
   if (error) {

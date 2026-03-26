@@ -1,6 +1,6 @@
 interface StatePanelProps {
   title: string;
-  tone?: "default" | "error";
+  tone?: "default" | "error" | "loading";
   actionLabel?: string;
   onAction?: () => void;
 }
@@ -14,12 +14,23 @@ export default function StatePanel({
   const toneClasses =
     tone === "error"
       ? "border-rose-200 text-rose-600"
+      : tone === "loading"
+        ? "border-amber-200 text-amber-900"
       : "border-slate-200 text-slate-500";
 
   return (
     <div
       className={`rounded-2xl border bg-white px-6 py-10 text-center text-sm shadow-sm ${toneClasses}`}
     >
+      {tone === "loading" ? (
+        <div className="mb-4 flex justify-center" aria-hidden="true">
+          <div className="app-loader app-loader--sm">
+            <span className="app-loader__dot" />
+            <span className="app-loader__dot" />
+            <span className="app-loader__dot" />
+          </div>
+        </div>
+      ) : null}
       <p>{title}</p>
       {actionLabel && onAction ? (
         <button

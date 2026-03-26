@@ -16,7 +16,9 @@ import {
 import CashierContent from "../components/cashier/layout/CashierContent";
 import CashierHeader from "../components/cashier/layout/CashierHeader";
 import CashierSidebarFooter from "../components/cashier/layout/CashierSidebarFooter";
+import LogoutLoader from "../components/common/LogoutLoader";
 import Sidebar, { type SidebarItem } from "../components/common/Sidebar";
+import StatePanel from "../components/common/StatePanel";
 import { CartProvider } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
 import { useCategoryMenuItems } from "../hooks/useCategoryMenuItems";
@@ -45,7 +47,7 @@ const CashierLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
   const currentSection = location.pathname.split("/")[2] ?? "";
   const isMenuSection = currentSection === MENU_SECTION;
   const isHistorySection = currentSection === HISTORY_SECTION;
@@ -262,6 +264,11 @@ const CashierLayout = () => {
     );
   };
 
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
+
   if (!currentSection || (!isMenuSection && !isHistorySection && !isDeliverySection)) {
     return <Navigate to="/cashier/menu" replace />;
   }
@@ -269,6 +276,7 @@ const CashierLayout = () => {
   return (
     <CartProvider>
       <div className="h-screen flex bg-gradient-to-br from-amber-50 via-white to-orange-50">
+        {isLoggingOut ? <LogoutLoader message="Signing you out..." /> : null}
         <Sidebar
           items={sidebarItems}
           pinnedItems={pinnedItems}
@@ -278,10 +286,8 @@ const CashierLayout = () => {
           footer={
             <CashierSidebarFooter
               userName={user?.name}
-              onLogout={() => {
-                logout();
-                navigate("/login", { replace: true });
-              }}
+              onLogout={handleLogout}
+              isLoggingOut={isLoggingOut}
             />
           }
         />
@@ -305,8 +311,8 @@ const CashierLayout = () => {
           <main className="flex-1 p-6 overflow-y-auto">
             <Suspense
               fallback={
-                <div className="h-full flex items-center justify-center text-sm text-slate-500">
-                  Loading section...
+                <div className="mx-auto max-w-md">
+                  <StatePanel title="Loading section..." tone="loading" />
                 </div>
               }
             >
@@ -332,8 +338,10 @@ const CashierLayout = () => {
         <aside className="w-[380px] border-l border-amber-100 bg-white/90 backdrop-blur flex flex-col">
           <Suspense
             fallback={
-              <div className="flex-1 flex items-center justify-center text-sm text-slate-500">
-                Loading POS...
+              <div className="flex-1 flex items-center justify-center px-6">
+                <div className="w-full max-w-sm">
+                  <StatePanel title="Loading POS..." tone="loading" />
+                </div>
               </div>
             }
           >

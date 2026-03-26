@@ -67,7 +67,7 @@ export default function MenuItemsPanel({
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4">
         {isLoading ? (
-          <StatePanel title="Loading menu items..." />
+          <StatePanel title="Loading menu items..." tone="loading" />
         ) : error ? (
           <StatePanel title={error} tone="error" />
         ) : items.length === 0 ? (
