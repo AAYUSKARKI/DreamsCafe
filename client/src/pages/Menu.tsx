@@ -1,11 +1,28 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Header, ProductCard, CartStatusBar } from '../components';
 import { useCategories, useMenuItems } from '../hooks';
+import { useDebounce, useLazyLoad } from '../hooks/usePerformance';
 import type { Category, MenuItem } from '../types';
 
+// Number of products to display per page
+const ITEMS_PER_PAGE = 12;
+
 export default function Menu() {
+  const [searchParams] = useSearchParams();
+  const urlSearchQuery = searchParams.get('search') || '';
+  
   const [activeCategoryId, setActiveCategoryId] = useState<string>('');
   const [vegFilter, setVegFilter] = useState<'all' | 'veg' | 'nonveg'>('all');
+  const [localSearchQuery, setLocalSearchQuery] = useState(urlSearchQuery);
+  
+  // Debounce search query to avoid excessive API calls
+  const debouncedSearchQuery = useDebounce(localSearchQuery, 300);
+  
+  // Sync URL search param to local state on mount
+  useEffect(() => {
+    setLocalSearchQuery(urlSearchQuery);
+  }, [urlSearchQuery]);
 
   // Fetch categories from API
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
@@ -15,7 +32,8 @@ export default function Menu() {
     categoryId: activeCategoryId || undefined,
     isAvailable: true,
     isVeg: vegFilter === 'veg' ? true : vegFilter === 'nonveg' ? false : undefined,
-  }), [activeCategoryId, vegFilter]);
+    search: debouncedSearchQuery || undefined,
+  }), [activeCategoryId, vegFilter, debouncedSearchQuery]);
 
   // Fetch menu items from API
   const { data: menuItems = [], isLoading: menuItemsLoading } = useMenuItems(menuItemFilters);
@@ -37,12 +55,38 @@ export default function Menu() {
       id: item.id,
       image: item.image,
       name: item.name,
-      price: typeof item.price === 'number' ? `${item.price}` : item.price,
+      price: typeof item.price === 'number' ? `Rs ${item.price}` : item.price,
       description: item.description || '',
       veg: item.isVeg,
       menuItemData: item,
     }));
   }, [menuItems]);
+
+  // Virtualization: Slice products for pagination
+  const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
+  
+  // Reset display count when filters change
+  useEffect(() => {
+    setDisplayCount(ITEMS_PER_PAGE);
+  }, [activeCategoryId, vegFilter, debouncedSearchQuery]);
+  
+  // Get visible products (virtualized)
+  const visibleProducts = useMemo(() => {
+    return products.slice(0, displayCount);
+  }, [products, displayCount]);
+  
+  // Check if there are more products to load
+  const hasMoreProducts = displayCount < products.length;
+  
+  // Lazy load more products when scrolling
+  const [loadMoreRef, isInView] = useLazyLoad({ rootMargin: '200px' });
+  
+  // Load more when in view
+  useEffect(() => {
+    if (isInView && hasMoreProducts) {
+      setDisplayCount(prev => Math.min(prev + ITEMS_PER_PAGE, products.length));
+    }
+  }, [isInView, hasMoreProducts, products.length]);
 
   const isLoading = categoriesLoading || menuItemsLoading;
 
@@ -124,7 +168,7 @@ export default function Menu() {
                 }
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {products.map((product) => (
+                {visibleProducts.map((product) => (
                   <div key={product.id}>
                     <ProductCard
                       id={product.id}
@@ -138,6 +182,24 @@ export default function Menu() {
                   </div>
                 ))}
               </div>
+              
+              {/* Load more trigger / pagination info */}
+              {hasMoreProducts && (
+                <div 
+                  ref={loadMoreRef as React.RefObject<HTMLDivElement>} 
+                  className="flex justify-center py-8"
+                >
+                  <div className="text-slate-400 text-sm">
+                    Showing {visibleProducts.length} of {products.length} products
+                  </div>
+                </div>
+              )}
+              
+              {!hasMoreProducts && products.length > 0 && (
+                <div className="text-center py-8 text-slate-400 text-sm">
+                  You've seen all {products.length} products
+                </div>
+              )}
               {products.length === 0 && (
                 <div className="text-center py-10 text-slate-500">
                   No products found in this category.

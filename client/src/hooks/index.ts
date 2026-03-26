@@ -17,6 +17,20 @@ export {
   createMutationOptions,
 } from './useApi';
 
+// Performance optimization hooks
+export {
+  useDebounce,
+  useDebouncedCallback,
+  useThrottle,
+  useThrottledCallback,
+  useIntersectionObserver,
+  useLazyLoad,
+  usePrefetchOnHover,
+} from './usePerformance';
+
+// Prefetching hooks
+export { usePrefetchMenuItems } from './usePrefetch';
+
 // Auth hooks and utilities
 export {
   useRegister,

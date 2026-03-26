@@ -74,8 +74,12 @@ export const authStorage = {
     return null;
   },
 
-  setUser: (user: UserResponse): void => {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+  setUser: (user: UserResponse | null): void => {
+    if (user) {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(USER_KEY);
+    }
   },
 
   clearAuth: (): void => {
@@ -150,8 +154,8 @@ export const useRegister = (options?: UseMutationOptions<RegisterResponse, ApiEr
   return useMutation<RegisterResponse, ApiError, RegisterFormData>({
     mutationFn: (data: RegisterFormData) => registerUser(data),
     onSuccess: (data) => {
-      // Store tokens and user after successful registration
-      if (data.data) {
+      // Store user after successful registration
+      if (data?.data) {
         authStorage.setUser(data.data);
       }
     },
@@ -163,14 +167,38 @@ export const useRegister = (options?: UseMutationOptions<RegisterResponse, ApiEr
  * Hook to login a user
  */
 export const useLogin = (options?: UseMutationOptions<AuthResponse, ApiError, LoginFormData>) => {
+  // Extract user-provided callbacks
+  const userOnSuccess = options?.onSuccess;
+  const userOnError = options?.onError;
+
   return useMutation<AuthResponse, ApiError, LoginFormData>({
     mutationFn: (data: LoginFormData) => loginUser(data),
-    onSuccess: (data) => {
+    onSuccess: (data, variables, context, ...extra) => {
+      console.log('[useLogin] onSuccess called with data:', data);
+      
       // Store tokens and user after successful login
-      if (data.data) {
+      if (data?.data?.accessToken && data?.data?.refreshToken && data?.data?.user) {
+        console.log('[useLogin] Storing auth data to localStorage');
         authStorage.setAccessToken(data.data.accessToken);
         authStorage.setRefreshToken(data.data.refreshToken);
         authStorage.setUser(data.data.user);
+        console.log('[useLogin] Auth data stored. Checking localStorage:', {
+          accessToken: authStorage.getAccessToken(),
+          user: authStorage.getUser()
+        });
+      } else {
+        console.warn('[useLogin] Missing required data in response:', { data });
+      }
+      
+      // Call the user-provided onSuccess if it exists
+      if (userOnSuccess) {
+        (userOnSuccess as Function)(data, variables, context, ...extra);
+      }
+    },
+    onError: (error, variables, context, ...extra) => {
+      console.error('[useLogin] onError called:', error);
+      if (userOnError) {
+        (userOnError as Function)(error, variables, context, ...extra);
       }
     },
     ...options,

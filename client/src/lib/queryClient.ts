@@ -53,6 +53,12 @@ const defaultQueryConfig: QueryClientConfig = {
        * Keeping false allows manual error handling via useQuery's error state
        */
       throwOnError: false,
+      
+      /**
+       * Enable structural sharing to preserve referential equality
+       * for unchanged portions of query data
+       */
+      structuralSharing: true,
     },
     mutations: {
       /**
@@ -65,6 +71,11 @@ const defaultQueryConfig: QueryClientConfig = {
        * Throw errors on mutation failure
        */
       throwOnError: false,
+      
+      /**
+       * Default retry delay for mutations
+       */
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     },
   },
 };

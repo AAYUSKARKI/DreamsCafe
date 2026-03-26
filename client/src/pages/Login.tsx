@@ -1,10 +1,13 @@
 import { useForm } from "react-hook-form";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import type { LoginFormData } from "../types";
-import { useLogin, getErrorMessage } from "../hooks";
+import { useLogin, getErrorMessage, authStorage } from "../hooks";
+import { EyeIcon } from "lucide-react";
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string })?.from || "/menu";
   const {
     register,
     handleSubmit,
@@ -12,10 +15,19 @@ const Login = () => {
   } = useForm<LoginFormData>();
 
   const loginMutation = useLogin({
-    onSuccess: () => {
-      // Redirect to menu on successful login
-      navigate("/menu");
+    onSuccess: (data) => {
+
+      if (data?.data?.accessToken && data?.data?.refreshToken && data?.data?.user) {
+        authStorage.setAccessToken(data.data.accessToken);
+        authStorage.setRefreshToken(data.data.refreshToken);
+        authStorage.setUser(data.data.user);
+      }
+   
+      navigate(from, { replace: true });
     },
+    onError: (error) => {
+      console.error('[Login] Login failed:', error);
+    }
   });
 
   const onSubmit = (data: LoginFormData) => {
@@ -133,7 +145,7 @@ const Login = () => {
                         className="absolute right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                         type="button"
                       >
-                        <span className="material-symbols-outlined text-xl">visibility</span>
+                        <span className="material-symbols-outlined text-xl"><EyeIcon/></span>
                       </button>
                     </div>
                     {errors.password && (
@@ -196,8 +208,8 @@ const Login = () => {
                 <div className="mt-10 text-center">
                   <p className="text-slate-500 dark:text-slate-400 text-sm">
                     Don't have an account?{" "}
-                    <Link className="text-primary font-bold hover:underline" to="/register">
-                      Join the Aura Club
+                    <Link className="text-primary font-bold hover:underline" to="/register" state={{ from: location.state }}>
+                      Register
                     </Link>
                   </p>
                 </div>
