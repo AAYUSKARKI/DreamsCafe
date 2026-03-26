@@ -23,7 +23,10 @@ const envSchema = z.object({
 	ACCESS_TOKEN_EXPIRES_IN: z.string().default("15m"),
 
 	// CORS and Base URL
-	CORS_ORIGIN: z.url(),
+	CORS_ORIGIN: z
+    .string()
+    .transform((val) => val.split(",")) // Split the string into an array
+    .pipe(z.array(z.url())),   // Ensure every item in that array is a valid URL
 	BASE_URL: z.url(),
 
 	// Rate Limiting
