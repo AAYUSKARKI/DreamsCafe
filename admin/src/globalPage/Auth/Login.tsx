@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { CoffeeIcon, Eye, EyeClosed, Lock, Mail } from "lucide-react";
+import { CoffeeIcon, Eye, EyeClosed, Loader, Lock, Mail } from "lucide-react";
 import { toast } from "react-toastify";
+import image from "../../../public/Logo.png";
 
 export default function Login() {
   const [username, setUsername] = useState("");
@@ -53,14 +54,15 @@ export default function Login() {
         <div className="w-full max-w-4xl">
           <div className="bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
             <div className="flex gap-4 p-8">
-              <div className="w-full max-w-md">
-                <div className="text-center flex flex-col justify-center items-center h-full mb-8">
-                  <div className="h-20 text-amber-900 flex items-center justify-center">
-                    <CoffeeIcon className="size-15" />
-                  </div>
-                  <h1 className="text-4xl font-bold text-amber-900">
+              <div className="w-full max-w-md bg-amber-800">
+                <div className="text-center flex flex-col justify-center items-center h-full ">
+                  {/* <div className="h-full bg-amber-200 text-amber-900 flex items-center justify-center"> */}
+                    {/* <CoffeeIcon className="size-15" /> */}
+                    <img src={image} alt="Dreams Cafe Logo" className="h-80  w-full object-cover"/>
+                  {/* </div> */}
+                  {/* <h1 className="text-4xl font-bold text-amber-900">
                     Welcome Back
-                  </h1>
+                  </h1> */}
                 </div>
               </div>
 
@@ -79,6 +81,7 @@ export default function Login() {
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="e.g. admin@dreamscafe.com"
                     className="w-full bg-slate-50 border border-slate-300 rounded-lg px-4 pl-9 py-2 text-slate-700 focus:ring-2 focus:ring-primary focus:border-primary outline-none"
+                    required
                   />
                   <span className="absolute left-3 top-1/2  text-slate-400">
                     <Mail />
@@ -94,6 +97,7 @@ export default function Login() {
                     <input
                       type={showPassword ? "text" : "password"}
                       value={password}
+                      required
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="********"
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg  py-2 px-10 text-slate-700 focus:ring-2 focus:ring-primary focus:border-primary outline-none"
@@ -115,8 +119,9 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-amber-900 hover:bg-amber-700 text-white font-bold py-3 rounded-lg shadow-lg transition active:scale-[0.98] disabled:opacity-60"
+                  className="w-full bg-amber-900 hover:bg-amber-800 text-white rounded-md py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-70 flex items-center justify-center gap-2"
                 >
+                  {isSubmitting && <Loader size={16} className="animate-spin" />}
                   {isSubmitting ? "Signing in..." : "Login"}
                 </button>
               </form>

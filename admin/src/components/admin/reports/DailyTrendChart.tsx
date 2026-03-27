@@ -65,7 +65,11 @@ export default function DailyTrendChart({
                 />
               </div>
               <span className="text-[11px] text-slate-500">
-                {point.date.slice(5)}
+                {new Date(point.date).toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  timeZone: "Asia/Kathmandu",
+                })}
               </span>
             </div>
           );
