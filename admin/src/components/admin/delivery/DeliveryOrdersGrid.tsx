@@ -1,4 +1,9 @@
-import type { Order, OrderStatus, Paginated } from "../../../types/api";
+import type {
+  Order,
+  OrderStatus,
+  Paginated,
+  PaymentStatus,
+} from "../../../types/api";
 import PaginationBar from "../../common/PaginationBar";
 import StatePanel from "../../common/StatePanel";
 import DeliveryOrderCard from "./DeliveryOrderCard";
@@ -9,9 +14,12 @@ interface DeliveryOrdersGridProps {
   currentPage: number;
   isLoading: boolean;
   error: string | null;
-  updatingId: string | null;
+  updatingStatusId: string | null;
+  updatingPaymentId: string | null;
   statusOptions: OrderStatus[];
+  getPaymentStatusOptions: (order: Order) => PaymentStatus[];
   onStatusChange: (order: Order, nextStatus: OrderStatus) => void;
+  onPaymentStatusChange: (order: Order, nextStatus: PaymentStatus) => void;
   onPageChange: (page: number) => void;
 }
 
@@ -21,9 +29,12 @@ export default function DeliveryOrdersGrid({
   currentPage,
   isLoading,
   error,
-  updatingId,
+  updatingStatusId,
+  updatingPaymentId,
   statusOptions,
+  getPaymentStatusOptions,
   onStatusChange,
+  onPaymentStatusChange,
   onPageChange,
 }: DeliveryOrdersGridProps) {
   if (isLoading) {
@@ -50,8 +61,11 @@ export default function DeliveryOrdersGrid({
             key={order.id}
             order={order}
             statusOptions={statusOptions}
-            updating={updatingId === order.id}
+            paymentStatusOptions={getPaymentStatusOptions(order)}
+            isStatusUpdating={updatingStatusId === order.id}
+            isPaymentUpdating={updatingPaymentId === order.id}
             onStatusChange={onStatusChange}
+            onPaymentStatusChange={onPaymentStatusChange}
           />
         ))}
       </div>

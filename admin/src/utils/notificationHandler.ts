@@ -78,6 +78,8 @@ export const notifyOrder = {
   cancelled: () => notifySuccess("Order cancelled successfully!"),
   statusChanged: (status: string) =>
     notifySuccess(`Order status changed to ${status}`),
+  paymentStatusChanged: (status: string) =>
+    notifySuccess(`Payment status changed to ${status}`),
   discountApplied: (amount: number) =>
     notifySuccess(`Discount of NPR ${amount} applied!`),
   error: (error: string) => notifyError(`Order operation failed: ${error}`),

@@ -1,19 +1,25 @@
 import { MapPin, Phone } from "lucide-react";
-import type { Order, OrderStatus } from "../../../types/api";
+import type { Order, OrderStatus, PaymentStatus } from "../../../types/api";
 import StatusBadge from "../../common/StatusBadge";
 
 interface DeliveryOrderCardProps {
   order: Order;
   statusOptions: OrderStatus[];
-  updating: boolean;
+  paymentStatusOptions: PaymentStatus[];
+  isStatusUpdating: boolean;
+  isPaymentUpdating: boolean;
   onStatusChange: (order: Order, nextStatus: OrderStatus) => void;
+  onPaymentStatusChange: (order: Order, nextStatus: PaymentStatus) => void;
 }
 
 export default function DeliveryOrderCard({
   order,
   statusOptions,
-  updating,
+  paymentStatusOptions,
+  isStatusUpdating,
+  isPaymentUpdating,
   onStatusChange,
+  onPaymentStatusChange,
 }: DeliveryOrderCardProps) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:border-amber-200 transition">
@@ -57,22 +63,42 @@ export default function DeliveryOrderCard({
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
-        <p className="text-xs text-slate-500">Update Status</p>
-        <select
-          value={order.status}
-          onChange={(event) =>
-            onStatusChange(order, event.target.value as OrderStatus)
-          }
-          disabled={updating}
-          className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-600"
-        >
-          {statusOptions.map((statusOption) => (
-            <option key={statusOption} value={statusOption}>
-              {statusOption.replace(/_/g, " ")}
-            </option>
-          ))}
-        </select>
+      <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">Update Status</p>
+          <select
+            value={order.status}
+            onChange={(event) =>
+              onStatusChange(order, event.target.value as OrderStatus)
+            }
+            disabled={isStatusUpdating}
+            className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {statusOptions.map((statusOption) => (
+              <option key={statusOption} value={statusOption}>
+                {statusOption.replace(/_/g, " ")}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-slate-500">Update Payment</p>
+          <select
+            value={order.paymentStatus}
+            onChange={(event) =>
+              onPaymentStatusChange(order, event.target.value as PaymentStatus)
+            }
+            disabled={isPaymentUpdating || paymentStatusOptions.length === 1}
+            className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {paymentStatusOptions.map((paymentStatusOption) => (
+              <option key={paymentStatusOption} value={paymentStatusOption}>
+                {paymentStatusOption.replace(/_/g, " ")}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   );

@@ -38,6 +38,7 @@ export default function ReportsAndAnalytics() {
     queryFn: () => api.orders.getStats(periodMap[period].days),
     staleTime: 60_000,
   });
+  console.log("Report stats:", stats);
 
   const {
     data: sourceSummary = { pos: 0, delivery: 0 },
@@ -57,6 +58,7 @@ export default function ReportsAndAnalytics() {
         limit: 100,
         page: 1,
       });
+      console.log("Order source summary response:", sourceSummary);
 
       const counts = { pos: 0, delivery: 0 };
       response.data.forEach((order) => {

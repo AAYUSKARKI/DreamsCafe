@@ -1,369 +1,79 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { Plus } from "lucide-react";
-import { queryKeys } from "../../../lib/queryClient";
-import { invalidateAndBroadcast } from "../../../lib/queryBroadcast";
-import { api } from "../../../services/api";
-import useDebouncedValue from "../../../hooks/useDebouncedValue";
-import { usePagination } from "../../../hooks/usePagination";
-import type { Category, MenuItem } from "../../../types";
 import { handleError } from "../../../utils/errorHandler";
 import { notifyOperation } from "../../../utils/notificationHandler";
 import PageHeader from "../../common/PageHeader";
 import StatePanel from "../../common/StatePanel";
 import ConfirmDeleteModal from "../../common/ConfirmDeleteModal";
-import CategoryPanel from "./CategoryPanel";
-import MenuItemsPanel from "./MenuItemsPanel";
-import MenuItemModal from "./MenuItemModal";
 import CategoryModal from "./CategoryModal";
-
-interface ItemFormState {
-  name: string;
-  description: string;
-  price: string;
-  categoryId: string;
-  imageFile: File | null;
-  isVeg: boolean;
-  isAvailable: boolean;
-}
-
-interface CategoryFormState {
-  name: string;
-}
-
-interface MenuCatalogData {
-  categories: Category[];
-  menuItems: MenuItem[];
-}
+import CategoryPanel from "./CategoryPanel";
+import MenuItemModal from "./MenuItemModal";
+import MenuItemsPanel from "./MenuItemsPanel";
+import { useCategoryModal } from "./useCategoryModal";
+import { useMenuCatalog } from "./useMenuCatalog";
+import { useMenuItemModal } from "./useMenuItemModal";
+import { useMenuManagementView } from "./useMenuManagementView";
 
 const pageSize = 9;
 
 export default function MenuManagement() {
-  const queryClient = useQueryClient();
   const {
     data,
+    categories,
+    menuItems,
     isLoading,
     error,
     refetch,
-  } = useQuery<MenuCatalogData>({
-    queryKey: queryKeys.menuCatalog.detail(),
-    queryFn: async () => {
-      const [categories, menuItems] = await Promise.all([
-        api.categories.listAll(),
-        api.menuItems.list(),
-      ]);
-      return { categories, menuItems };
-    },
-    staleTime: 60_000,
-  });
-
-  const [activeCategory, setActiveCategory] = useState<string>("");
-  const [search, setSearch] = useState("");
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
-  const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
-  const [form, setForm] = useState<ItemFormState>({
-    name: "",
-    description: "",
-    price: "",
-    categoryId: "",
-    imageFile: null,
-    isVeg: false,
-    isAvailable: true,
-  });
-  const [errors, setErrors] = useState<{
-    name?: string;
-    price?: string;
-    categoryId?: string;
-    imageFile?: string;
-  }>({});
-  const [categoryForm, setCategoryForm] = useState<CategoryFormState>({
-    name: "",
-  });
-  const [categoryErrors, setCategoryErrors] = useState<{
-    name?: string;
-  }>({});
-
-  const categories = useMemo(() => data?.categories ?? [], [data?.categories]);
-  const menuItems = useMemo(() => data?.menuItems ?? [], [data?.menuItems]);
-  const resolvedActiveCategory =
-    activeCategory && categories.some((category) => category.id === activeCategory)
-      ? activeCategory
-      : categories[0]?.id ?? "";
-
-  const sortCategoriesByOrder = (items: Category[]) =>
-    [...items].sort((left, right) => left.order - right.order);
-
-  const updateAdminCategoriesCache = (
-    updater: (current: Category[]) => Category[]
-  ) => {
-    queryClient.setQueryData<Category[]>(queryKeys.categories.admin(), (current) =>
-      sortCategoriesByOrder(updater(current ?? []))
-    );
-  };
-
-  const updateActiveCategoriesCache = (
-    updater: (current: Category[]) => Category[]
-  ) => {
-    queryClient.setQueryData<Category[]>(queryKeys.categories.active(), (current) =>
-      sortCategoriesByOrder(updater(current ?? []))
-    );
-  };
-
-  const refreshCategoryQueries = async () => {
-    await Promise.all([
-      queryClient.fetchQuery({
-        queryKey: queryKeys.categories.admin(),
-        queryFn: () => api.categories.listAll(),
-      }),
-      queryClient.fetchQuery({
-        queryKey: queryKeys.categories.active(),
-        queryFn: () => api.categories.list(),
-      }),
-    ]);
-  };
-
-  const syncCatalogQueries = async () => {
-    await Promise.all([
-      invalidateAndBroadcast(queryClient, queryKeys.menuCatalog.all),
-      invalidateAndBroadcast(queryClient, queryKeys.categories.admin()),
-      invalidateAndBroadcast(queryClient, queryKeys.categories.active()),
-      invalidateAndBroadcast(queryClient, queryKeys.menuItems.all),
-    ]);
-  };
-
-  const toggleAvailabilityMutation = useMutation({
-    mutationFn: ({ id, isAvailable }: { id: string; isAvailable: boolean }) =>
-      api.menuItems.toggleAvailability(id, isAvailable),
-    onSuccess: async (updatedItem) => {
-      queryClient.setQueryData<MenuCatalogData>(
-        queryKeys.menuCatalog.detail(),
-        (current) =>
-          current
-            ? {
-                ...current,
-                menuItems: current.menuItems.map((entry) =>
-                  entry.id === updatedItem.id ? updatedItem : entry
-                ),
-              }
-            : current
-      );
-      await syncCatalogQueries();
-    },
-  });
-
-  const saveCategoryMutation = useMutation({
-    mutationFn: ({
-      categoryId,
-      payload,
-    }: {
-      categoryId?: string;
-      payload: { name: string };
-    }) =>
-      categoryId
-        ? api.categories.update(categoryId, payload)
-        : api.categories.create(payload),
-    onSuccess: async (nextCategory, variables) => {
-      updateAdminCategoriesCache((current) => {
-        const withoutCurrent = current.filter((entry) => entry.id !== nextCategory.id);
-        return [...withoutCurrent, nextCategory];
-      });
-      updateActiveCategoriesCache((current) => {
-        const withoutCurrent = current.filter((entry) => entry.id !== nextCategory.id);
-        return nextCategory.isActive === false
-          ? withoutCurrent
-          : [...withoutCurrent, nextCategory];
-      });
-
-      queryClient.setQueryData<MenuCatalogData>(
-        queryKeys.menuCatalog.detail(),
-        (current) => {
-          if (!current) return current;
-
-          const nextCategories = variables.categoryId
-            ? current.categories.map((entry) =>
-                entry.id === nextCategory.id ? nextCategory : entry
-              )
-            : [...current.categories, nextCategory];
-
-          return {
-            categories: nextCategories,
-            menuItems: current.menuItems.map((item) =>
-              item.categoryId === nextCategory.id
-                ? { ...item, category: nextCategory }
-                : item
-            ),
-          };
-        }
-      );
-      await refreshCategoryQueries();
-      await syncCatalogQueries();
-    },
-  });
-
-  const deleteCategoryMutation = useMutation({
-    mutationFn: (categoryId: string) => api.categories.remove(categoryId),
-    onSuccess: async (removedCategory) => {
-      updateAdminCategoriesCache((current) =>
-        current.filter((entry) => entry.id !== removedCategory.id)
-      );
-      updateActiveCategoriesCache((current) =>
-        current.filter((entry) => entry.id !== removedCategory.id)
-      );
-
-      queryClient.setQueryData<MenuCatalogData>(
-        queryKeys.menuCatalog.detail(),
-        (current) =>
-          current
-            ? {
-                ...current,
-                categories: current.categories.filter(
-                  (entry) => entry.id !== removedCategory.id
-                ),
-              }
-            : current
-      );
-      await refreshCategoryQueries();
-      await syncCatalogQueries();
-    },
-  });
-
-  const toggleCategoryStatusMutation = useMutation({
-    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      api.categories.toggleStatus(id, isActive),
-    onSuccess: async (updatedCategory) => {
-      updateAdminCategoriesCache((current) => {
-        const withoutCurrent = current.filter((entry) => entry.id !== updatedCategory.id);
-        return [...withoutCurrent, updatedCategory];
-      });
-      updateActiveCategoriesCache((current) => {
-        const withoutCurrent = current.filter((entry) => entry.id !== updatedCategory.id);
-        return updatedCategory.isActive ? [...withoutCurrent, updatedCategory] : withoutCurrent;
-      });
-
-      queryClient.setQueryData<MenuCatalogData>(
-        queryKeys.menuCatalog.detail(),
-        (current) =>
-          current
-            ? {
-                categories: current.categories.map((entry) =>
-                  entry.id === updatedCategory.id ? updatedCategory : entry
-                ),
-                menuItems: current.menuItems.map((item) =>
-                  item.categoryId === updatedCategory.id
-                    ? { ...item, category: updatedCategory }
-                    : item
-                ),
-              }
-            : current
-      );
-      await refreshCategoryQueries();
-      await syncCatalogQueries();
-    },
-  });
-
-  const saveItemMutation = useMutation({
-    mutationFn: ({
-      itemId,
-      payload,
-    }: {
-      itemId?: string;
-      payload: FormData;
-    }) => (itemId ? api.menuItems.update(itemId, payload) : api.menuItems.create(payload)),
-    onSuccess: async (nextItem, variables) => {
-      queryClient.setQueryData<MenuCatalogData>(
-        queryKeys.menuCatalog.detail(),
-        (current) => {
-          if (!current) return current;
-
-          const nextMenuItems = variables.itemId
-            ? current.menuItems.map((entry) =>
-                entry.id === nextItem.id ? nextItem : entry
-              )
-            : [nextItem, ...current.menuItems];
-
-          return {
-            ...current,
-            menuItems: nextMenuItems,
-          };
-        }
-      );
-      await syncCatalogQueries();
-    },
-  });
-
-  const deleteItemMutation = useMutation({
-    mutationFn: (itemId: string) => api.menuItems.remove(itemId),
-    onSuccess: async (_removedItem, itemId) => {
-      queryClient.setQueryData<MenuCatalogData>(
-        queryKeys.menuCatalog.detail(),
-        (current) =>
-          current
-            ? {
-                ...current,
-                menuItems: current.menuItems.filter(
-                  (entry) => entry.id !== itemId
-                ),
-              }
-            : current
-      );
-      await syncCatalogQueries();
-    },
-  });
-
-  const isSaving = saveItemMutation.isPending;
-  const isDeletingItem = deleteItemMutation.isPending;
-  const isCategorySaving = saveCategoryMutation.isPending;
-  const isDeletingCategory = deleteCategoryMutation.isPending;
-
-  const deferredSearch = useDebouncedValue(search, 200);
-  const isGlobalSearch = deferredSearch.trim().length > 0;
-
-  const filteredItems = useMemo(() => {
-    const term = deferredSearch.trim().toLowerCase();
-    return menuItems.filter((item) => {
-      const matchesCategory = isGlobalSearch
-        ? true
-        : resolvedActiveCategory
-          ? item.categoryId === resolvedActiveCategory
-          : true;
-      const itemName = item.name?.toLowerCase() ?? "";
-      const itemDesc = item.description?.toLowerCase() ?? "";
-      const matchesSearch =
-        !term || itemName.includes(term) || itemDesc.includes(term);
-
-      return matchesCategory && matchesSearch;
-    });
-  }, [menuItems, resolvedActiveCategory, deferredSearch, isGlobalSearch]);
-
-  const activeCategoryName = useMemo(
-    () =>
-      categories.find((category) => category.id === resolvedActiveCategory)?.name,
-    [resolvedActiveCategory, categories]
-  );
+    isSaving,
+    isDeletingItem,
+    isCategorySaving,
+    isDeletingCategory,
+    toggleAvailability,
+    saveCategory,
+    deleteCategory,
+    toggleCategoryStatus,
+    saveItem,
+    deleteItem,
+  } = useMenuCatalog();
 
   const {
+    search,
+    setActiveCategory,
+    resolvedActiveCategory,
+    isGlobalSearch,
+    filteredItems,
+    activeCategoryName,
     currentPage,
     totalPages,
     startIndex,
     endIndex,
+    paginatedItems,
     setCurrentPage,
-  } = usePagination({
-    totalItems: filteredItems.length,
+    handleSearchChange,
+    handleCategorySelect,
+  } = useMenuManagementView({
+    categories,
+    menuItems,
     pageSize,
   });
 
-  const paginatedItems = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredItems.slice(start, start + pageSize);
-  }, [currentPage, filteredItems]);
+  const itemModal = useMenuItemModal({
+    categories,
+    resolvedActiveCategory,
+    isSaving,
+    isDeletingItem,
+  });
 
-  const toggleAvailability = async (item: MenuItem) => {
+  const categoryModal = useCategoryModal({
+    isSaving: isCategorySaving,
+    isDeletingCategory,
+  });
+
+  const handleToggleAvailability = async (
+    item: (typeof menuItems)[number]
+  ) => {
     try {
-      const updated = await toggleAvailabilityMutation.mutateAsync({
+      const updated = await toggleAvailability({
         id: item.id,
         isAvailable: !item.isAvailable,
       });
@@ -380,130 +90,62 @@ export default function MenuManagement() {
     }
   };
 
-  const openCreateModal = () => {
-    const categoryId = resolvedActiveCategory || categories[0]?.id || "";
-    setForm({
-      name: "",
-      description: "",
-      price: "",
-      categoryId,
-      imageFile: null,
-      isVeg: false,
-      isAvailable: true,
-    });
-    setErrors({});
-    setEditingItem(null);
-    setIsCreateOpen(true);
-  };
-
-  const closeCreateModal = () => {
-    if (isSaving) return;
-    setEditingItem(null);
-    setIsCreateOpen(false);
-  };
-
-  const closeDeleteModal = () => {
-    if (isDeletingItem) return;
-    setDeletingItem(null);
-  };
-
-  const openCategoryModal = (category?: Category) => {
-    if (category) {
-      setCategoryForm({
-        name: category.name,
-      });
-      setEditingCategory(category);
-    } else {
-      setCategoryForm({
-        name: "",
-      });
-      setEditingCategory(null);
-    }
-    setCategoryErrors({});
-    setIsCategoryOpen(true);
-  };
-
-  const closeCategoryModal = () => {
-    if (isCategorySaving) return;
-    setEditingCategory(null);
-    setIsCategoryOpen(false);
-  };
-
-  const closeCategoryDeleteModal = () => {
-    if (isDeletingCategory) return;
-    setDeletingCategory(null);
-  };
-
-  const openEditModal = (item: MenuItem) => {
-    setForm({
-      name: item.name,
-      description: item.description,
-      price: String(item.price),
-      categoryId: item.categoryId,
-      imageFile: null,
-      isVeg: item.isVeg,
-      isAvailable: item.isAvailable,
-    });
-    setErrors({});
-    setEditingItem(item);
-    setIsCreateOpen(true);
-  };
-
   const handleCategorySave = async (event: FormEvent) => {
     event.preventDefault();
-    const nextErrors: { name?: string } = {};
-    if (!categoryForm.name.trim()) nextErrors.name = "Category name is required.";
-    setCategoryErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    const { hasErrors } = categoryModal.validateForm();
+    if (hasErrors) return;
 
     try {
-      const savedCategory = await saveCategoryMutation.mutateAsync({
-        categoryId: editingCategory?.id,
+      const savedCategory = await saveCategory({
+        categoryId: categoryModal.editingCategory?.id,
         payload: {
-          name: categoryForm.name.trim(),
+          name: categoryModal.form.name.trim(),
         },
       });
 
-      if (editingCategory) {
+      if (categoryModal.editingCategory) {
         notifyOperation.success("Category updated");
       } else {
         setActiveCategory(savedCategory.id);
         notifyOperation.success("Category created");
       }
-      setEditingCategory(null);
-      setIsCategoryOpen(false);
+
+      categoryModal.setEditingCategory(null);
+      categoryModal.closeCategoryModal();
     } catch (mutationError) {
       const errorMsg = handleError("Category save", mutationError);
       notifyOperation.error(
-        editingCategory ? "Update category" : "Create category",
+        categoryModal.editingCategory ? "Update category" : "Create category",
         errorMsg
       );
     }
   };
 
   const handleCategoryDelete = async () => {
-    if (!deletingCategory) return;
+    if (!categoryModal.deletingCategory) return;
 
     try {
-      const removed = await deleteCategoryMutation.mutateAsync(deletingCategory.id);
+      const removed = await deleteCategory(categoryModal.deletingCategory.id);
       if (!removed) {
         notifyOperation.error("Delete category", "Unknown error occurred");
         return;
       }
-      if (resolvedActiveCategory === deletingCategory.id) {
+      if (resolvedActiveCategory === categoryModal.deletingCategory.id) {
         setActiveCategory("");
       }
       notifyOperation.success("Category deleted");
-      setDeletingCategory(null);
+      categoryModal.setDeletingCategory(null);
     } catch (mutationError) {
       const errorMsg = handleError("Category delete", mutationError);
       notifyOperation.error("Delete category", errorMsg);
     }
   };
 
-  const handleCategoryToggleActive = async (category: Category) => {
+  const handleCategoryToggleActive = async (
+    category: (typeof categories)[number]
+  ) => {
     try {
-      const updated = await toggleCategoryStatusMutation.mutateAsync({
+      const updated = await toggleCategoryStatus({
         id: category.id,
         isActive: !category.isActive,
       });
@@ -520,66 +162,48 @@ export default function MenuManagement() {
 
   const handleSave = async (event: FormEvent) => {
     event.preventDefault();
-    const nextErrors: {
-      name?: string;
-      price?: string;
-      categoryId?: string;
-      imageFile?: string;
-    } = {};
-    if (!form.name.trim()) nextErrors.name = "Item name is required.";
-    if (!form.categoryId) nextErrors.categoryId = "Select a category.";
-    const priceValue = Number(form.price);
-    if (!form.price.trim() || Number.isNaN(priceValue) || priceValue <= 0) {
-      nextErrors.price = "Price must be greater than 0.";
-    }
-    if (!editingItem && !form.imageFile) {
-      nextErrors.imageFile = "Image is required for new items.";
-    }
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    const { hasErrors, priceValue } = itemModal.validateForm();
+    if (hasErrors) return;
 
     try {
       const formData = new FormData();
-      formData.append("name", form.name.trim());
-      formData.append("description", form.description.trim());
+      formData.append("name", itemModal.form.name.trim());
+      formData.append("description", itemModal.form.description.trim());
       formData.append("price", priceValue.toString());
-      formData.append("categoryId", form.categoryId);
-      formData.append("isVeg", String(form.isVeg));
-      formData.append("isAvailable", String(form.isAvailable));
-      if (form.imageFile) {
-        formData.append("image", form.imageFile);
+      formData.append("categoryId", itemModal.form.categoryId);
+      formData.append("isVeg", String(itemModal.form.isVeg));
+      formData.append("isAvailable", String(itemModal.form.isAvailable));
+      if (itemModal.form.imageFile) {
+        formData.append("image", itemModal.form.imageFile);
       }
 
-      const savedItem = await saveItemMutation.mutateAsync({
-        itemId: editingItem?.id,
+      const savedItem = await saveItem({
+        itemId: itemModal.editingItem?.id,
         payload: formData,
       });
 
-      if (editingItem) {
-        setActiveCategory(savedItem.categoryId);
-        notifyOperation.success("Menu item updated");
-      } else {
-        setActiveCategory(savedItem.categoryId);
-        notifyOperation.success("Menu item created");
-      }
-      setEditingItem(null);
-      setIsCreateOpen(false);
+      setActiveCategory(savedItem.categoryId);
+      notifyOperation.success(
+        itemModal.editingItem ? "Menu item updated" : "Menu item created"
+      );
+      itemModal.setEditingItem(null);
+      itemModal.closeCreateModal();
     } catch (mutationError) {
       const errorMsg = handleError("Menu item save", mutationError);
       notifyOperation.error(
-        editingItem ? "Update menu item" : "Create menu item",
+        itemModal.editingItem ? "Update menu item" : "Create menu item",
         errorMsg
       );
     }
   };
 
   const handleDelete = async () => {
-    if (!deletingItem) return;
+    if (!itemModal.deletingItem) return;
 
     try {
-      await deleteItemMutation.mutateAsync(deletingItem.id);
+      await deleteItem(itemModal.deletingItem.id);
       notifyOperation.success("Menu item deleted");
-      setDeletingItem(null);
+      itemModal.setDeletingItem(null);
     } catch (mutationError) {
       const errorMsg = handleError("Menu item delete", mutationError);
       notifyOperation.error("Delete menu item", errorMsg);
@@ -593,7 +217,7 @@ export default function MenuManagement() {
         description="Manage categories, catalog visibility, and sellable items."
         actions={
           <button
-            onClick={openCreateModal}
+            onClick={itemModal.openCreateModal}
             className="px-4 py-2 bg-amber-900 text-white rounded-lg text-sm flex items-center gap-2"
           >
             <Plus size={16} />
@@ -616,13 +240,10 @@ export default function MenuManagement() {
           categories={categories}
           menuItems={menuItems}
           activeCategory={resolvedActiveCategory}
-          onSelect={(categoryId) => {
-            setActiveCategory(categoryId);
-            setCurrentPage(1);
-          }}
-          onAdd={() => openCategoryModal()}
-          onEdit={openCategoryModal}
-          onDelete={setDeletingCategory}
+          onSelect={handleCategorySelect}
+          onAdd={() => categoryModal.openCategoryModal()}
+          onEdit={categoryModal.openCategoryModal}
+          onDelete={categoryModal.setDeletingCategory}
           onToggleActive={handleCategoryToggleActive}
         />
 
@@ -630,10 +251,7 @@ export default function MenuManagement() {
           search={search}
           isGlobalSearch={isGlobalSearch}
           activeCategoryName={activeCategoryName}
-          onSearchChange={(value) => {
-            setSearch(value);
-            setCurrentPage(1);
-          }}
+          onSearchChange={handleSearchChange}
           items={paginatedItems}
           isLoading={isLoading && !data}
           error={error instanceof Error ? error.message : null}
@@ -642,55 +260,59 @@ export default function MenuManagement() {
           totalPages={totalPages}
           startIndex={startIndex}
           endIndex={endIndex}
-          onToggleAvailability={toggleAvailability}
-          onEdit={openEditModal}
-          onDelete={setDeletingItem}
+          onToggleAvailability={handleToggleAvailability}
+          onEdit={itemModal.openEditModal}
+          onDelete={itemModal.setDeletingItem}
           onPageChange={setCurrentPage}
         />
       </div>
 
       <MenuItemModal
-        isOpen={isCreateOpen}
+        isOpen={itemModal.isOpen}
         isSaving={isSaving}
-        form={form}
-        errors={errors}
+        form={itemModal.form}
+        errors={itemModal.errors}
         categories={categories}
-        editingItem={editingItem}
-        onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
-        onClose={closeCreateModal}
+        editingItem={itemModal.editingItem}
+        onChange={(next) =>
+          itemModal.setForm((prev) => ({ ...prev, ...next }))
+        }
+        onClose={itemModal.closeCreateModal}
         onSubmit={handleSave}
       />
 
       <CategoryModal
-        isOpen={isCategoryOpen}
+        isOpen={categoryModal.isOpen}
         isSaving={isCategorySaving}
-        form={categoryForm}
-        errors={categoryErrors}
-        editingCategory={editingCategory}
-        onChange={(next) => setCategoryForm((prev) => ({ ...prev, ...next }))}
-        onClose={closeCategoryModal}
+        form={categoryModal.form}
+        errors={categoryModal.errors}
+        editingCategory={categoryModal.editingCategory}
+        onChange={(next) =>
+          categoryModal.setForm((prev) => ({ ...prev, ...next }))
+        }
+        onClose={categoryModal.closeCategoryModal}
         onSubmit={handleCategorySave}
       />
 
       <ConfirmDeleteModal
-        isOpen={!!deletingCategory}
+        isOpen={!!categoryModal.deletingCategory}
         isDeleting={isDeletingCategory}
         title="Delete category"
-        itemLabel={deletingCategory?.name ?? ""}
+        itemLabel={categoryModal.deletingCategory?.name ?? ""}
         description="Remove this category from the menu management panel."
         confirmLabel="Delete Category"
-        onClose={closeCategoryDeleteModal}
+        onClose={categoryModal.closeCategoryDeleteModal}
         onConfirm={handleCategoryDelete}
       />
 
       <ConfirmDeleteModal
-        isOpen={!!deletingItem}
+        isOpen={!!itemModal.deletingItem}
         isDeleting={isDeletingItem}
         title="Delete menu item"
-        itemLabel={deletingItem?.name ?? ""}
+        itemLabel={itemModal.deletingItem?.name ?? ""}
         description="Remove this item from the menu catalog and cashier listings."
         confirmLabel="Delete Item"
-        onClose={closeDeleteModal}
+        onClose={itemModal.closeDeleteModal}
         onConfirm={handleDelete}
       />
     </div>

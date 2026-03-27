@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   BadgeCheck,
@@ -11,12 +11,17 @@ import { queryKeys } from "../../../lib/queryClient";
 import StatePanel from "../../common/StatePanel";
 import OrdersByStatusCard from "./OrdersByStatusCard";
 import PaymentMixCard from "./PaymentMixCard";
+import PaymentStatusOrdersModal from "./PaymentStatusOrdersModal";
 import RevenueTrendCard from "./RevenueTrendCard";
 import StatCard from "./StatCard";
 import TopItemsCard from "./TopItemsCard";
 import { buildTrendPoints, formatCount, formatMoney } from "./dashboardUtils";
+import type { PaymentStatus } from "../../../types/api";
 
 export default function DashboardOverview() {
+  const [selectedPaymentStatus, setSelectedPaymentStatus] =
+    useState<PaymentStatus | null>(null);
+
   const {
     data: stats,
     isLoading,
@@ -27,6 +32,7 @@ export default function DashboardOverview() {
     queryFn: () => api.orders.getStats(30),
     staleTime: 60_000,
   });
+  console.log("Dashboard stats:", stats);
 
   const trendPoints = useMemo(
     () => (stats ? buildTrendPoints(stats) : []),
@@ -88,6 +94,8 @@ export default function DashboardOverview() {
         <PaymentMixCard
           byPaymentMethod={stats.byPaymentMethod}
           byPaymentStatus={stats.byPaymentStatus}
+          selectedPaymentStatus={selectedPaymentStatus}
+          onPaymentStatusClick={setSelectedPaymentStatus}
         />
       </div>
 
@@ -98,6 +106,17 @@ export default function DashboardOverview() {
         />
         <TopItemsCard items={stats.topItems} formatMoney={formatMoney} />
       </div>
+
+      <PaymentStatusOrdersModal
+        isOpen={selectedPaymentStatus !== null}
+        status={selectedPaymentStatus}
+        count={
+          selectedPaymentStatus
+            ? stats.byPaymentStatus[selectedPaymentStatus]
+            : 0
+        }
+        onClose={() => setSelectedPaymentStatus(null)}
+      />
     </div>
   );
 }

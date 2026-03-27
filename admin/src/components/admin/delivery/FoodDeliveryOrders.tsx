@@ -42,6 +42,18 @@ const paymentFilters: Array<PaymentStatus | "ALL"> = [
 ];
 const pageSize = 8;
 
+const paymentStatusTransitions: Record<PaymentStatus, PaymentStatus[]> = {
+  UNPAID: ["UNPAID", "PAID"],
+  PAID: ["PAID", "REFUNDED"],
+  REFUNDED: ["REFUNDED"],
+};
+
+const formatStatusLabel = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+
 export default function FoodDeliveryOrders() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<OrderStatus | "ALL">("ALL");
@@ -49,7 +61,8 @@ export default function FoodDeliveryOrders() {
     "ALL"
   );
   const [search, setSearch] = useState("");
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [updatingPaymentId, setUpdatingPaymentId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search, 300);
   const { dateFilter, setDateFilter, from, to } = useOrderDateRange();
@@ -69,7 +82,37 @@ export default function FoodDeliveryOrders() {
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
       api.orders.updateStatus(id, status),
     onSuccess: async (_updated, variables) => {
-      notifyOrder.statusChanged(variables.status.replace(/_/g, " "));
+      notifyOrder.statusChanged(formatStatusLabel(variables.status));
+      await Promise.all([
+        invalidateAndBroadcast(queryClient, queryKeys.orders.all),
+        invalidateAndBroadcast(queryClient, queryKeys.orderStats.all),
+        invalidateAndBroadcast(queryClient, queryKeys.reports.all),
+      ]);
+    },
+  });
+
+  const updatePaymentStatusMutation = useMutation({
+    mutationFn: async ({
+      id,
+      currentStatus,
+      nextStatus,
+    }: {
+      id: string;
+      currentStatus: PaymentStatus;
+      nextStatus: PaymentStatus;
+    }) => {
+      if (nextStatus === "PAID") {
+        return api.orders.pay(id);
+      }
+
+      if (nextStatus === "REFUNDED" && currentStatus === "PAID") {
+        return api.orders.refund(id);
+      }
+
+      throw new Error("This payment status change is not supported.");
+    },
+    onSuccess: async (_updated, variables) => {
+      notifyOrder.paymentStatusChanged(formatStatusLabel(variables.nextStatus));
       await Promise.all([
         invalidateAndBroadcast(queryClient, queryKeys.orders.all),
         invalidateAndBroadcast(queryClient, queryKeys.orderStats.all),
@@ -80,7 +123,7 @@ export default function FoodDeliveryOrders() {
 
   const handleStatusChange = async (order: Order, nextStatus: OrderStatus) => {
     if (order.status === nextStatus) return;
-    setUpdatingId(order.id);
+    setUpdatingStatusId(order.id);
     try {
       const updated = await updateStatusMutation.mutateAsync({
         id: order.id,
@@ -94,7 +137,32 @@ export default function FoodDeliveryOrders() {
       const errorMsg = handleError("Status update", error);
       notifyOrder.error(errorMsg);
     } finally {
-      setUpdatingId(null);
+      setUpdatingStatusId(null);
+    }
+  };
+
+  const handlePaymentStatusChange = async (
+    order: Order,
+    nextStatus: PaymentStatus
+  ) => {
+    if (order.paymentStatus === nextStatus) return;
+
+    setUpdatingPaymentId(order.id);
+    try {
+      const updated = await updatePaymentStatusMutation.mutateAsync({
+        id: order.id,
+        currentStatus: order.paymentStatus,
+        nextStatus,
+      });
+      if (!updated) {
+        notifyOrder.error("Payment status update failed. Please try again.");
+        return;
+      }
+    } catch (error) {
+      const errorMsg = handleError("Payment status update", error);
+      notifyOrder.error(errorMsg);
+    } finally {
+      setUpdatingPaymentId(null);
     }
   };
 
@@ -149,9 +217,16 @@ export default function FoodDeliveryOrders() {
           currentPage={page}
           isLoading={isLoading}
           error={error}
-          updatingId={updatingId}
+          updatingStatusId={updatingStatusId}
+          updatingPaymentId={updatingPaymentId}
           statusOptions={statusOptions}
+          getPaymentStatusOptions={(order) =>
+            paymentStatusTransitions[order.paymentStatus] ?? [
+              order.paymentStatus,
+            ]
+          }
           onStatusChange={handleStatusChange}
+          onPaymentStatusChange={handlePaymentStatusChange}
           onPageChange={setPage}
         />
       </div>

@@ -3,11 +3,21 @@ import type { PaymentMethod, PaymentStatus } from "../../../types/api";
 interface PaymentMixCardProps {
   byPaymentMethod: Record<PaymentMethod, number>;
   byPaymentStatus: Record<PaymentStatus, number>;
+  selectedPaymentStatus: PaymentStatus | null;
+  onPaymentStatusClick: (status: PaymentStatus) => void;
 }
+
+const formatStatusLabel = (status: PaymentStatus) =>
+  status
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 
 export default function PaymentMixCard({
   byPaymentMethod,
   byPaymentStatus,
+  selectedPaymentStatus,
+  onPaymentStatusClick,
 }: PaymentMixCardProps) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
@@ -28,12 +38,18 @@ export default function PaymentMixCard({
         </p>
         <div className="flex flex-wrap gap-2">
           {(Object.keys(byPaymentStatus) as PaymentStatus[]).map((status) => (
-            <span
+            <button
+              type="button"
               key={status}
-              className="px-3 py-1 text-xs rounded-full bg-amber-50 text-amber-800"
+              onClick={() => onPaymentStatusClick(status)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                selectedPaymentStatus === status
+                  ? "bg-amber-600 text-white shadow-sm"
+                  : "bg-amber-50 text-amber-800 hover:bg-amber-100"
+              }`}
             >
-              {status}: {byPaymentStatus[status]}
-            </span>
+              {formatStatusLabel(status)}: {byPaymentStatus[status]}
+            </button>
           ))}
         </div>
       </div>
