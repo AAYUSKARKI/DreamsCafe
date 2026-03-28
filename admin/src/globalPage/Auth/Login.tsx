@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { CoffeeIcon, Eye, EyeClosed, Loader, Lock, Mail } from "lucide-react";
 import { toast } from "react-toastify";
-import image from "../../../public/Logo.png";
+import image from "../../assets/Logo.png";
 
 export default function Login() {
   const [username, setUsername] = useState("");
