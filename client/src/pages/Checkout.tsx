@@ -106,8 +106,7 @@ export default function Checkout() {
       } else {
         navigate('/orders', { state: { error: 'Order creation failed. Please try again.' } });
       }
-    } catch (error) {
-      console.error('Failed to create order:', error);
+    } catch {
       navigate('/orders', { state: { error: 'Failed to place order. Please try again.' } });
     }
   };

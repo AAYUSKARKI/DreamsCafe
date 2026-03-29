@@ -7,43 +7,88 @@ import {
   isApiError,
   getErrorMessage,
 } from '../lib/errorHandler';
+import { refreshAccessToken, authStorage } from './useAuth';
 
 /**
  * API configuration
  */
 const API_CONFIG = {
   baseUrl: import.meta.env.VITE_API_URL || '/api',
-  timeout: 30000, // 30 seconds
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
 };
 
-/**
- * Generic fetch function with error handling
- */
+let refreshPromise: Promise<boolean> | null = null;
+
+async function handleUnauthorized(): Promise<boolean> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const result = await refreshAccessToken();
+      return !!result;
+    } catch {
+      return false;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
 async function fetchApi<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);
+  const isAuthRequest = endpoint.includes('/users/') || endpoint.includes('/orders/');
 
   try {
-    const response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
+    const accessToken = authStorage.getAccessToken();
+    const headers: Record<string, string> = {
+      ...API_CONFIG.headers,
+      ...(options.headers as Record<string, string> || {}),
+    };
+    
+    if (accessToken && !headers['Authorization']) {
+      headers['Authorization'] = `Bearer ${accessToken}`;
+    }
+
+    let response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
       ...options,
       signal: controller.signal,
-      headers: {
-        ...API_CONFIG.headers,
-        ...options.headers,
-      },
+      headers,
     });
+
+    if (response.status === 401 && isAuthRequest) {
+      const refreshSuccess = await handleUnauthorized();
+      
+      if (refreshSuccess) {
+        const newToken = authStorage.getAccessToken();
+        if (newToken) {
+          headers['Authorization'] = `Bearer ${newToken}`;
+          response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
+            ...options,
+            signal: controller.signal,
+            headers,
+          });
+        }
+      } else {
+        authStorage.clearAuth();
+        throw await ApiError.fromResponse(response);
+      }
+    }
 
     if (!response.ok) {
       throw await ApiError.fromResponse(response);
     }
 
-    // Handle empty responses
     const contentType = response.headers.get('content-type');
     if (contentType?.includes('application/json')) {
       return response.json();
@@ -51,22 +96,18 @@ async function fetchApi<T>(
 
     return null as T;
   } catch (error) {
-    // Handle abort errors (timeout)
     if (error instanceof Error && error.name === 'AbortError') {
       throw new TimeoutError();
     }
 
-    // Handle network errors
     if (error instanceof TypeError && error.message.includes('fetch')) {
       throw new NetworkError();
     }
 
-    // Re-throw API errors
     if (isApiError(error)) {
       throw error;
     }
 
-    // Wrap unknown errors
     throw ApiError.fromError(error);
   } finally {
     clearTimeout(timeoutId);

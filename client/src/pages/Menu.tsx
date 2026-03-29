@@ -18,15 +18,14 @@ export default function Menu() {
   
  
   const debouncedSearchQuery = useDebounce(localSearchQuery, 300);
-  
   useEffect(() => {
     setLocalSearchQuery(urlSearchQuery);
   }, [urlSearchQuery]);
 
-  // Fetch categories from API
+
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
   
-  // Build menu item filters
+ 
   const menuItemFilters = useMemo(() => ({
     categoryId: activeCategoryId || undefined,
     isAvailable: true,
@@ -34,7 +33,7 @@ export default function Menu() {
     search: debouncedSearchQuery || undefined,
   }), [activeCategoryId, vegFilter, debouncedSearchQuery]);
 
-  // Fetch menu items from API
+
   const { data: menuItems = [], isLoading: menuItemsLoading } = useMenuItems(menuItemFilters);
 
   // Convert API categories to display format
@@ -44,7 +43,6 @@ export default function Menu() {
       label: cat.name,
       active: cat.isActive,
     }));
-    // Add "All" option at the beginning
     return [{ id: '', label: 'All', active: true }, ...cats];
   }, [categories]);
 
@@ -61,10 +59,10 @@ export default function Menu() {
     }));
   }, [menuItems]);
 
-  // Virtualization: Slice products for pagination
+
   const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
   
-  // Reset display count when filters change
+ 
   useEffect(() => {
     setDisplayCount(ITEMS_PER_PAGE);
   }, [activeCategoryId, vegFilter, debouncedSearchQuery]);
@@ -74,7 +72,7 @@ export default function Menu() {
     return products.slice(0, displayCount);
   }, [products, displayCount]);
   
-  // Check if there are more products to load
+
   const hasMoreProducts = displayCount < products.length;
   
   // Lazy load more products when scrolling

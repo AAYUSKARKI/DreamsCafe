@@ -1,13 +1,12 @@
 import { useForm } from "react-hook-form";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import type { LoginFormData } from "../types";
-import { useLogin, getErrorMessage, authStorage } from "../hooks";
+import { useLogin, getErrorMessage } from "../hooks";
 import { EyeIcon } from "lucide-react";
 
 const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string })?.from || "/menu";
   const {
     register,
     handleSubmit,
@@ -15,18 +14,12 @@ const Login = () => {
   } = useForm<LoginFormData>();
 
   const loginMutation = useLogin({
-    onSuccess: (data) => {
-
-      if (data?.data?.accessToken && data?.data?.refreshToken && data?.data?.user) {
-        authStorage.setAccessToken(data.data.accessToken);
-        authStorage.setRefreshToken(data.data.refreshToken);
-        authStorage.setUser(data.data.user);
-      }
-   
+    onSuccess: () => {
+      const from = (location.state as { from?: string })?.from || "/menu";
       navigate(from, { replace: true });
     },
-    onError: (error) => {
-      console.error('[Login] Login failed:', error);
+    onError: () => {
+      // Error handling is done in the component
     }
   });
 
@@ -75,7 +68,7 @@ const Login = () => {
                   >
                     <div className="bg-black/20 w-full h-full flex items-center justify-center backdrop-blur-[2px]">
                       <span className="text-white text-2xl font-black tracking-widest uppercase">
-                       
+                        
                       </span>
                     </div>
                   </div>
@@ -98,41 +91,55 @@ const Login = () => {
                     </div>
                   )}
 
+                  {/* Success Message */}
+                  {loginMutation.isSuccess && (
+                    <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3 text-green-600 dark:text-green-400 text-sm">
+                      Login successful! Redirecting...
+                    </div>
+                  )}
+
+                  {/* Email Field */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-slate-700 dark:text-slate-200 text-sm font-semibold uppercase tracking-wider">
-                      Email Address
+                    <label
+                      htmlFor="email"
+                      className="text-sm font-medium text-slate-700 dark:text-slate-300"
+                    >
+                      Email
                     </label>
                     <input
-                      className="form-input flex w-full rounded-lg text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 h-12 px-4 focus:ring-2 focus:ring-primary focus:border-primary transition-all placeholder:text-slate-400"
-                      placeholder="hello@auracafe.com"
                       type="email"
+                      id="email"
+                      placeholder="Enter your email"
+                      className="w-full h-12 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
                       {...register("email", {
                         required: "Email is required",
                         pattern: {
-                          value: /^\S+@\S+$/i,
+                          value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                           message: "Invalid email address",
                         },
                       })}
                     />
                     {errors.email && (
-                      <span className="text-red-500 text-sm">{errors.email.message}</span>
+                      <span className="text-sm text-red-500">
+                        {errors.email.message}
+                      </span>
                     )}
                   </div>
 
+                  {/* Password Field */}
                   <div className="flex flex-col gap-2">
-                    <div className="flex justify-between items-center">
-                      <label className="text-slate-700 dark:text-slate-200 text-sm font-semibold uppercase tracking-wider">
-                        Password
-                      </label>
-                      <a className="text-xs font-semibold text-primary hover:underline" href="#">
-                        Forgot Password?
-                      </a>
-                    </div>
-                    <div className="relative flex items-center">
+                    <label
+                      htmlFor="password"
+                      className="text-sm font-medium text-slate-700 dark:text-slate-300"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
                       <input
-                        className="form-input flex w-full rounded-lg text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 h-12 px-4 pr-12 focus:ring-2 focus:ring-primary focus:border-primary transition-all placeholder:text-slate-400"
-                        placeholder="••••••••"
                         type="password"
+                        id="password"
+                        placeholder="Enter your password"
+                        className="w-full h-12 px-4 pr-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
                         {...register("password", {
                           required: "Password is required",
                           minLength: {
@@ -141,29 +148,34 @@ const Login = () => {
                           },
                         })}
                       />
-                      <button
-                        className="absolute right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                        type="button"
-                      >
-                        <span className="material-symbols-outlined text-xl"><EyeIcon/></span>
-                      </button>
+                      <EyeIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 cursor-pointer hover:text-slate-600 dark:hover:text-slate-300" />
                     </div>
                     {errors.password && (
-                      <span className="text-red-500 text-sm">{errors.password.message}</span>
+                      <span className="text-sm text-red-500">
+                        {errors.password.message}
+                      </span>
                     )}
                   </div>
 
+                  {/* Forgot Password Link */}
+                  <div className="flex justify-end">
+                    <a
+                      href="#"
+                      className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                    >
+                      Forgot password?
+                    </a>
+                  </div>
+
+                  {/* Submit Button */}
                   <button
-                    className="w-full bg-primary hover:bg-primary/90 text-slate-900 font-bold py-3 rounded-lg shadow-lg shadow-primary/20 transition-all flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     type="submit"
                     disabled={loginMutation.isPending}
+                    className="w-full h-12 rounded-xl bg-primary text-background-dark font-bold text-base hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {loginMutation.isPending ? (
                       <>
-                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-slate-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
+                        <span className="w-5 h-5 border-2 border-background-dark/30 border-t-background-dark rounded-full animate-spin"></span>
                         Signing in...
                       </>
                     ) : (
@@ -171,63 +183,31 @@ const Login = () => {
                     )}
                   </button>
 
-                  <div className="relative flex items-center py-2">
-                    <div className="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
-                    <span className="flex-shrink mx-4 text-slate-400 text-xs font-medium uppercase tracking-widest">
-                      or
-                    </span>
-                    <div className="flex-grow border-t border-slate-200 dark:border-slate-700"></div>
+                  {/* Divider */}
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
+                    <span className="text-sm font-medium text-slate-400">or</span>
+                    <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700"></div>
                   </div>
 
-                  <button
-                    className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold py-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-3"
-                    type="button"
-                  >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24">
-                      <path
-                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                        fill="#4285F4"
-                      ></path>
-                      <path
-                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                        fill="#34A853"
-                      ></path>
-                      <path
-                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                        fill="#FBBC05"
-                      ></path>
-                      <path
-                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                        fill="#EA4335"
-                      ></path>
-                    </svg>
-                    Login with Google
-                  </button>
+                  {/* Register Link */}
+                  <div className="flex flex-col gap-4">
+                    <p className="text-sm font-medium text-slate-600 dark:text-slate-400 text-center">
+                      Don't have an account?{" "}
+                      <Link
+                        to="/register"
+                        className="text-primary hover:text-primary/80 font-semibold transition-colors"
+                      >
+                        Create one
+                      </Link>
+                    </p>
+                  </div>
                 </form>
-
-                <div className="mt-10 text-center">
-                  <p className="text-slate-500 dark:text-slate-400 text-sm">
-                    Don't have an account?{" "}
-                    <Link className="text-primary font-bold hover:underline" to="/register" state={{ from: location.state }}>
-                      Register
-                    </Link>
-                  </p>
-                </div>
               </div>
             </main>
 
-            <footer className="px-6 py-8 md:px-40 border-t border-primary/10">
-              <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                <p className="text-slate-400 text-xs">© 2024 Aura Cafe. All rights reserved.</p>
-                <div className="flex gap-6">
-                  <a className="text-slate-400 hover:text-primary text-xs transition-colors" href="#">
-                    Privacy Policy
-                  </a>
-                  <a className="text-slate-400 hover:text-primary text-xs transition-colors" href="#">
-                    Terms of Service
-                  </a>
-                </div>
-              </div>
+            <footer className="flex items-center justify-center py-6 text-sm text-slate-500 dark:text-slate-400">
+              <p>&copy; 2026 Dreams Cafe. All rights reserved.</p>
             </footer>
           </div>
         </div>

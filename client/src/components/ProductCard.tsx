@@ -24,7 +24,6 @@ export default function ProductCard({
   rating: _rating,
   showAddToCart = true,
   id,
-  veg,
   menuItemData,
 }: ProductCardProps) {
   const { addToCart } = useCart();
@@ -49,11 +48,7 @@ export default function ProductCard({
             className="absolute inset-0 bg-center bg-cover transition-transform duration-500 group-hover:scale-110" 
             style={{ backgroundImage: `url("${image}")` }}
           ></div>
-          {veg !== undefined && (
-            <div className={`absolute top-3 left-3 w-6 h-6 rounded-full flex items-center justify-center ${veg ? 'bg-green-600' : 'bg-red-600'}`}>
-              <span className="text-white text-xs font-bold">{veg ? '✓' : '✗'}</span>
-            </div>
-          )}
+
           {badge && (
             <div className="absolute top-4 right-4 bg-white px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest text-background-dark">
               {badge}

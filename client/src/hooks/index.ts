@@ -40,6 +40,7 @@ export {
   useIsAuthenticated,
   useUser,
   authStorage,
+  refreshAccessToken,
   type UserResponse,
   type LoginResponse,
   type AuthResponse,
