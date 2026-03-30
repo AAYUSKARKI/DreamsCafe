@@ -30,8 +30,10 @@ export default function Login() {
     try {
       await login(username, password);
       toast.success("Login successful");
-    } catch {
-      toast.error("Invalid credentials. Please try again.");
+    } catch(error:any) {
+      const message =
+      error?.response?.data?.message || "Something went wrong";
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

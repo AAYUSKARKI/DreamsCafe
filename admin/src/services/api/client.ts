@@ -16,6 +16,14 @@ interface StoredSession {
   tokens?: { accessToken?: string; refreshToken?: string };
 }
 
+export const SESSION_STORAGE_KEY = STORAGE_KEY;
+export const SESSION_UPDATED_EVENT = "dreamsCafe:session-updated";
+
+const emitSessionUpdated = () => {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(SESSION_UPDATED_EVENT));
+};
+
 const getSession = (): StoredSession | null => {
   if (typeof window === "undefined") return null;
   const raw = localStorage.getItem(STORAGE_KEY);
@@ -43,12 +51,14 @@ const updateTokens = (accessToken: string, refreshToken: string) => {
   if (session) {
     session.tokens = { accessToken, refreshToken };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    emitSessionUpdated();
   }
 };
 
 const clearSession = () => {
   if (typeof window === "undefined") return;
   localStorage.removeItem(STORAGE_KEY);
+  emitSessionUpdated();
 };
 
 let isRefreshing = false;

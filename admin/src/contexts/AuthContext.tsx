@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../services/api';
+import { SESSION_STORAGE_KEY, SESSION_UPDATED_EVENT } from '../services/api/client';
 import type { ApiUser, AuthTokens } from '../types/api';
 
 export type Role = 'admin' | 'cashier' ;
@@ -22,7 +23,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const STORAGE_KEY = "dreamsCafe.session";
+const STORAGE_KEY = SESSION_STORAGE_KEY;
 
 const loadSession = () => {
   if (typeof window === "undefined") return null;
@@ -40,6 +41,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AuthUser | null>(session?.user ?? null);
   const [tokens, setTokens] = useState<AuthTokens | null>(session?.tokens ?? null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const syncSession = () => {
+      const nextSession = loadSession();
+      setUser(nextSession?.user ?? null);
+      setTokens(nextSession?.tokens ?? null);
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key && event.key !== STORAGE_KEY) return;
+      syncSession();
+    };
+
+    window.addEventListener(SESSION_UPDATED_EVENT, syncSession);
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener(SESSION_UPDATED_EVENT, syncSession);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, []);
 
   const mapRole = (role: ApiUser["role"]): Role => {
     if (role === "ADMIN") return "admin";
