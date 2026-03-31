@@ -1,14 +1,14 @@
 import { useForm } from "react-hook-form";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import type { ChangePasswordFormData } from "../types";
 import { useChangePassword, useLogout, useUser, getErrorMessage } from "../hooks";
-import { Coffee, ArrowLeft, EyeIcon, EyeOffIcon, LogOut, User, Settings, Loader2 } from "lucide-react";
+import { ArrowLeft, EyeIcon, EyeOffIcon, LogOut, User, Settings } from "lucide-react";
 import { useState } from "react";
 
 const Profile = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useUser();
-  const [showPassword, setShowPassword] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -58,6 +58,7 @@ const Profile = () => {
                 </p>
                 <Link
                   to="/login"
+                  state={{ from: location.pathname }}
                   className="w-full h-12 rounded-xl bg-primary text-background-dark font-bold text-base hover:bg-primary/90 transition-colors flex items-center justify-center"
                 >
                   Sign In

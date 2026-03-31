@@ -43,8 +43,7 @@ async function handleUnauthorized(): Promise<boolean> {
 
 async function fetchApi<T>(
   endpoint: string,
-  options: RequestInit = {},
-  retryCount = 0
+  options: RequestInit = {}
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);

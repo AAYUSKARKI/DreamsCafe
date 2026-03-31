@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, Link } from "react-router-dom";
 import type { ForgotPasswordFormData } from "../types";
 import { useForgotPassword, getErrorMessage } from "../hooks";
-import { Coffee, ArrowLeft, EyeIcon } from "lucide-react";
+import {} from "lucide-react";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();

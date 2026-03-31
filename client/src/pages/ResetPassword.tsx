@@ -2,14 +2,13 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import type { ResetPasswordFormData } from "../types";
 import { useResetPassword, getErrorMessage } from "../hooks";
-import { Coffee, ArrowLeft, EyeIcon, EyeOffIcon, Loader2 } from "lucide-react";
+import { ArrowLeft, EyeIcon, EyeOffIcon } from "lucide-react";
 import { useState } from "react";
 
 const ResetPassword = () => {
   const { token } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
   const {
     register,
