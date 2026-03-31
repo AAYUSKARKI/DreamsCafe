@@ -60,14 +60,12 @@ class QueryErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryStat
       errorInfo,
     });
 
-    // Call onError callback if provided
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }
 
-    // Log error to console in development
     if (import.meta.env.DEV) {
-      console.error('ErrorBoundary caught an error:', error, errorInfo);
+      // Development logging
     }
   }
 

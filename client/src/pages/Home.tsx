@@ -96,7 +96,7 @@ export default function Home() {
                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   </div>
                 ) : featuredProducts.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
                     {featuredProducts.map((product, index) => (
                       <div key={index}>
                         <FeaturedProductCard
@@ -104,7 +104,6 @@ export default function Home() {
                           image={product.image}
                           name={product.name}
                           price={product.price}
-                          description={product.description}
                           badge={product.badge}
                         />
                       </div>

@@ -8,78 +8,40 @@ import {
   isApiError,
   getErrorMessage,
 } from '../lib/errorHandler';
+import { refreshAccessToken, authStorage } from './useAuth';
 
 /**
  * API configuration
  */
 const API_CONFIG = {
   baseUrl: import.meta.env.VITE_API_URL || '/api',
-  timeout: 30000, // 30 seconds
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
 };
 
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (value: string) => void;
-  reject: (reason?: unknown) => void;
-}> = [];
+let refreshPromise: Promise<boolean> | null = null;
 
-const processQueue = (
-  error: unknown,
-  token: string | null = null
-) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token ?? "");
-    }
-  });
-  failedQueue = [];
-};
-
-const refreshAccessToken = async (): Promise<string | null> => {
-  try {
-    const refreshToken = authStorage.getRefreshToken();
-    if (!refreshToken) {
-      authStorage.clearAuth();
-      return null;
-    }
-
-    const response = await fetch(`${API_CONFIG.baseUrl}/users/refresh`, {
-      method: 'POST',
-      headers: {
-        ...API_CONFIG.headers,
-        Authorization: `Bearer ${authStorage.getAccessToken() || ''}`,
-      },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!response.ok) {
-      authStorage.clearAuth();
-      return null;
-    }
-
-    const data = await response.json() as {
-      data: { accessToken: string; refreshToken: string };
-    };
-    
-    const { accessToken, refreshToken: newRefreshToken } = data.data;
-    authStorage.setAccessToken(accessToken);
-    authStorage.setRefreshToken(newRefreshToken);
-    
-    return accessToken;
-  } catch (error) {
-    authStorage.clearAuth();
-    return null;
+async function handleUnauthorized(): Promise<boolean> {
+  if (refreshPromise) {
+    return refreshPromise;
   }
-};
 
-/**
- * Generic fetch function with error handling and token refresh interceptor
- */
+  refreshPromise = (async () => {
+    try {
+      const result = await refreshAccessToken();
+      return !!result;
+    } catch {
+      return false;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
 async function fetchApi<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -87,56 +49,41 @@ async function fetchApi<T>(
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);
+  const isAuthRequest = endpoint.includes('/users/') || endpoint.includes('/orders/');
 
   try {
-    const token = authStorage.getAccessToken();
-    const headers = {
+    const accessToken = authStorage.getAccessToken();
+    const headers: Record<string, string> = {
       ...API_CONFIG.headers,
-      ...options.headers,
-      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(options.headers as Record<string, string> || {}),
     };
+    
+    if (accessToken && !headers['Authorization']) {
+      headers['Authorization'] = `Bearer ${accessToken}`;
+    }
 
-    const response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
+    let response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
       ...options,
       signal: controller.signal,
       headers,
     });
 
-    // Handle 401 Unauthorized - attempt token refresh
-    if (response.status === 401 && retryCount === 0) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({
-            resolve: (newToken: string) => {
-              if (newToken) {
-                resolve(fetchApi<T>(endpoint, options, 1));
-              } else {
-                reject(new ApiError('Unauthorized', 401));
-              }
-            },
-            reject: (error) => reject(error),
-          });
-        });
-      }
-
-      isRefreshing = true;
+    if (response.status === 401 && isAuthRequest) {
+      const refreshSuccess = await handleUnauthorized();
       
-      try {
-        const newToken = await refreshAccessToken();
+      if (refreshSuccess) {
+        const newToken = authStorage.getAccessToken();
         if (newToken) {
-          processQueue(null, newToken);
-          // Retry the original request with new token
-          return fetchApi<T>(endpoint, options, 1);
-        } else {
-          const error = new ApiError('Unauthorized', 401);
-          processQueue(error, null);
-          throw error;
+          headers['Authorization'] = `Bearer ${newToken}`;
+          response = await fetch(`${API_CONFIG.baseUrl}${endpoint}`, {
+            ...options,
+            signal: controller.signal,
+            headers,
+          });
         }
-      } catch (error) {
-        processQueue(error, null);
-        throw error;
-      } finally {
-        isRefreshing = false;
+      } else {
+        authStorage.clearAuth();
+        throw await ApiError.fromResponse(response);
       }
     }
 
@@ -144,7 +91,6 @@ async function fetchApi<T>(
       throw await ApiError.fromResponse(response);
     }
 
-    // Handle empty responses
     const contentType = response.headers.get('content-type');
     if (contentType?.includes('application/json')) {
       return response.json();
@@ -152,22 +98,18 @@ async function fetchApi<T>(
 
     return null as T;
   } catch (error) {
-    // Handle abort errors (timeout)
     if (error instanceof Error && error.name === 'AbortError') {
       throw new TimeoutError();
     }
 
-    // Handle network errors
     if (error instanceof TypeError && error.message.includes('fetch')) {
       throw new NetworkError();
     }
 
-    // Re-throw API errors
     if (isApiError(error)) {
       throw error;
     }
 
-    // Wrap unknown errors
     throw ApiError.fromError(error);
   } finally {
     clearTimeout(timeoutId);

@@ -1,6 +1,7 @@
 import { Link, useParams, useLocation } from 'react-router-dom';
-import { useTrackOrder } from '../hooks';
-import { X, Check, User, MessageCircle, Phone, Loader2, PartyPopper, AlertTriangle } from 'lucide-react';
+import { useTrackOrder, useCancelOrder } from '../hooks';
+import { X, Check, User, MessageCircle, Phone, Loader2, PartyPopper, AlertTriangle, Ban } from 'lucide-react';
+import { useState } from 'react';
 import type { OrderItem as OrderItemType, OrderStatusLegacy as OrderStatusType } from '../types';
 
 // Map server order status to UI status
@@ -67,6 +68,9 @@ export default function TrackOrder() {
   const isNewOrder = location.state?.from === '/checkout' || new URLSearchParams(location.search).get('new') === 'true';
   
   const { data: order, isLoading, error } = useTrackOrder(id || '');
+  const cancelOrder = useCancelOrder();
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
 
   const displayOrder = (order && !error) ? order : null;
  
@@ -169,16 +173,22 @@ export default function TrackOrder() {
                 {statusSteps.map((step, index) => {
                   const isCompleted = index <= currentStepIndex;
                   const isCurrent = index === currentStepIndex;
+                  const isConfirmed = step.status === 'confirmed';
+                  const showGreenTick = isConfirmed && uiStatus === 'pending';
                   return (
                     <div key={step.status} className="flex flex-col items-center">
                       <div 
                         className={`size-10 rounded-full flex items-center justify-center transition-all ${
-                          isCompleted 
-                            ? 'bg-primary text-background-dark' 
-                            : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
+                          showGreenTick
+                            ? 'bg-green-500 text-white'
+                            : isCompleted 
+                              ? 'bg-primary text-background-dark' 
+                              : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
                         } ${isCurrent ? 'ring-4 ring-primary/20' : ''}`}
                       >
-                        {isCompleted ? (
+                        {showGreenTick ? (
+                          <Check className="w-5 h-5" />
+                        ) : isCompleted ? (
                           <Check className="w-5 h-5" />
                         ) : (
                           <div className="w-2 h-2 rounded-full bg-current" />
@@ -259,6 +269,89 @@ export default function TrackOrder() {
             </button>
           </div>
         </div>
+
+        {/* Cancel Order Section - Only show for PENDING orders */}
+        {order?.status === 'PENDING' && (
+          <div className="mt-6">
+            <button
+              onClick={() => setShowCancelModal(true)}
+              className="w-full flex items-center justify-center gap-2 py-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 font-bold rounded-xl border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
+            >
+              <Ban className="w-5 h-5" />
+              Cancel Order
+            </button>
+          </div>
+        )}
+
+        {/* Cancel Confirmation Modal */}
+        {showCancelModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div 
+              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              onClick={() => setShowCancelModal(false)}
+            />
+            <div className="relative bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-md shadow-xl">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 bg-red-100 dark:bg-red-900/40 rounded-full flex items-center justify-center">
+                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Cancel Order?</h3>
+                  <p className="text-sm text-slate-500">This action cannot be undone</p>
+                </div>
+              </div>
+              
+              <div className="mb-4">
+                <label className="block text-sm font-medium mb-2">
+                  Reason for cancellation
+                </label>
+                <textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Please tell us why you're cancelling..."
+                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 resize-none focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  rows={3}
+                />
+              </div>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => {
+                    setShowCancelModal(false);
+                    setCancelReason('');
+                  }}
+                  className="flex-1 py-3 rounded-xl font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                >
+                  Keep Order
+                </button>
+                <button
+                  onClick={() => {
+                    if (cancelReason.trim().length < 3) {
+                      alert('Please provide a reason for cancellation');
+                      return;
+                    }
+                    cancelOrder.mutate({ id: id!, reason: cancelReason }, {
+                      onSuccess: () => {
+                        setShowCancelModal(false);
+                      },
+                    });
+                  }}
+                  disabled={cancelOrder.isPending}
+                  className="flex-1 py-3 rounded-xl font-bold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {cancelOrder.isPending ? (
+                    <>
+                      <Loader2 className="w-5 h-5 inline animate-spin mr-2" />
+                      Cancelling...
+                    </>
+                  ) : (
+                    'Confirm Cancel'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Back to Menu */}
         <Link 

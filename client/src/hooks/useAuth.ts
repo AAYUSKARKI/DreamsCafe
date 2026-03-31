@@ -119,11 +119,33 @@ const logoutUser = async (): Promise<void> => {
       await api.post('/users/logout', { refreshToken }, {
         headers: { Authorization: `Bearer ${token}` },
       });
-    } catch (error) {
-      console.error('Logout API error:', error);
+    } catch {
+      // Logout API call failed, clear local auth anyway
     }
   }
   authStorage.clearAuth();
+};
+
+const refreshAccessToken = async (): Promise<{ accessToken: string; refreshToken: string } | null> => {
+  const refreshToken = authStorage.getRefreshToken();
+  
+  if (!refreshToken) {
+    return null;
+  }
+  
+  try {
+    const response = await api.post<{ success: boolean; data: { accessToken: string; refreshToken: string } }>('/users/refresh', { refreshToken });
+    
+    if (response?.success && response.data?.accessToken && response.data?.refreshToken) {
+      authStorage.setAccessToken(response.data.accessToken);
+      authStorage.setRefreshToken(response.data.refreshToken);
+      return { accessToken: response.data.accessToken, refreshToken: response.data.refreshToken };
+    }
+    return null;
+  } catch {
+    authStorage.clearAuth();
+    return null;
+  }
 };
 
 // ============================================
@@ -167,41 +189,23 @@ export const useRegister = (options?: UseMutationOptions<RegisterResponse, ApiEr
  * Hook to login a user
  */
 export const useLogin = (options?: UseMutationOptions<AuthResponse, ApiError, LoginFormData>) => {
-  // Extract user-provided callbacks
-  const userOnSuccess = options?.onSuccess;
-  const userOnError = options?.onError;
-
   return useMutation<AuthResponse, ApiError, LoginFormData>({
     mutationFn: (data: LoginFormData) => loginUser(data),
-    onSuccess: (data, variables, context, ...extra) => {
-      console.log('[useLogin] onSuccess called with data:', data);
-      
-      // Store tokens and user after successful login
+    onSuccess: (data, variables, context, maybeExtra) => {
       if (data?.data?.accessToken && data?.data?.refreshToken && data?.data?.user) {
-        console.log('[useLogin] Storing auth data to localStorage');
         authStorage.setAccessToken(data.data.accessToken);
         authStorage.setRefreshToken(data.data.refreshToken);
         authStorage.setUser(data.data.user);
-        console.log('[useLogin] Auth data stored. Checking localStorage:', {
-          accessToken: authStorage.getAccessToken(),
-          user: authStorage.getUser()
-        });
-      } else {
-        console.warn('[useLogin] Missing required data in response:', { data });
       }
-      
-      // Call the user-provided onSuccess if it exists
-      if (userOnSuccess) {
-        (userOnSuccess as Function)(data, variables, context, ...extra);
+      if (options?.onSuccess) {
+        options.onSuccess(data, variables, context, maybeExtra);
       }
     },
-    onError: (error, variables, context, ...extra) => {
-      console.error('[useLogin] onError called:', error);
-      if (userOnError) {
-        (userOnError as Function)(error, variables, context, ...extra);
+    onError: (error, variables, context, maybeExtra) => {
+      if (options?.onError) {
+        options.onError(error, variables, context, maybeExtra);
       }
     },
-    ...options,
   });
 };
 
@@ -211,8 +215,8 @@ export const useLogin = (options?: UseMutationOptions<AuthResponse, ApiError, Lo
 export const useLogout = (options?: UseMutationOptions<void, ApiError, void>) => {
   return useMutation<void, ApiError, void>({
     mutationFn: () => logoutUser(),
-    onSuccess: () => {
-      // Clear auth storage on successful logout
+    onSettled: () => {
+      // Always clear auth storage after logout attempt (success or failure)
       authStorage.clearAuth();
     },
     ...options,
@@ -236,3 +240,6 @@ export const useIsAuthenticated = (): boolean => {
 export const useUser = (): UserResponse | null => {
   return authStorage.getUser();
 };
+
+// Export the refreshAccessToken function for use in API calls
+export { refreshAccessToken };

@@ -32,7 +32,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
     return () => window.removeEventListener('resize', handleResize);
   }, [mobileMenuOpen]);
 
-  // Prevent body scroll when mobile menu is open
+ 
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden';

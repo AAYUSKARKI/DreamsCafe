@@ -162,7 +162,6 @@ export function QueryBoundary({
   );
 }
 
-// Internal simple error boundary for queries
 import { Component, type ReactNode } from 'react';
 
 interface ErrorBoundaryProps {

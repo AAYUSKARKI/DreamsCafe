@@ -5,7 +5,7 @@ import { useCategories, useMenuItems } from '../hooks';
 import { useDebounce, useLazyLoad } from '../hooks/usePerformance';
 import type { Category, MenuItem } from '../types';
 
-// Number of products to display per page
+
 const ITEMS_PER_PAGE = 12;
 
 export default function Menu() {
@@ -16,18 +16,16 @@ export default function Menu() {
   const [vegFilter, setVegFilter] = useState<'all' | 'veg' | 'nonveg'>('all');
   const [localSearchQuery, setLocalSearchQuery] = useState(urlSearchQuery);
   
-  // Debounce search query to avoid excessive API calls
+ 
   const debouncedSearchQuery = useDebounce(localSearchQuery, 300);
-  
-  // Sync URL search param to local state on mount
   useEffect(() => {
     setLocalSearchQuery(urlSearchQuery);
   }, [urlSearchQuery]);
 
-  // Fetch categories from API
+
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
   
-  // Build menu item filters
+ 
   const menuItemFilters = useMemo(() => ({
     categoryId: activeCategoryId || undefined,
     isAvailable: true,
@@ -35,7 +33,7 @@ export default function Menu() {
     search: debouncedSearchQuery || undefined,
   }), [activeCategoryId, vegFilter, debouncedSearchQuery]);
 
-  // Fetch menu items from API
+
   const { data: menuItems = [], isLoading: menuItemsLoading } = useMenuItems(menuItemFilters);
 
   // Convert API categories to display format
@@ -45,7 +43,6 @@ export default function Menu() {
       label: cat.name,
       active: cat.isActive,
     }));
-    // Add "All" option at the beginning
     return [{ id: '', label: 'All', active: true }, ...cats];
   }, [categories]);
 
@@ -62,10 +59,10 @@ export default function Menu() {
     }));
   }, [menuItems]);
 
-  // Virtualization: Slice products for pagination
+
   const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
   
-  // Reset display count when filters change
+ 
   useEffect(() => {
     setDisplayCount(ITEMS_PER_PAGE);
   }, [activeCategoryId, vegFilter, debouncedSearchQuery]);
@@ -75,7 +72,7 @@ export default function Menu() {
     return products.slice(0, displayCount);
   }, [products, displayCount]);
   
-  // Check if there are more products to load
+
   const hasMoreProducts = displayCount < products.length;
   
   // Lazy load more products when scrolling
@@ -167,7 +164,7 @@ export default function Menu() {
                   : 'All Products'
                 }
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
                 {visibleProducts.map((product) => (
                   <div key={product.id}>
                     <ProductCard
@@ -175,7 +172,6 @@ export default function Menu() {
                       image={product.image}
                       name={product.name}
                       price={product.price}
-                      description={product.description}
                       veg={product.veg}
                       menuItemData={product.menuItemData}
                     />

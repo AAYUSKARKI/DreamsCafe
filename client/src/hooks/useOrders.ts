@@ -97,9 +97,14 @@ export function useCancelOrder() {
       });
       return response.data;
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (data, variables) => {
+      // Update the cache with the cancelled order data directly
+      if (data) {
+        queryClient.setQueryData(queryKeys.orders.detail(variables.id), data);
+        queryClient.setQueryData(queryKeys.orders.track(variables.id), data);
+      }
+      // Invalidate all order-related queries to ensure fresh data
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.orders.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.myOrders() });
     },
   });
