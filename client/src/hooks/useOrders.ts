@@ -69,13 +69,13 @@ export function useTrackOrder(id: string) {
   });
 }
 
-// Create new order
+// Create new order - uses /orders/delivery for customer delivery orders
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (data: CreateOrderInput) => {
-      const response = await api.post<ApiResponse<Order>>(`${API_BASE}`, data, {
+      const response = await api.post<ApiResponse<Order>>(`${API_BASE}/delivery`, data, {
         headers: getAuthHeaders(),
       });
       return response.data;

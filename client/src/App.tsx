@@ -14,6 +14,9 @@ const ItemsDetailsPage = lazy(() => import('./pages/ItemsDetailsPage'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Orders = lazy(() => import('./pages/Orders'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 export default function App() {
   return (
@@ -29,12 +32,15 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password/:token" element={<ResetPassword />} />
               <Route path="/menu" element={<Menu />} />
               <Route path="/item/:id" element={<ItemsDetailsPage />} />
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/orders" element={<Orders />} />
               <Route path="/track" element={<Orders />} />
               <Route path="/track/:id" element={<TrackOrder />} />
+              <Route path="/profile" element={<Profile />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

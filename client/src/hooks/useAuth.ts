@@ -1,9 +1,7 @@
 import { useMutation, useQuery, type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
 import { api, queryKeys } from './useApi';
-import type { LoginFormData, RegisterFormData } from '../types';
+import type { LoginFormData, RegisterFormData, ForgotPasswordFormData, ResetPasswordFormData, ChangePasswordFormData } from '../types';
 import { ApiError } from '../lib/errorHandler';
-
-
 
 export interface UserResponse {
   id: string;
@@ -28,6 +26,21 @@ export interface AuthResponse {
 export interface RegisterResponse {
   success: boolean;
   data: UserResponse;
+  message?: string;
+}
+
+export interface ForgotPasswordResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface ResetPasswordResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface ChangePasswordResponse {
+  success: boolean;
   message?: string;
 }
 
@@ -243,3 +256,56 @@ export const useUser = (): UserResponse | null => {
 
 // Export the refreshAccessToken function for use in API calls
 export { refreshAccessToken };
+
+// ============================================
+// Password Management API Functions
+// ============================================
+
+const forgotPassword = async (data: ForgotPasswordFormData): Promise<ForgotPasswordResponse> => {
+  return api.post<ForgotPasswordResponse>('/users/forgot-password', data);
+};
+
+const resetPassword = async (token: string, data: ResetPasswordFormData): Promise<ResetPasswordResponse> => {
+  return api.patch<ResetPasswordResponse>(`/users/reset-password/${token}`, data);
+};
+
+const changePassword = async (data: ChangePasswordFormData): Promise<ChangePasswordResponse> => {
+  const token = authStorage.getAccessToken();
+  return api.patch<ChangePasswordResponse>('/users/me/change-password', data, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+};
+
+// ============================================
+// Password Management Mutation Hooks
+// ============================================
+
+/**
+ * Hook to request a password reset email
+ */
+export const useForgotPassword = (options?: UseMutationOptions<ForgotPasswordResponse, ApiError, ForgotPasswordFormData>) => {
+  return useMutation<ForgotPasswordResponse, ApiError, ForgotPasswordFormData>({
+    mutationFn: (data: ForgotPasswordFormData) => forgotPassword(data),
+    ...options,
+  });
+};
+
+/**
+ * Hook to reset password using the token from email
+ */
+export const useResetPassword = (options?: UseMutationOptions<ResetPasswordResponse, ApiError, { token: string; data: ResetPasswordFormData }>) => {
+  return useMutation<ResetPasswordResponse, ApiError, { token: string; data: ResetPasswordFormData }>({
+    mutationFn: ({ token, data }) => resetPassword(token, data),
+    ...options,
+  });
+};
+
+/**
+ * Hook to change password for authenticated user
+ */
+export const useChangePassword = (options?: UseMutationOptions<ChangePasswordResponse, ApiError, ChangePasswordFormData>) => {
+  return useMutation<ChangePasswordResponse, ApiError, ChangePasswordFormData>({
+    mutationFn: (data: ChangePasswordFormData) => changePassword(data),
+    ...options,
+  });
+};

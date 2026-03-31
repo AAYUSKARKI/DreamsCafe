@@ -1,6 +1,5 @@
 import { type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
 import { queryClient, queryKeys } from '../lib/queryClient';
-import { authStorage } from './useAuth';
 import {
   ApiError,
   NetworkError,

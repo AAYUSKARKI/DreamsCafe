@@ -2,8 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useDebouncedCallback } from '../hooks/usePerformance';
-import { useMyOrders, useIsAuthenticated } from '../hooks';
-import { Coffee, ArrowLeft, X, Search, Sun, Moon as MoonIcon, Menu, Loader2, Clock, Package } from 'lucide-react';
+import { useMyOrders, useIsAuthenticated, useUser, useLogout } from '../hooks';
+import { Coffee, ArrowLeft, X, Search, Sun, Moon as MoonIcon, Menu, Loader2, Clock, Package, User, LogOut, Settings } from 'lucide-react';
 
 interface HeaderProps {
   variant?: 'home' | 'menu' | 'checkout' | 'delivery' | 'track';
@@ -11,17 +11,21 @@ interface HeaderProps {
 
 export default function Header({ variant = 'menu' }: HeaderProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const isHomePage = variant === 'home';
   const isCheckoutPage = variant === 'checkout';
   const isDeliveryPage = variant === 'delivery';
   const isTrackPage = variant === 'track';
   const { theme, toggleTheme } = useTheme();
   
-  // Mobile menu state
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  // User menu dropdown state - must be declared before useEffect that uses it
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  
 
-  // Close mobile menu when window is resized to desktop
+
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 768 && mobileMenuOpen) {
@@ -46,7 +50,6 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
   
   // Search state for menu page
   const [searchQuery, setSearchQuery] = useState('');
-  const navigate = useNavigate();
   const searchInputRef = useRef<HTMLInputElement>(null);
   
   // Focus search input when mobile search opens
@@ -59,10 +62,22 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
   // Recent orders dropdown state
   const [showRecentOrders, setShowRecentOrders] = useState(false);
   const isAuthenticated = useIsAuthenticated();
+  const user = useUser();
+  // Also check if user exists as fallback for authentication state
+  const isLoggedIn = isAuthenticated || (user !== null);
   const { data: orders, isLoading: isLoadingOrders } = useMyOrders();
+  const logoutMutation = useLogout({
+    onSuccess: () => {
+      navigate('/login');
+    },
+  });
   
-  // Get recent orders (last 5) - only fetch when authenticated
-  const recentOrders = isAuthenticated && orders && Array.isArray(orders) ? orders.slice(0, 5) : [];
+  const handleLogout = () => {
+    logoutMutation.mutate();
+  };
+
+  // Get recent orders (last 5) - only fetch when logged in
+  const recentOrders = isLoggedIn && orders && Array.isArray(orders) ? orders.slice(0, 5) : [];
   
   // Format date for display
   const formatDate = (dateString: string) => {
@@ -89,12 +104,12 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
   if (isHomePage) {
     return (
       <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-slate-200 dark:border-slate-800 px-6 md:px-20 py-4 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="flex items-center gap-3 text-slate-900 dark:text-slate-100">
+        <Link to="/" className="flex items-center gap-3 text-slate-900 dark:text-slate-100">
           <div className="size-8 flex items-center justify-center bg-primary rounded-lg text-background-dark">
             <Coffee className="w-5 h-5" />
           </div>
           <h2 className="text-xl font-black leading-tight tracking-tight">Dreams Cafe</h2>
-        </div>
+        </Link>
         <div className="hidden md:flex flex-1 justify-end gap-10 items-center">
           <nav className="flex items-center gap-8">
             <a className="text-sm font-semibold hover:text-primary transition-colors" href="#story">Our Story</a>
@@ -390,8 +405,76 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
             >
               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
             </button>
-            <div className="size-10 rounded-full border-2 border-primary p-0.5 overflow-hidden">
-              <div className="w-full h-full rounded-full bg-center bg-cover" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDWj5SBarSM9vZTF7Z8YEn-XFt_JK-_G1bgDKQVi4aHJpCd32ZMtr8YMaZe98Wz0ITs49TfTe2LXbfXSSDCUAg8tJkO1-bnxI9hCSMmHqFb7Q_Alf7oPsQ5Azcm4dlU7l322WICKkdS7dWcdSb-GQKePWeGt0sTQfQ9eUQoCm9IcNmdogF1UMTEsiKg-S6YbYin1Q6IY_ihd9so6SB-aqk-X9L34MhxV943AVA44FhgEy_nPYYmA2XEgzMMQW-GTDc0noPAPJqKVZo3")' }}></div>
+            
+            {/* User Menu Dropdown - Always visible, content changes based on login status */}
+            <div 
+              className="relative"
+              onClick={() => setShowUserMenu(!showUserMenu)}
+            >
+              <button 
+                type="button"
+                className="user-menu-button flex items-center gap-2 p-1"
+                aria-label="User menu"
+              >
+                <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden hover:bg-primary/20 transition-colors cursor-pointer">
+                  <User className="w-5 h-5 text-primary" />
+                </div>
+              </button>
+              
+              {/* User Dropdown Menu */}
+              {showUserMenu && (
+                <div className="user-menu-dropdown absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 overflow-hidden z-[100]">
+                  {isLoggedIn ? (
+                    <>
+                      <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-primary/5">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{user?.name}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
+                      </div>
+                      <div className="py-2">
+                        <Link 
+                          to="/profile" 
+                          className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <User className="w-4 h-4" />
+                          My Profile
+                        </Link>
+                        <Link 
+                          to="/forgot-password" 
+                          className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <Settings className="w-4 h-4" />
+                          Reset Password
+                        </Link>
+                      </div>
+                      <div className="border-t border-slate-200 dark:border-slate-700 py-2">
+                        <button 
+                          onClick={() => {
+                            setShowUserMenu(false);
+                            handleLogout();
+                          }}
+                          className="flex items-center gap-3 w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          Logout
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="py-2">
+                      <Link 
+                        to="/login" 
+                        className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                        onClick={() => setShowUserMenu(false)}
+                      >
+                        <User className="w-4 h-4" />
+                        Sign In
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

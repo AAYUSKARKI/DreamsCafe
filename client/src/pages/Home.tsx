@@ -122,7 +122,7 @@ export default function Home() {
               <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-16 items-center">
                 <div className="flex flex-col gap-10 flex-1 z-10">
                   <div className="flex flex-col gap-4">
-                    <h2 className="text-4xl md:text-5xl font-black leading-tight">Visit the Sanctuary</h2>
+                    <h2 className="text-4xl md:text-5xl font-black leading-tight">A complete family restaurant & coffee shop</h2>
                     <p className="text-slate-400 text-lg">Come experience our space in person. A quiet corner for your morning thoughts or an afternoon meeting.</p>
                   </div>
                   <div className="flex flex-col gap-8">
@@ -130,7 +130,7 @@ export default function Home() {
                       <MapPin className="w-5 h-5 text-primary mt-1" />
                       <div>
                         <h5 className="text-xl font-bold">Location</h5>
-                        <p className="text-slate-400">124 Aura Way, Creative District<br />Seattle, WA 98101</p>
+                        <p className="text-slate-400">Nagarpalika Xeu, Purano Yamaha Showroom<br />Biratchowk, Morang, Nepal</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-4">
@@ -143,8 +143,16 @@ export default function Home() {
                     <div className="flex items-start gap-4">
                       <Phone className="w-5 h-5 text-primary mt-1" />
                       <div>
-                        <h5 className="text-xl font-bold">Contact</h5>
-                        <p className="text-slate-400">(206) 555-0123<br />hello@auracafe.co</p>
+                        <h5 className="text-xl font-bold">Restaurant Contact</h5>
+                        <p className="text-slate-400">9814322905</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-4">
+                      <Phone className="w-5 h-5 text-primary mt-1" />
+                      <div>
+                        <h5 className="text-xl font-bold">Online Delivery Orders</h5>
+                        <p className="text-slate-400">9707201255 / 9815356356</p>
+                        <p className="text-primary font-bold mt-1">Online food delivery available</p>
                       </div>
                     </div>
                   </div>

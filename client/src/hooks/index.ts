@@ -41,10 +41,16 @@ export {
   useUser,
   authStorage,
   refreshAccessToken,
+  useForgotPassword,
+  useResetPassword,
+  useChangePassword,
   type UserResponse,
   type LoginResponse,
   type AuthResponse,
   type RegisterResponse,
+  type ForgotPasswordResponse,
+  type ResetPasswordResponse,
+  type ChangePasswordResponse,
 } from './useAuth';
 
 // Category hooks
