@@ -31,7 +31,7 @@ export default function Sidebar({
 }: SidebarProps) {
   return (
     <aside
-      className={`w-64 h-screen bg-white text-slate-900 border-r border-slate-200 flex flex-col ${className}`}
+      className={`flex h-full w-64 max-w-full flex-col border-r border-slate-200 bg-white text-slate-900 ${className}`}
     >
       <div className="p-5">
         <div className="flex items-center gap-2">
@@ -129,7 +129,9 @@ export default function Sidebar({
 
       {bottomContent ? <div className="px-3 pb-4">{bottomContent}</div> : null}
 
-      {footer ? <div className="border-t border-slate-200 p-4">{footer}</div> : null}
+      {footer ? (
+        <div className="border-t border-slate-200 p-4">{footer}</div>
+      ) : null}
     </aside>
   );
 }

@@ -42,8 +42,8 @@ export default function MenuItemsPanel({
 }: Props) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col min-h-0">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
-        <div className="space-y-1">
+      <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1">
           <div className="relative">
             <Search
               size={14}
@@ -53,7 +53,7 @@ export default function MenuItemsPanel({
               value={search}
               onChange={(event) => onSearchChange(event.target.value)}
               placeholder="Search all menu items..."
-              className="pl-8 pr-3 py-2 text-sm border border-slate-200 rounded-lg"
+              className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-sm sm:min-w-[260px]"
             />
           </div>
           <p className="text-xs text-slate-500">
@@ -62,7 +62,7 @@ export default function MenuItemsPanel({
               : `Browsing ${activeCategoryName ?? "all categories"}`}
           </p>
         </div>
-        <span className="text-xs text-slate-500">{items.length} items</span>
+        <span className="text-xs text-slate-500 sm:text-right">{items.length} items</span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4">
@@ -106,8 +106,8 @@ export default function MenuItemsPanel({
                 </div>
 
                 <div className="p-4 flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-slate-900">
                         {item.name}
                       </h3>
@@ -122,11 +122,11 @@ export default function MenuItemsPanel({
 
                   <p className="text-xs text-slate-600">{item.description}</p>
 
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-xs text-slate-400">
                       ID: {item.id.slice(0, 8)}
                     </span>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <button
                         onClick={() => onEdit(item)}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"

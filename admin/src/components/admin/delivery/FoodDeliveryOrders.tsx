@@ -67,7 +67,7 @@ export default function FoodDeliveryOrders() {
   const debouncedSearch = useDebouncedValue(search, 300);
   const { dateFilter, setDateFilter, from, to } = useOrderDateRange();
 
-  const { orders, isLoading, error } = usePaginatedOrders({
+  const { orders, isLoading, isRefreshing, error } = usePaginatedOrders({
     status: status === "ALL" ? undefined : status,
     source: "DELIVERY",
     paymentStatus: paymentStatus === "ALL" ? undefined : paymentStatus,
@@ -77,6 +77,7 @@ export default function FoodDeliveryOrders() {
     page,
     limit: pageSize,
   });
+  const isSearchPending = search !== debouncedSearch;
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
@@ -180,6 +181,7 @@ export default function FoodDeliveryOrders() {
                 setPage(1);
               }}
               placeholder="Search order, phone, address"
+              isPending={isSearchPending}
             />
             {/* <button className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white flex items-center gap-2 text-slate-600 hover:bg-slate-50">
               <Filter size={14} />
@@ -208,6 +210,7 @@ export default function FoodDeliveryOrders() {
           setPaymentStatus(value);
           setPage(1);
         }}
+        isRefreshing={isRefreshing}
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -216,6 +219,7 @@ export default function FoodDeliveryOrders() {
           meta={orders.meta}
           currentPage={page}
           isLoading={isLoading}
+          isRefreshing={isRefreshing}
           error={error}
           updatingStatusId={updatingStatusId}
           updatingPaymentId={updatingPaymentId}

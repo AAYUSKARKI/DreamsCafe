@@ -17,18 +17,18 @@ export default function RevenueTrendCard({
 }: RevenueTrendCardProps) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-      <div className="flex items-center justify-between mb-4">
-        <div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">Revenue Trend</p>
           <p className="text-xs text-slate-500">Last 14 days performance</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-emerald-600">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-emerald-600 sm:justify-end">
           <ArrowUpRight size={14} />
           <span>+12.4% vs previous period</span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-6">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
           <svg viewBox="0 0 240 80" className="w-full h-24" preserveAspectRatio="none">
             <polyline
@@ -39,7 +39,7 @@ export default function RevenueTrendCard({
             />
           </svg>
         </div>
-        <div className="w-40 space-y-3">
+        <div className="grid gap-3 sm:w-40 sm:shrink-0">
           <div>
             <p className="text-xs text-slate-400">Today</p>
             <p className="text-lg font-semibold text-slate-900">

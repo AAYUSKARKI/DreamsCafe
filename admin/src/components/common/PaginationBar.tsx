@@ -18,11 +18,11 @@ export default function PaginationBar({
   if (totalItems === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+    <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-xs text-slate-500">
         Showing {startIndex}-{endIndex} of {totalItems}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
         <button
           type="button"
           onClick={() => onPageChange(currentPage - 1)}

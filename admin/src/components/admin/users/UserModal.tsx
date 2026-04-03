@@ -42,9 +42,9 @@ export default function UserModal({
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
       <form
         onSubmit={onSubmit}
-        className="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="flex max-h-[calc(100vh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
           <div>
             <h3 className="text-lg font-semibold text-slate-900">
               {editingUser ? "Edit User" : "Add User"}
@@ -65,7 +65,7 @@ export default function UserModal({
           </button>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
+        <div className="space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1">
               Name
@@ -135,7 +135,7 @@ export default function UserModal({
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex gap-3">
+        <div className="flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:flex-row sm:px-6">
           <button
             type="button"
             onClick={onClose}

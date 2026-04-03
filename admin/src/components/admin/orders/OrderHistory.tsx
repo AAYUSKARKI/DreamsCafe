@@ -39,7 +39,7 @@ export default function OrderHistory() {
   const debouncedSearch = useDebouncedValue(search, 300);
   const { dateFilter, setDateFilter, from, to } = useOrderDateRange();
 
-  const { orders, isLoading, error } = usePaginatedOrders({
+  const { orders, isLoading, isRefreshing, error } = usePaginatedOrders({
     status: status === "ALL" ? undefined : status,
     paymentStatus: paymentStatus === "ALL" ? undefined : paymentStatus,
     search: debouncedSearch || undefined,
@@ -48,7 +48,7 @@ export default function OrderHistory() {
     page,
     limit: pageSize,
   });
-  console.log("Orders:", orders, "Loading:", isLoading, "Error:", error);
+  const isSearchPending = search !== debouncedSearch;
 
   const formatItems = (items: Order["items"]) => {
     const labels = items.map(
@@ -92,6 +92,8 @@ export default function OrderHistory() {
           setPage(1);
         }}
         paymentLabel={paymentLabel}
+        isRefreshing={isRefreshing}
+        isSearchPending={isSearchPending}
       />
 
       <OrderHistoryTable
@@ -99,6 +101,7 @@ export default function OrderHistory() {
         meta={orders.meta}
         currentPage={page}
         isLoading={isLoading}
+        isRefreshing={isRefreshing}
         error={error}
         formatItems={formatItems}
         paymentLabel={paymentLabel}

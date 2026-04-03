@@ -13,6 +13,7 @@ interface DeliveryOrdersGridProps {
   meta: Paginated<Order>["meta"];
   currentPage: number;
   isLoading: boolean;
+  isRefreshing: boolean;
   error: string | null;
   updatingStatusId: string | null;
   updatingPaymentId: string | null;
@@ -28,6 +29,7 @@ export default function DeliveryOrdersGrid({
   meta,
   currentPage,
   isLoading,
+  isRefreshing,
   error,
   updatingStatusId,
   updatingPaymentId,
@@ -54,7 +56,21 @@ export default function DeliveryOrdersGrid({
   const endIndex = Math.min(currentPage * meta.limit, meta.total);
 
   return (
-    <div className="col-span-full rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="relative col-span-full rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {isRefreshing ? (
+        <div className="pointer-events-none absolute inset-0 z-10 bg-white/45 backdrop-blur-[1px]">
+          <div className="flex justify-end p-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-white/95 px-3 py-1.5 text-xs font-semibold text-amber-900 shadow-sm">
+              <div className="app-loader app-loader--sm" aria-hidden="true">
+                <span className="app-loader__dot" />
+                <span className="app-loader__dot" />
+                <span className="app-loader__dot" />
+              </div>
+              <span>Refreshing delivery orders</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="grid gap-4 p-4 lg:grid-cols-2">
         {orders.map((order) => (
           <DeliveryOrderCard

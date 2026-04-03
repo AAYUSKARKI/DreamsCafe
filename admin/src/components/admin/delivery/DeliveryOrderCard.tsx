@@ -23,7 +23,7 @@ export default function DeliveryOrderCard({
 }: DeliveryOrderCardProps) {
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm hover:border-amber-200 transition">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-slate-900">
             Order #{order.shortId}
@@ -37,7 +37,7 @@ export default function DeliveryOrderCard({
             })}
           </p>
         </div>
-        <p className="text-sm font-semibold text-slate-900">
+        <p className="text-sm font-semibold text-slate-900 sm:text-right">
           NPR {Number(order.grandTotal).toFixed(2)}
         </p>
       </div>
@@ -55,7 +55,7 @@ export default function DeliveryOrderCard({
         </div>
 
         <div className="flex flex-col gap-2 sm:items-end">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <StatusBadge label={order.status} />
             <StatusBadge label={order.paymentStatus} />
           </div>
@@ -64,7 +64,7 @@ export default function DeliveryOrderCard({
       </div>
 
       <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">Update Status</p>
           <select
             value={order.status}
@@ -72,7 +72,7 @@ export default function DeliveryOrderCard({
               onStatusChange(order, event.target.value as OrderStatus)
             }
             disabled={isStatusUpdating}
-            className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             {statusOptions.map((statusOption) => (
               <option key={statusOption} value={statusOption}>
@@ -82,7 +82,7 @@ export default function DeliveryOrderCard({
           </select>
         </div>
 
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-500">Update Payment</p>
           <select
             value={order.paymentStatus}
@@ -90,7 +90,7 @@ export default function DeliveryOrderCard({
               onPaymentStatusChange(order, event.target.value as PaymentStatus)
             }
             disabled={isPaymentUpdating || paymentStatusOptions.length === 1}
-            className="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white text-slate-600 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             {paymentStatusOptions.map((paymentStatusOption) => (
               <option key={paymentStatusOption} value={paymentStatusOption}>

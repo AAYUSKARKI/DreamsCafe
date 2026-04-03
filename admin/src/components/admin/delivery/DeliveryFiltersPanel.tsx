@@ -1,4 +1,5 @@
 import type { OrderStatus, PaymentStatus } from "../../../types/api";
+// import QueryActivityBadge from "../../common/QueryActivityBadge";
 
 type DateFilter = "Today" | "Yesterday" | "1 Week";
 
@@ -12,6 +13,7 @@ interface DeliveryFiltersPanelProps {
   paymentFilters: Array<PaymentStatus | "ALL">;
   paymentStatus: PaymentStatus | "ALL";
   onPaymentChange: (value: PaymentStatus | "ALL") => void;
+  isRefreshing?: boolean;
 }
 
 export default function DeliveryFiltersPanel({
@@ -24,9 +26,15 @@ export default function DeliveryFiltersPanel({
   paymentFilters,
   paymentStatus,
   onPaymentChange,
+  isRefreshing = false,
 }: DeliveryFiltersPanelProps) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+    <div
+      className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4"
+      aria-busy={isRefreshing}
+    >
+      {/* {isRefreshing ? <QueryActivityBadge /> : null} */}
+
       <div className="flex flex-wrap gap-2">
         <p className="text-xs font-semibold text-slate-400 w-full">Date</p>
         {dateFilters.map((item) => (

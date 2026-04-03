@@ -70,10 +70,10 @@ export default function PaymentStatusOrdersModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl"
+        className="flex max-h-[calc(100vh-2rem)] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-6 py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-4 py-5 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
               Payment Status Orders
@@ -97,7 +97,7 @@ export default function PaymentStatusOrdersModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
           {isLoading ? (
             <StatePanel title="Loading orders..." tone="loading" />
           ) : error ? (

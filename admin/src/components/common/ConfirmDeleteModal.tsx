@@ -25,8 +25,8 @@ export default function ConfirmDeleteModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+      <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-600">
               <AlertTriangle size={18} />
@@ -46,7 +46,7 @@ export default function ConfirmDeleteModal({
           </button>
         </div>
 
-        <div className="px-6 py-5 space-y-3">
+        <div className="overflow-y-auto px-4 py-5 sm:px-6">
           <p className="text-sm text-slate-600">
             {description}
           </p>
@@ -55,7 +55,7 @@ export default function ConfirmDeleteModal({
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex gap-3">
+        <div className="flex flex-col-reverse gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:flex-row sm:px-6">
           <button
             type="button"
             onClick={onClose}

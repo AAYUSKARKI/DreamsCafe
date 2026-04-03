@@ -87,6 +87,9 @@ export function usePaginatedOrders({
   return {
     orders: query.data ?? emptyOrders,
     isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isRefreshing: query.isFetching && !query.isLoading,
+    isPlaceholderData: query.isPlaceholderData,
     error: query.error ? getErrorMessage(query.error) : null,
     refetch: query.refetch,
   };

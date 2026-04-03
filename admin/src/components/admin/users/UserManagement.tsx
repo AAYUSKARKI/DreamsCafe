@@ -307,7 +307,7 @@ export default function UserManagement() {
       />
 
       <div className="flex-1 min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-xs text-slate-500">
             <p>{filteredUsers.length} users</p>
             <p>{activeUsers} active accounts</p>

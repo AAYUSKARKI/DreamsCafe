@@ -1,13 +1,15 @@
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   ClipboardList,
   LayoutDashboard,
   LogOut,
+  Menu,
   MenuSquare,
   PackageSearch,
   Users,
+  X,
 } from "lucide-react";
 import Sidebar, { type SidebarItem } from "../components/common/Sidebar";
 import SystemHealthSidebar from "../components/admin/system/SystemHealthSidebar";
@@ -49,7 +51,12 @@ const AdminLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, isLoggingOut } = useAuth();
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const currentSection = location.pathname.split("/")[2] ?? "";
+
+  useEffect(() => {
+    setIsMobileSidebarOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -102,52 +109,110 @@ const AdminLayout = () => {
 
   const activeItem = currentSection as AdminSection;
   const ActiveSection = adminSections[activeItem] ?? DashboardOverview;
+  const activeLabel =
+    adminMenuItems.find((item) => item.id === activeItem)?.label ?? "Admin";
+  const sidebarFooter = (
+    <div className="flex items-center justify-between gap-3 text-xs text-slate-600">
+      <div className="min-w-0">
+        <p className="truncate font-semibold text-slate-800">
+          {user?.name ?? "Cafe Admin"}
+        </p>
+        <p className="truncate text-[11px] text-slate-500">
+          {user?.email ?? "admin@dreamscafe.com"}
+        </p>
+      </div>
+      <button
+        onClick={() => void handleLogout()}
+        disabled={isLoggingOut}
+        className="shrink-0 rounded-lg border border-slate-200 p-2 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-70"
+        aria-label="Log out"
+      >
+        <LogOut size={14} />
+      </button>
+    </div>
+  );
 
   return (
-    <div className="h-screen bg-gradient-to-br from-amber-50 via-white to-slate-50 text-slate-900 flex">
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-slate-50 text-slate-900 lg:h-screen lg:overflow-hidden">
       {isLoggingOut ? <LogoutLoader message="Signing you out..." /> : null}
-      <Sidebar
-        items={adminMenuItems}
-        activeItem={activeItem}
-        onItemClick={(item) => navigate(`/admin/${item}`)}
-        subtitle="Admin Console"
-        bottomContent={<SystemHealthSidebar />}
-        footer={
-          <div className="flex items-center justify-between text-xs text-slate-600">
-            <div>
-              <p className="font-semibold text-slate-800">
-                {user?.name ?? "Cafe Admin"}
+      <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row">
+        <div className="hidden border-r border-slate-200 lg:flex">
+          <Sidebar
+            items={adminMenuItems}
+            activeItem={activeItem}
+            onItemClick={(item) => navigate(`/admin/${item}`)}
+            subtitle="Admin Console"
+            bottomContent={<SystemHealthSidebar />}
+            footer={sidebarFooter}
+          />
+        </div>
+
+        <div className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur lg:hidden">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+                Admin Console
               </p>
-              <p className="text-[11px] text-slate-500">
-                {user?.email ?? "admin@dreamscafe.com"}
+              <p className="truncate text-sm font-semibold text-slate-900">
+                {activeLabel}
               </p>
             </div>
             <button
-              onClick={() => void handleLogout()}
-              disabled={isLoggingOut}
-              className="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-70"
-              aria-label="Log out"
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-sm"
+              aria-label="Open admin navigation"
             >
-              <LogOut size={14} />
+              <Menu size={18} />
             </button>
           </div>
-        }
-      />
+        </div>
 
-      <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        <main className="flex-1 min-h-0 px-6 py-6">
-          <div className="h-full overflow-y-auto">
-            <Suspense
-              fallback={
-                <div className="mx-auto max-w-md">
-                  <StatePanel title="Loading section..." tone="loading" />
-                </div>
-              }
+        {isMobileSidebarOpen ? (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button
+              type="button"
+              className="absolute inset-0 bg-slate-950/45 backdrop-blur-sm"
+              onClick={() => setIsMobileSidebarOpen(false)}
+              aria-label="Close admin navigation"
+            />
+            <div className="absolute inset-y-0 left-0 flex max-w-[calc(100vw-2.5rem)]">
+              <Sidebar
+                items={adminMenuItems}
+                activeItem={activeItem}
+                onItemClick={(item) => navigate(`/admin/${item}`)}
+                subtitle="Admin Console"
+                bottomContent={<SystemHealthSidebar />}
+                footer={sidebarFooter}
+                className="w-[18.5rem] shadow-2xl"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(false)}
+              className="absolute right-4 top-4 rounded-full bg-white p-2 text-slate-700 shadow-lg"
+              aria-label="Close menu"
             >
-              <ActiveSection />
-            </Suspense>
+              <X size={18} />
+            </button>
           </div>
-        </main>
+        ) : null}
+
+        <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
+          <main className="flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:min-h-0 lg:overflow-hidden lg:px-6 lg:py-6">
+            <div className="h-full overflow-y-auto">
+              <Suspense
+                fallback={
+                  <div className="mx-auto max-w-md">
+                    <StatePanel title="Loading section..." tone="loading" />
+                  </div>
+                }
+              >
+                <ActiveSection />
+              </Suspense>
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );
