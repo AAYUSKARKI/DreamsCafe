@@ -7,7 +7,7 @@ import { MapPin, Minus, Plus, CreditCard, QrCode, Loader2, Trash2, AlertCircle }
 import type { OrderItemRequest, PaymentMethod } from '../types';
 
 export default function Checkout() {
-  const { items: cartItems, subtotal, updateQuantity, removeFromCart, itemCount } = useCart();
+  const { items: cartItems, subtotal, updateQuantity, removeFromCart, clearCart, itemCount } = useCart();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -102,6 +102,7 @@ export default function Checkout() {
       
 
       if (response && response.id) {
+        clearCart();
         navigate(`/track/${response.id}`, { state: { from: '/checkout' } });
       } else {
         navigate('/orders', { state: { error: 'Order creation failed. Please try again.' } });
@@ -131,6 +132,49 @@ export default function Checkout() {
       
       <main className="max-w-3xl mx-auto px-4 py-8 pb-32">
         <h1 className="text-2xl font-black mb-6">Review Order</h1>
+
+        {/* Order Items */}
+        <section className="mb-8">
+          <h2 className="text-lg font-bold mb-4">Order Items</h2>
+          <div className="space-y-4">
+            {items.map((item) => (
+              <div key={item.id} className="flex gap-4 bg-white dark:bg-slate-800 rounded-2xl p-4 border border-primary/10">
+                <div 
+                  className="w-20 h-20 rounded-xl bg-center bg-cover flex-shrink-0"
+                  style={{ backgroundImage: `url("${item.image}")` }}
+                />
+                <div className="flex-1">
+                  <h3 className="font-bold">{item.name}</h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center">
+                    <button 
+                      onClick={() => handleQuantityChange(item.id, -1)}
+                      className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 mr-2"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    {item.quantity}
+                    <button 
+                      onClick={() => handleQuantityChange(item.id, 1)}
+                      className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 ml-2"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-2">
+                  <p className="font-bold text-primary">Rs {(parseFloat(item.price.replace('Rs ', '')) * item.quantity).toFixed(2)}</p>
+                  <button 
+                    onClick={() => removeFromCart(item.id)}
+                    className="p-1 text-red-500 hover:text-red-700 transition-colors"
+                    title="Remove item"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Delivery Address Form */}
         <section className="mb-8">
@@ -202,49 +246,6 @@ export default function Checkout() {
                 />
               </div>
             </div>
-          </div>
-        </section>
-
-        {/* Order Items */}
-        <section className="mb-8">
-          <h2 className="text-lg font-bold mb-4">Order Items</h2>
-          <div className="space-y-4">
-            {items.map((item) => (
-              <div key={item.id} className="flex gap-4 bg-white dark:bg-slate-800 rounded-2xl p-4 border border-primary/10">
-                <div 
-                  className="w-20 h-20 rounded-xl bg-center bg-cover flex-shrink-0"
-                  style={{ backgroundImage: `url("${item.image}")` }}
-                />
-                <div className="flex-1">
-                  <h3 className="font-bold">{item.name}</h3>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center">
-                    <button 
-                      onClick={() => handleQuantityChange(item.id, -1)}
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 mr-2"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    {item.quantity}
-                    <button 
-                      onClick={() => handleQuantityChange(item.id, 1)}
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 ml-2"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <p className="font-bold text-primary">Rs {(parseFloat(item.price.replace('Rs ', '')) * item.quantity).toFixed(2)}</p>
-                  <button 
-                    onClick={() => removeFromCart(item.id)}
-                    className="p-1 text-red-500 hover:text-red-700 transition-colors"
-                    title="Remove item"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
           </div>
         </section>
 

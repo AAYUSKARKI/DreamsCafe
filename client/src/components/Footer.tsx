@@ -22,7 +22,7 @@ export default function Footer() {
           <a className="hover:text-primary transition-colors" href="#">Twitter</a>
           <a className="hover:text-primary transition-colors" href="#">Facebook</a>
         </div>
-        <p className="text-sm text-slate-400">© 2024 Dreams Cafe. All rights reserved.</p>
+        <p className="text-sm text-slate-400">© 2026 Dreams Cafe. All rights reserved.</p>
       </div>
     </footer>
   );

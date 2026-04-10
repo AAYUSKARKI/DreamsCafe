@@ -81,6 +81,7 @@ export function useCreateOrder() {
       return response.data;
     },
     onSuccess: () => {
+      localStorage.removeItem('dreams_cafe_cart');
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.myOrders() });
     },
   });
