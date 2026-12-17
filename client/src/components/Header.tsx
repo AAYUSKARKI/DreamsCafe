@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
-import { Coffee, ArrowLeft, X, Search, Sun, Moon as MoonIcon, Menu } from 'lucide-react';
+import { useLang } from '../hooks/useLang';
+import { Coffee, ArrowLeft, X, Search, Sun, Moon as MoonIcon, Phone } from 'lucide-react';
 
 interface HeaderProps {
   variant?: 'home' | 'menu' | 'checkout' | 'delivery' | 'track';
@@ -12,43 +13,39 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
   const isDeliveryPage = variant === 'delivery';
   const isTrackPage = variant === 'track';
   const { theme, toggleTheme } = useTheme();
+  const { t, toggleLang } = useLang();
 
   // Home page header
   if (isHomePage) {
+    const round =
+      'flex h-10 items-center justify-center rounded-full bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20 transition-colors';
+
     return (
-      <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-slate-200 dark:border-slate-800 px-6 md:px-20 py-4 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="flex items-center gap-3 text-slate-900 dark:text-slate-100">
-          <div className="size-8 flex items-center justify-center bg-primary rounded-lg text-background-dark">
-            <Coffee className="w-5 h-5" />
+      <header className="sticky top-0 z-50 px-3 pt-3 text-[#16131A] dark:text-slate-100">
+        <div className="mx-auto max-w-7xl rounded-[28px] border border-black/5 bg-white/90 shadow-lg shadow-black/5 backdrop-blur-xl dark:border-white/10 dark:bg-[#1E1B23]/90">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+            <Link to="/" className="flex items-center gap-2.5">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D81E3F] to-[#FF7A1A] text-white">
+                <Coffee className="w-5 h-5" />
+              </span>
+              <span className="whitespace-nowrap text-lg font-extrabold">Dreams Cafe</span>
+            </Link>
+
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={toggleLang} className={`${round} px-3 text-sm font-semibold`}>
+                {t('EN', 'ने')}
+              </button>
+              <button type="button" onClick={toggleTheme} className={`${round} w-10`} aria-label="Toggle theme">
+                {theme === 'dark' ? <Sun className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
+              </button>
+              <a href="tel:+9779707201255" className="hidden md:flex h-10 items-center gap-2 px-3 text-sm font-semibold hover:text-[#D81E3F]">
+                <Phone className="w-4 h-4" /> 9707201255
+              </a>
+              <Link to="/menu" className="hidden md:flex h-10 items-center rounded-full bg-[#D81E3F] px-6 text-sm font-bold text-white hover:brightness-110">
+                {t('अर्डर गर्ने', 'Order Now')}
+              </Link>
+            </div>
           </div>
-          <h2 className="text-xl font-black leading-tight tracking-tight">Dreams Cafe</h2>
-        </div>
-        <div className="hidden md:flex flex-1 justify-end gap-10 items-center">
-          <nav className="flex items-center gap-8">
-            <a className="text-sm font-semibold hover:text-primary transition-colors" href="#story">Our Story</a>
-            <a className="text-sm font-semibold hover:text-primary transition-colors" href="#blends">Blends</a>
-            <a className="text-sm font-semibold hover:text-primary transition-colors" href="#visit">Visit</a>
-          </nav>
-          <button 
-            onClick={toggleTheme}
-            className="flex items-center justify-center rounded-xl h-10 w-10 bg-primary/10 text-slate-900 dark:text-slate-100 hover:bg-primary/20 transition-colors"
-            aria-label="Toggle theme"
-          >
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
-          </button>
-          <Link to="/menu" className="flex min-w-[120px] cursor-pointer items-center justify-center rounded-full h-10 px-6 bg-primary text-background-dark text-sm font-bold tracking-wide hover:opacity-90 transition-opacity">
-            Order Now
-          </Link>
-        </div>
-        <div className="md:hidden flex items-center gap-2">
-          <button 
-            onClick={toggleTheme}
-            className="flex items-center justify-center rounded-xl h-10 w-10 bg-primary/10 text-slate-900 dark:text-slate-100 hover:bg-primary/20 transition-colors"
-            aria-label="Toggle theme"
-          >
-            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
-          </button>
-          <Menu className="w-6 h-6" />
         </div>
       </header>
     );
