@@ -1,9 +1,13 @@
-import { useMutation, useQuery, type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
-import { api, queryKeys } from './useApi';
-import type { LoginFormData, RegisterFormData } from '../types';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryOptions,
+  type UseMutationOptions,
+} from '@tanstack/react-query';
+import { queryKeys } from '../lib/queryClient';
 import { ApiError } from '../lib/errorHandler';
-
-
+import type { LoginFormData, RegisterFormData } from '../types';
 
 export interface UserResponse {
   id: string;
@@ -31,7 +35,17 @@ export interface RegisterResponse {
   message?: string;
 }
 
+export interface RefreshTokenResponse {
+  success?: boolean;
+  data?: {
+    accessToken?: string;
+    refreshToken?: string;
+  };
+  accessToken?: string;
+  refreshToken?: string;
+}
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
@@ -46,7 +60,9 @@ export const authStorage = {
   },
 
   setAccessToken: (token: string): void => {
-    localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    }
   },
 
   getRefreshToken: (): string | null => {
@@ -57,7 +73,9 @@ export const authStorage = {
   },
 
   setRefreshToken: (token: string): void => {
-    localStorage.setItem(REFRESH_TOKEN_KEY, token);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(REFRESH_TOKEN_KEY, token);
+    }
   },
 
   getUser: (): UserResponse | null => {
@@ -65,7 +83,7 @@ export const authStorage = {
       const userStr = localStorage.getItem(USER_KEY);
       if (userStr) {
         try {
-          return JSON.parse(userStr);
+          return JSON.parse(userStr) as UserResponse;
         } catch {
           return null;
         }
@@ -75,45 +93,116 @@ export const authStorage = {
   },
 
   setUser: (user: UserResponse): void => {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    }
   },
 
   clearAuth: (): void => {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    }
   },
 
   isAuthenticated: (): boolean => {
-    return !!authStorage.getAccessToken();
+    return Boolean(authStorage.getAccessToken());
   },
 };
 
+export async function refreshAccessToken(): Promise<boolean> {
+  const refreshToken = authStorage.getRefreshToken();
+  if (!refreshToken) {
+    return false;
+  }
 
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/refresh`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    if (!response.ok) {
+      return false;
+    }
+
+    const payload = (await response.json()) as RefreshTokenResponse;
+    const nextAccessToken = payload.data?.accessToken ?? payload.accessToken;
+    const nextRefreshToken = payload.data?.refreshToken ?? payload.refreshToken;
+
+    if (!nextAccessToken) {
+      return false;
+    }
+
+    authStorage.setAccessToken(nextAccessToken);
+    if (nextRefreshToken) {
+      authStorage.setRefreshToken(nextRefreshToken);
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function parseAuthJson<T>(response: Response): Promise<T> {
+  const data = (await response.json()) as T;
+  if (!response.ok) {
+    throw new ApiError(
+      (data as { message?: string })?.message || 'Authentication request failed',
+      response.status
+    );
+  }
+  return data;
+}
 
 const registerUser = async (data: RegisterFormData): Promise<RegisterResponse> => {
-  return api.post<RegisterResponse>('/users/register', data);
+  const response = await fetch(`${API_BASE_URL}/users/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return parseAuthJson<RegisterResponse>(response);
 };
 
 const loginUser = async (data: LoginFormData): Promise<AuthResponse> => {
-  return api.post<AuthResponse>('/users/login', data);
+  const response = await fetch(`${API_BASE_URL}/users/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return parseAuthJson<AuthResponse>(response);
 };
 
 const getCurrentUser = async (): Promise<AuthResponse> => {
   const token = authStorage.getAccessToken();
-  return api.get<AuthResponse>('/users/me', {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  const response = await fetch(`${API_BASE_URL}/users/me`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
   });
+  return parseAuthJson<AuthResponse>(response);
 };
 
 const logoutUser = async (): Promise<void> => {
   const refreshToken = authStorage.getRefreshToken();
   const token = authStorage.getAccessToken();
-  
+
   if (refreshToken && token) {
     try {
-      await api.post('/users/logout', { refreshToken }, {
-        headers: { Authorization: `Bearer ${token}` },
+      await fetch(`${API_BASE_URL}/users/logout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ refreshToken }),
       });
     } catch (error) {
       console.error('Logout API error:', error);
@@ -126,10 +215,6 @@ const logoutUser = async (): Promise<void> => {
 // Query Hooks
 // ============================================
 
-/**
- * Hook to get the current authenticated user
- * Requires authentication
- */
 export const useCurrentUser = (options?: UseQueryOptions<AuthResponse, ApiError>) => {
   return useQuery<AuthResponse, ApiError>({
     queryKey: queryKeys.user.profile(),
@@ -143,51 +228,60 @@ export const useCurrentUser = (options?: UseQueryOptions<AuthResponse, ApiError>
 // Mutation Hooks
 // ============================================
 
-/**
- * Hook to register a new user
- */
-export const useRegister = (options?: UseMutationOptions<RegisterResponse, ApiError, RegisterFormData>) => {
+type RegisterMutationOptions = UseMutationOptions<RegisterResponse, ApiError, RegisterFormData>;
+type LoginMutationOptions = UseMutationOptions<AuthResponse, ApiError, LoginFormData>;
+type LogoutMutationOptions = UseMutationOptions<void, ApiError, void>;
+
+export const useRegister = (options?: RegisterMutationOptions) => {
+  const { onSuccess, ...restOptions } = options ?? {};
+
   return useMutation<RegisterResponse, ApiError, RegisterFormData>({
     mutationFn: (data: RegisterFormData) => registerUser(data),
-    onSuccess: (data) => {
-      // Store tokens and user after successful registration
-      if (data.data) {
-        authStorage.setUser(data.data);
+    ...restOptions,
+    onSuccess: (...args) => {
+      const [data] = args;
+      if (data?.data) {
+        authStorage.setUser(data.data as unknown as UserResponse);
       }
+      (onSuccess as ((...a: typeof args) => unknown) | undefined)?.(...args);
     },
-    ...options,
   });
 };
 
-/**
- * Hook to login a user
- */
-export const useLogin = (options?: UseMutationOptions<AuthResponse, ApiError, LoginFormData>) => {
+export const useLogin = (options?: LoginMutationOptions) => {
+  const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options ?? {};
+
   return useMutation<AuthResponse, ApiError, LoginFormData>({
     mutationFn: (data: LoginFormData) => loginUser(data),
-    onSuccess: (data) => {
-      // Store tokens and user after successful login
-      if (data.data) {
+    ...restOptions,
+    onSuccess: (...args) => {
+      const [data] = args;
+      if (data?.data) {
         authStorage.setAccessToken(data.data.accessToken);
         authStorage.setRefreshToken(data.data.refreshToken);
         authStorage.setUser(data.data.user);
       }
+      queryClient.invalidateQueries({ queryKey: queryKeys.user.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      (onSuccess as ((...a: typeof args) => unknown) | undefined)?.(...args);
     },
-    ...options,
   });
 };
 
-/**
- * Hook to logout the current user
- */
-export const useLogout = (options?: UseMutationOptions<void, ApiError, void>) => {
+export const useLogout = (options?: LogoutMutationOptions) => {
+  const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options ?? {};
+
   return useMutation<void, ApiError, void>({
     mutationFn: () => logoutUser(),
-    onSuccess: () => {
-      // Clear auth storage on successful logout
+    ...restOptions,
+    onSuccess: (...args) => {
       authStorage.clearAuth();
+      queryClient.removeQueries({ queryKey: queryKeys.user.all });
+      queryClient.removeQueries({ queryKey: queryKeys.orders.all });
+      (onSuccess as ((...a: typeof args) => unknown) | undefined)?.(...args);
     },
-    ...options,
   });
 };
 
@@ -195,16 +289,10 @@ export const useLogout = (options?: UseMutationOptions<void, ApiError, void>) =>
 // Utility Hooks
 // ============================================
 
-/**
- * Hook to check if user is authenticated
- */
 export const useIsAuthenticated = (): boolean => {
   return authStorage.isAuthenticated();
 };
 
-/**
- * Hook to get cached user data
- */
 export const useUser = (): UserResponse | null => {
   return authStorage.getUser();
 };
