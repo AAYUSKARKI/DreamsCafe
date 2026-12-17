@@ -60,15 +60,16 @@ Table Order {
   id String [pk]
   shortId Int [increment, unique, not null]
   status OrderStatus [not null, default: 'PENDING']
+  source OrderSource [not null, default: 'DELIVERY']
   subTotal Decimal [not null]
   discount Decimal [not null, default: 0]
   grandTotal Decimal [not null]
   paymentMethod PaymentMethod [not null, default: 'CASH']
   paymentStatus PaymentStatus [not null, default: 'UNPAID']
-  userId String [not null]
-  user User [not null]
-  phone String [not null]
-  address String [not null]
+  userId String
+  user User
+  phone String
+  address String
   orderNote String
   processedById String
   processedBy User
@@ -114,6 +115,11 @@ Enum PaymentStatus {
   UNPAID
   PAID
   REFUNDED
+}
+
+Enum OrderSource {
+  DELIVERY
+  POS
 }
 
 Ref: RefreshToken.userId > User.id [delete: Cascade]

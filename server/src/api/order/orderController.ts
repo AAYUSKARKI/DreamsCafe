@@ -7,8 +7,8 @@ import {
 } from "@/common/utils/serviceResponse";
 import {
 	ApplyDiscountSchema,
-	CancelOrderSchema,
-	CreateOrderSchema,
+	CreateDeliveryOrderSchema,
+	CreatePosOrderSchema,
 	OrderQuerySchema,
 	UpdateOrderStatusSchema,
 } from "./orderModel";
@@ -16,30 +16,38 @@ import { orderService } from "./orderService";
 
 class OrderController {
 	// ─────────────────────────────────────────────
-	// USER ENDPOINTS
+	// USER / CUSTOMER ENDPOINTS
 	// ─────────────────────────────────────────────
 
-	/** POST /orders — authenticated user places an order */
-	public createOrder: RequestHandler = async (req: Request, res: Response) => {
+	/** POST /orders/delivery — Authenticated user places a delivery order */
+	public createDeliveryOrder: RequestHandler = async (
+		req: Request,
+		res: Response,
+	) => {
 		const { user } = req as AuthenticatedRequest;
-		const data = CreateOrderSchema.parse(req.body);
-		const serviceResponse = await orderService.createOrder(user.id, data);
+		const data = CreateDeliveryOrderSchema.parse(req.body);
+		const serviceResponse = await orderService.createDeliveryOrder(
+			user.id,
+			data,
+		);
 		return handleServiceResponse(serviceResponse, res);
 	};
 
-	/** GET /orders/my-orders — user's own order history */
+	/** GET /orders/my-orders — User's own order history */
 	public getMyOrders: RequestHandler = async (req: Request, res: Response) => {
 		const { user } = req as AuthenticatedRequest;
 		const serviceResponse = await orderService.getUserOrderHistory(user.id);
 		return handleServiceResponse(serviceResponse, res);
 	};
 
-	/** GET /orders/:id — get order details (user sees their own, admin sees all) */
+	/** GET /orders/:id — Get order details (User sees own, Admin sees all) */
 	public getOrderById: RequestHandler = async (req: Request, res: Response) => {
 		const { user } = req as AuthenticatedRequest;
 		const serviceResponse = await orderService.getOrderById(
 			req.params.id as string,
 		);
+
+		// Authorization check
 		if (
 			serviceResponse.success &&
 			serviceResponse.data &&
@@ -54,62 +62,22 @@ class OrderController {
 		return handleServiceResponse(serviceResponse, res);
 	};
 
-	/** PATCH /orders/:id/cancel — user cancels their own pending order */
-	public cancelOrder: RequestHandler = async (req: Request, res: Response) => {
-		const { user } = req as AuthenticatedRequest;
-		// body validated at route level via validateRequest
-		const serviceResponse = await orderService.cancelOrder(
-			req.params.id as string,
-			user.id,
-			user.role,
-		);
-		return handleServiceResponse(serviceResponse, res);
-	};
-
 	// ─────────────────────────────────────────────
-	// STAFF / ADMIN ENDPOINTS
+	// STAFF / POS ENDPOINTS
 	// ─────────────────────────────────────────────
 
-	/** GET /orders — admin: paginated list with filters */
-	public getAllOrders: RequestHandler = async (req: Request, res: Response) => {
-		const query = OrderQuerySchema.parse(req.query);
-		const serviceResponse = await orderService.getAllOrders(query);
-		return handleServiceResponse(serviceResponse, res);
-	};
-
-	/** GET /orders/stats — admin dashboard stats */
-	public getStats: RequestHandler = async (req: Request, res: Response) => {
-		const days = req.query.days ? Number(req.query.days) : 30;
-		const serviceResponse = await orderService.getDashboardStats(days);
-		return handleServiceResponse(serviceResponse, res);
-	};
-
-	/** PATCH /orders/:id/status — admin/cashier updates order status */
-	public updateOrderStatus: RequestHandler = async (
+	/** POST /orders/pos — Staff places an order via POS (Walk-in) */
+	public createPosOrder: RequestHandler = async (
 		req: Request,
 		res: Response,
 	) => {
-		const { user } = req as AuthenticatedRequest;
-		const { status } = UpdateOrderStatusSchema.parse(req.body);
-		if (!status) {
-			return handleServiceResponse(
-				ServiceResponse.failure(
-					"Status field is required",
-					null,
-					StatusCodes.BAD_REQUEST,
-				),
-				res,
-			);
-		}
-		const serviceResponse = await orderService.updateOrderStatus(
-			req.params.id as string,
-			status,
-			user.id,
-		);
+		const { user } = req as AuthenticatedRequest; // The Staff/Cashier
+		const data = CreatePosOrderSchema.parse(req.body);
+		const serviceResponse = await orderService.createPosOrder(user.id, data);
 		return handleServiceResponse(serviceResponse, res);
 	};
 
-	/** PATCH /orders/:id/pay — cashier/admin marks order as paid */
+	/** PATCH /orders/:id/pay — Cashier/Admin marks order as paid */
 	public markAsPaid: RequestHandler = async (req: Request, res: Response) => {
 		const { user } = req as AuthenticatedRequest;
 		const serviceResponse = await orderService.markAsPaid(
@@ -119,7 +87,63 @@ class OrderController {
 		return handleServiceResponse(serviceResponse, res);
 	};
 
-	/** PATCH /orders/:id/discount — admin applies discount */
+	// ─────────────────────────────────────────────
+	// ADMIN / MANAGEMENT ENDPOINTS
+	// ─────────────────────────────────────────────
+
+	/** GET /orders — Admin: Paginated list with filters */
+	public getAllOrders: RequestHandler = async (req: Request, res: Response) => {
+		const query = OrderQuerySchema.parse(req.query);
+		const serviceResponse = await orderService.getAllOrders(query);
+		return handleServiceResponse(serviceResponse, res);
+	};
+
+	/** GET /orders/stats — Admin dashboard stats */
+	public getStats: RequestHandler = async (req: Request, res: Response) => {
+		const days = req.query.days ? Number(req.query.days) : 30;
+		const serviceResponse = await orderService.getDashboardStats(days);
+		return handleServiceResponse(serviceResponse, res);
+	};
+
+	/** PATCH /orders/:id/status — Admin/Cashier updates order status */
+	public updateOrderStatus: RequestHandler = async (
+		req: Request,
+		res: Response,
+	) => {
+		const { user } = req as AuthenticatedRequest;
+		const { status } = UpdateOrderStatusSchema.parse(req.body);
+
+		if (!status) {
+			return handleServiceResponse(
+				ServiceResponse.failure(
+					"Status is required",
+					null,
+					StatusCodes.BAD_REQUEST,
+				),
+				res,
+			);
+		}
+
+		const serviceResponse = await orderService.updateOrderStatus(
+			req.params.id as string,
+			status,
+			user.id,
+		);
+		return handleServiceResponse(serviceResponse, res);
+	};
+
+	/** PATCH /orders/:id/cancel — User or Staff cancels order */
+	public cancelOrder: RequestHandler = async (req: Request, res: Response) => {
+		const { user } = req as AuthenticatedRequest;
+		const serviceResponse = await orderService.cancelOrder(
+			req.params.id as string,
+			user.id,
+			user.role,
+		);
+		return handleServiceResponse(serviceResponse, res);
+	};
+
+	/** PATCH /orders/:id/discount — Admin applies discount */
 	public applyDiscount: RequestHandler = async (
 		req: Request,
 		res: Response,
@@ -132,7 +156,7 @@ class OrderController {
 		return handleServiceResponse(serviceResponse, res);
 	};
 
-	/** PATCH /orders/:id/refund — admin processes refund */
+	/** PATCH /orders/:id/refund — Admin processes refund */
 	public refundOrder: RequestHandler = async (req: Request, res: Response) => {
 		const serviceResponse = await orderService.refundOrder(
 			req.params.id as string,

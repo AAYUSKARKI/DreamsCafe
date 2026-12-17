@@ -1,28 +1,18 @@
 import { extendZodWithOpenApi } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
+import {
+	OrderSource,
+	OrderStatus,
+	PaymentMethod,
+	PaymentStatus,
+} from "@/generated/prisma/enums";
 
 extendZodWithOpenApi(z);
 
-// ─────────────────────────────────────────────
-// ENUMS
-// ─────────────────────────────────────────────
-
-export const OrderStatusEnum = z.enum([
-	"PENDING",
-	"CONFIRMED",
-	"PREPARING",
-	"ON_THE_WAY",
-	"COMPLETED",
-	"CANCELLED",
-]);
-
-export const PaymentMethodEnum = z.enum(["CASH", "KHALTI", "ESEWA", "FONEPAY"]);
-
-export const PaymentStatusEnum = z.enum(["UNPAID", "PAID", "REFUNDED"]);
-
-export type OrderStatus = z.infer<typeof OrderStatusEnum>;
-export type PaymentMethod = z.infer<typeof PaymentMethodEnum>;
-export type PaymentStatus = z.infer<typeof PaymentStatusEnum>;
+export const OrderStatusEnum = z.enum(OrderStatus);
+export const PaymentMethodEnum = z.enum(PaymentMethod);
+export const PaymentStatusEnum = z.enum(PaymentStatus);
+export const OrderSourceEnum = z.enum(OrderSource);
 
 // ─────────────────────────────────────────────
 // ORDER ITEM SCHEMAS
@@ -44,13 +34,23 @@ export const OrderItemRequestSchema = z
 			.string()
 			.max(200, "Notes must be under 200 characters")
 			.optional()
+			.nullable()
 			.openapi({ example: "Extra spicy please" }),
 	})
 	.openapi("OrderItemRequest");
 
+// --- Shared Base Logic ---
+const BaseOrderItems = z
+	.array(OrderItemRequestSchema)
+	.min(1, "Order must contain at least one item")
+	.refine(
+		(items) => new Set(items.map((i) => i.menuItemId)).size === items.length,
+		{ message: "Duplicate menu items are not allowed." },
+	);
+
 /** Internal shape used when writing to DB */
 export const OrderItemInputSchema = z.object({
-	menuItemId: z.string().uuid(),
+	menuItemId: z.uuid(),
 	quantity: z.number().int().min(1),
 	price: z.any(), // Prisma.Decimal
 	notes: z.string().nullable(),
@@ -59,9 +59,9 @@ export const OrderItemInputSchema = z.object({
 /** Shape returned from DB */
 export const orderItemSchema = z
 	.object({
-		id: z.string().uuid(),
-		orderId: z.string().uuid(),
-		menuItemId: z.string().uuid(),
+		id: z.uuid(),
+		orderId: z.uuid(),
+		menuItemId: z.uuid(),
 		quantity: z.number().int(),
 		price: z.any().openapi({ type: "string", example: "149.99" }),
 		notes: z.string().nullable(),
@@ -76,7 +76,8 @@ export type OrderItem = z.infer<typeof orderItemSchema>;
 // CREATE ORDER SCHEMA (Client → API)
 // ─────────────────────────────────────────────
 
-export const CreateOrderSchema = z
+/** Schema for Home Delivery (Strict) */
+export const CreateDeliveryOrderSchema = z
 	.object({
 		phone: z
 			.string()
@@ -101,37 +102,37 @@ export const CreateOrderSchema = z
 			example: "KHALTI",
 		}),
 
-		items: z
-			.array(OrderItemRequestSchema)
-			.min(1, "Order must contain at least one item")
-			.max(20, "Cannot order more than 20 distinct items at once")
-			.refine(
-				(items) => {
-					const ids = items.map((i) => i.menuItemId);
-					return new Set(ids).size === ids.length;
-				},
-				{
-					message:
-						"Duplicate menu items are not allowed. Adjust quantity instead.",
-				},
-			),
+		items: BaseOrderItems,
 	})
-	.openapi("CreateOrder");
+	.openapi("CreateDeliveryOrder");
 
-export type CreateOrder = z.infer<typeof CreateOrderSchema>;
+/** Schema for POS */
+export const CreatePosOrderSchema = z
+	.object({
+		paymentMethod: PaymentMethodEnum.default("CASH"),
+		items: BaseOrderItems,
+	})
+	.openapi("CreatePosOrder");
+
+export type CreateDeliveryOrder = z.infer<typeof CreateDeliveryOrderSchema>;
+export type CreatePosOrder = z.infer<typeof CreatePosOrderSchema>;
 
 // ─────────────────────────────────────────────
 // INTERNAL METADATA (Service → Repository)
 // ─────────────────────────────────────────────
 
 export const OrderMetadataInputSchema = z.object({
-	phone: z.string(),
-	address: z.string(),
+	source: OrderSourceEnum,
+	phone: z.string().nullable(), // Optional for POS orders
+	address: z.string().nullable(), // Optional for POS orders
 	orderNote: z.string().nullable(),
 	paymentMethod: PaymentMethodEnum,
+	status: OrderStatusEnum,
+	paymentStatus: PaymentStatusEnum,
 	subTotal: z.any(), // Prisma.Decimal
 	discount: z.any(), // Prisma.Decimal
 	grandTotal: z.any(), // Prisma.Decimal
+	processedById: z.uuid().nullable(), // cashier who processed the order (for POS)
 });
 
 export type OrderMetadataInput = z.infer<typeof OrderMetadataInputSchema>;
@@ -142,10 +143,7 @@ export type OrderMetadataInput = z.infer<typeof OrderMetadataInputSchema>;
 
 export const orderSchema = z
 	.object({
-		id: z
-			.string()
-			.uuid()
-			.openapi({ example: "f47ac10b-58cc-4372-a567-0e02b2c3d479" }),
+		id: z.uuid().openapi({ example: "f47ac10b-58cc-4372-a567-0e02b2c3d479" }),
 		shortId: z.number().int().openapi({ example: 1042 }),
 		status: OrderStatusEnum.openapi({ example: "PENDING" }),
 
@@ -156,12 +154,15 @@ export const orderSchema = z
 		paymentMethod: PaymentMethodEnum.openapi({ example: "KHALTI" }),
 		paymentStatus: PaymentStatusEnum.openapi({ example: "UNPAID" }),
 
-		userId: z.string().uuid(),
-		phone: z.string(),
-		address: z.string(),
+		userId: z
+			.uuid()
+			.nullable()
+			.openapi({ example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890" }),
+		phone: z.string().nullable(),
+		address: z.string().nullable(),
 		orderNote: z.string().nullable(),
 
-		processedById: z.string().uuid().nullable(),
+		processedById: z.uuid().nullable(),
 
 		items: z.array(orderItemSchema),
 
@@ -294,6 +295,7 @@ export const OrderQuerySchema = z
 			.optional()
 			.default("desc")
 			.openapi({ example: "desc" }),
+		source: OrderSourceEnum.optional().openapi({ example: "DELIVERY" }),
 	})
 	.openapi("OrderQuery");
 

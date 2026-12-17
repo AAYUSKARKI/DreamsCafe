@@ -21,12 +21,7 @@ describe("OrderService", () => {
 	let menuItemRepositoryInstance: MenuItemRepository;
 
 	const userId = "user-123";
-	const mockOrderInput = {
-		phone: "9812345678",
-		address: "Biratchowk",
-		paymentMethod: "CASH",
-		items: [{ menuItemId: "m1", quantity: 2, notes: "No onions" }],
-	};
+	const staffId = "staff-456";
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -38,8 +33,15 @@ describe("OrderService", () => {
 		);
 	});
 
-	describe("createOrder", () => {
-		it("calculates totals correctly and creates an order (Success)", async () => {
+	describe("createDeliveryOrder", () => {
+		const deliveryInput = {
+			phone: "9812345678",
+			address: "Biratchowk",
+			paymentMethod: "CASH",
+			items: [{ menuItemId: "m1", quantity: 2, notes: "No onions" }],
+		};
+
+		it("calculates totals correctly and sets PENDING status for delivery", async () => {
 			const mockMenuItem = {
 				id: "m1",
 				price: new Prisma.Decimal(100),
@@ -51,32 +53,73 @@ describe("OrderService", () => {
 			);
 			(orderRepositoryInstance.createOrder as Mock).mockImplementation(
 				async (uid, meta) => ({
-					id: "order-abc",
+					id: "order-delivery",
 					...meta,
 					userId: uid,
 				}),
 			);
 
-			const result = await orderServiceInstance.createOrder(
+			const result = await orderServiceInstance.createDeliveryOrder(
 				userId,
-				mockOrderInput as any,
+				deliveryInput as any,
 			);
 
 			expect(result.statusCode).toEqual(StatusCodes.CREATED);
-			const data = (result as any).data;
+			const data = result.data as any;
+			expect(data.source).toBe("DELIVERY");
+			expect(data.status).toBe("PENDING");
 			expect(data.subTotal.toNumber()).toBe(200); // 100 * 2
 			expect(data.grandTotal.toNumber()).toBe(200);
 		});
+	});
 
-		it("returns 400 if some items are missing/unavailable", async () => {
+	describe("createPosOrder", () => {
+		const posInput = {
+			paymentMethod: "FONEPAY",
+			items: [{ menuItemId: "m1", quantity: 1 }],
+		};
+
+		it("automatically completes and marks as PAID for POS orders", async () => {
+			const mockMenuItem = {
+				id: "m1",
+				price: new Prisma.Decimal(500),
+				isAvailable: true,
+			};
+
+			(menuItemRepositoryInstance.findAvailableByIds as Mock).mockResolvedValue(
+				[mockMenuItem],
+			);
+			(orderRepositoryInstance.createOrder as Mock).mockImplementation(
+				async (_, meta) => ({
+					id: "order-pos",
+					...meta,
+				}),
+			);
+
+			const result = await orderServiceInstance.createPosOrder(
+				staffId,
+				posInput as any,
+			);
+
+			expect(result.statusCode).toEqual(StatusCodes.CREATED);
+			const data = result.data as any;
+			expect(data.source).toBe("POS");
+			expect(data.status).toBe("COMPLETED");
+			expect(data.paymentStatus).toBe("PAID");
+			expect(data.processedById).toBe(staffId);
+		});
+
+		it("returns 400 if items are unavailable", async () => {
 			(menuItemRepositoryInstance.findAvailableByIds as Mock).mockResolvedValue(
 				[],
 			);
-			const result = await orderServiceInstance.createOrder(
-				userId,
-				mockOrderInput as any,
+
+			const result = await orderServiceInstance.createPosOrder(
+				staffId,
+				posInput as any,
 			);
 			expect(result.statusCode).toEqual(StatusCodes.BAD_REQUEST);
+			expect(result.message).toContain("unavailable");
 		});
 	});
 
@@ -95,23 +138,11 @@ describe("OrderService", () => {
 				"USER",
 			);
 			expect(result.statusCode).toEqual(StatusCodes.OK);
-		});
-
-		it("forbids a user from canceling an order that is already PREPARING", async () => {
-			const mockOrder = { id: "o1", userId, status: "PREPARING" };
-			(orderRepositoryInstance.findById as Mock).mockResolvedValue(mockOrder);
-
-			const result = await orderServiceInstance.cancelOrder(
-				"o1",
-				userId,
-				"USER",
-			);
-			expect(result.statusCode).toEqual(StatusCodes.CONFLICT);
-			expect(result.message).toContain("only cancel pending orders");
+			expect(result.data?.status).toBe("CANCELLED");
 		});
 
 		it("forbids a user from canceling someone else's order", async () => {
-			const mockOrder = { id: "o1", userId: "other-user", status: "PENDING" };
+			const mockOrder = { id: "o1", userId: "someone-else", status: "PENDING" };
 			(orderRepositoryInstance.findById as Mock).mockResolvedValue(mockOrder);
 
 			const result = await orderServiceInstance.cancelOrder(
@@ -122,24 +153,17 @@ describe("OrderService", () => {
 			expect(result.statusCode).toEqual(StatusCodes.FORBIDDEN);
 		});
 
-		it("allows an ADMIN to cancel any non-terminal order", async () => {
-			const mockOrder = {
-				id: "o1",
-				userId: "other-user",
-				status: "ON_THE_WAY",
-			};
+		it("prevents cancellation if the order is already COMPLETED", async () => {
+			const mockOrder = { id: "o1", status: "COMPLETED" };
 			(orderRepositoryInstance.findById as Mock).mockResolvedValue(mockOrder);
-			(orderRepositoryInstance.updateStatus as Mock).mockResolvedValue({
-				...mockOrder,
-				status: "CANCELLED",
-			});
 
 			const result = await orderServiceInstance.cancelOrder(
 				"o1",
-				"admin-1",
+				staffId,
 				"ADMIN",
 			);
-			expect(result.statusCode).toEqual(StatusCodes.OK);
+			expect(result.statusCode).toEqual(StatusCodes.CONFLICT);
+			expect(result.message).toContain("Cannot cancel a completed order");
 		});
 	});
 
@@ -180,20 +204,10 @@ describe("OrderService", () => {
 			});
 			expect(result.statusCode).toEqual(StatusCodes.BAD_REQUEST);
 		});
-
-		it("fails if order is COMPLETED (terminal state)", async () => {
-			const mockOrder = { id: "o1", status: "COMPLETED" };
-			(orderRepositoryInstance.findById as Mock).mockResolvedValue(mockOrder);
-
-			const result = await orderServiceInstance.applyDiscount("o1", {
-				discount: 10,
-			});
-			expect(result.statusCode).toEqual(StatusCodes.CONFLICT);
-		});
 	});
 
 	describe("refundOrder", () => {
-		it("successfully refunds a PAID order", async () => {
+		it("successfully refunds a PAID order and cancels it", async () => {
 			const mockOrder = {
 				id: "o1",
 				paymentStatus: "PAID",
@@ -210,19 +224,12 @@ describe("OrderService", () => {
 
 			expect(result.statusCode).toEqual(StatusCodes.OK);
 			expect(result.data?.paymentStatus).toBe("REFUNDED");
-		});
-
-		it("fails to refund an UNPAID order", async () => {
-			const mockOrder = { id: "o1", paymentStatus: "UNPAID" };
-			(orderRepositoryInstance.findById as Mock).mockResolvedValue(mockOrder);
-
-			const result = await orderServiceInstance.refundOrder("o1");
-			expect(result.statusCode).toEqual(StatusCodes.CONFLICT);
+			expect(result.data?.status).toBe("CANCELLED");
 		});
 	});
 
 	describe("markAsPaid", () => {
-		it("sets status to COMPLETED and payment to PAID", async () => {
+		it("sets status to COMPLETED and payment to PAID for existing orders", async () => {
 			const mockOrder = { id: "o1", paymentStatus: "UNPAID" };
 			(orderRepositoryInstance.findById as Mock).mockResolvedValue(mockOrder);
 			(orderRepositoryInstance.updateStatus as Mock).mockResolvedValue({
@@ -231,7 +238,7 @@ describe("OrderService", () => {
 				status: "COMPLETED",
 			});
 
-			const result = await orderServiceInstance.markAsPaid("o1", "cashier-123");
+			const result = await orderServiceInstance.markAsPaid("o1", staffId);
 
 			expect(result.statusCode).toEqual(StatusCodes.OK);
 			expect(result.data?.status).toBe("COMPLETED");

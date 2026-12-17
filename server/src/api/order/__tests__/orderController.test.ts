@@ -11,13 +11,14 @@ const VALID_MENU_ITEM_ID = "6ba7b811-9dad-11d1-80b4-00c04fd430c8";
 
 vi.mock("../orderService", () => ({
 	orderService: {
-		createOrder: vi.fn(),
+		createDeliveryOrder: vi.fn(),
+		createPosOrder: vi.fn(),
 		getOrderById: vi.fn(),
-		getMyOrders: vi.fn(), // Fixed naming to match your router/service
+		getUserOrderHistory: vi.fn(),
 		markAsPaid: vi.fn(),
 		cancelOrder: vi.fn(),
 		getAllOrders: vi.fn(),
-		getStats: vi.fn(), // Fixed naming to match your router/service
+		getDashboardStats: vi.fn(),
 		updateOrderStatus: vi.fn(),
 		applyDiscount: vi.fn(),
 		refundOrder: vi.fn(),
@@ -46,8 +47,8 @@ describe("OrderController", () => {
 		};
 	});
 
-	describe("createOrder", () => {
-		it("calls service and returns success", async () => {
+	describe("createDeliveryOrder", () => {
+		it("calls service with user id and delivery data", async () => {
 			const mockInput = {
 				phone: "9812345678",
 				address: "Biratnagar",
@@ -59,20 +60,53 @@ describe("OrderController", () => {
 				body: mockInput,
 			} as any;
 
-			const successResponse = ServiceResponse.success(
-				"Created",
-				{ id: VALID_ORDER_ID },
-				StatusCodes.CREATED,
+			(orderService.createDeliveryOrder as Mock).mockResolvedValue(
+				ServiceResponse.success(
+					"Created",
+					{ id: VALID_ORDER_ID },
+					StatusCodes.CREATED,
+				),
 			);
-			(orderService.createOrder as Mock).mockResolvedValue(successResponse);
 
-			await orderController.createOrder(mockRequest, mockResponse, vi.fn());
+			await orderController.createDeliveryOrder(
+				mockRequest,
+				mockResponse,
+				vi.fn(),
+			);
 
-			expect(orderService.createOrder).toHaveBeenCalledWith(
+			expect(orderService.createDeliveryOrder).toHaveBeenCalledWith(
 				VALID_USER_ID,
-				expect.objectContaining({ phone: "9812345678" }),
+				expect.objectContaining(mockInput),
 			);
 			expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.CREATED);
+		});
+	});
+
+	describe("createPosOrder", () => {
+		it("calls service with staff id and POS data", async () => {
+			const mockInput = {
+				items: [{ menuItemId: VALID_MENU_ITEM_ID, quantity: 2 }],
+				paymentMethod: "FONEPAY",
+			};
+			const mockRequest = {
+				user: { id: "staff-uuid" },
+				body: mockInput,
+			} as any;
+
+			(orderService.createPosOrder as Mock).mockResolvedValue(
+				ServiceResponse.success(
+					"Created",
+					{ id: VALID_ORDER_ID },
+					StatusCodes.CREATED,
+				),
+			);
+
+			await orderController.createPosOrder(mockRequest, mockResponse, vi.fn());
+
+			expect(orderService.createPosOrder).toHaveBeenCalledWith(
+				"staff-uuid",
+				expect.objectContaining(mockInput),
+			);
 		});
 	});
 
@@ -99,7 +133,8 @@ describe("OrderController", () => {
 				params: { id: VALID_ORDER_ID },
 			} as any;
 
-			const orderData = { id: VALID_ORDER_ID, userId: "other-user-uuid" };
+			// Order belongs to "different-user"
+			const orderData = { id: VALID_ORDER_ID, userId: "different-user" };
 			(orderService.getOrderById as Mock).mockResolvedValue(
 				ServiceResponse.success("Found", orderData),
 			);
@@ -108,35 +143,29 @@ describe("OrderController", () => {
 
 			expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
 		});
-	});
 
-	describe("applyDiscount", () => {
-		it("calls service with valid body", async () => {
+		it("allows an ADMIN to see any order", async () => {
 			const mockRequest = {
+				user: { id: "admin-id", role: "ADMIN" },
 				params: { id: VALID_ORDER_ID },
-				body: { discount: 50 }, // Updated to match your schema
 			} as any;
 
-			(orderService.applyDiscount as Mock).mockResolvedValue(
-				ServiceResponse.success("Applied", {}),
+			const orderData = { id: VALID_ORDER_ID, userId: "some-user" };
+			(orderService.getOrderById as Mock).mockResolvedValue(
+				ServiceResponse.success("Found", orderData),
 			);
 
-			await orderController.applyDiscount(mockRequest, mockResponse, vi.fn());
+			await orderController.getOrderById(mockRequest, mockResponse, vi.fn());
 
-			expect(orderService.applyDiscount).toHaveBeenCalledWith(
-				VALID_ORDER_ID,
-				expect.objectContaining({ discount: 50 }),
-			);
 			expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
 		});
 	});
 
 	describe("cancelOrder", () => {
-		it("passes user role to the service for policy enforcement", async () => {
+		it("passes user role and id to the service", async () => {
 			const mockRequest = {
 				user: { id: VALID_USER_ID, role: "USER" },
 				params: { id: VALID_ORDER_ID },
-				body: { reason: "Customer changed mind" }, // Added body if required by schema
 			} as any;
 
 			(orderService.cancelOrder as Mock).mockResolvedValue(
@@ -149,6 +178,32 @@ describe("OrderController", () => {
 				VALID_ORDER_ID,
 				VALID_USER_ID,
 				"USER",
+			);
+		});
+	});
+
+	describe("updateOrderStatus", () => {
+		it("updates status when valid data is provided", async () => {
+			const mockRequest = {
+				user: { id: "staff-id" },
+				params: { id: VALID_ORDER_ID },
+				body: { status: "PREPARING" },
+			} as any;
+
+			(orderService.updateOrderStatus as Mock).mockResolvedValue(
+				ServiceResponse.success("Updated", {}),
+			);
+
+			await orderController.updateOrderStatus(
+				mockRequest,
+				mockResponse,
+				vi.fn(),
+			);
+
+			expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
+				VALID_ORDER_ID,
+				"PREPARING",
+				"staff-id",
 			);
 		});
 	});

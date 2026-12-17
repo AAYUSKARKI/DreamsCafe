@@ -16,7 +16,7 @@ export class OrderRepository {
 	// ─────────────────────────────────────────────
 
 	async createOrder(
-		userId: string,
+		userId: string | null,
 		orderData: OrderMetadataInput,
 		items: OrderItemInput[],
 	): Promise<Order> {
@@ -129,6 +129,7 @@ export class OrderRepository {
 			to,
 			sortBy,
 			sortOrder,
+			source,
 		} = query;
 
 		const skip = (page - 1) * limit;
@@ -137,6 +138,7 @@ export class OrderRepository {
 			...(status && { status }),
 			...(paymentStatus && { paymentStatus }),
 			...(paymentMethod && { paymentMethod }),
+			...(source && { source }),
 			...(userId && { userId }),
 			...(from || to
 				? {
