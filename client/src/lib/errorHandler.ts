@@ -14,6 +14,17 @@ export interface ApiErrorResponse {
   errors?: Record<string, string[]>;
 }
 
+type ErrorConstructorWithCapture = ErrorConstructor & {
+  captureStackTrace?: (targetObject: object, constructorOpt?: NewableFunction) => void;
+};
+
+function captureStackTraceSafe(target: object, constructorOpt: NewableFunction): void {
+  const errorConstructor = Error as ErrorConstructorWithCapture;
+  if (typeof errorConstructor.captureStackTrace === 'function') {
+    errorConstructor.captureStackTrace(target, constructorOpt);
+  }
+}
+
 /**
  * Custom error class for API errors with additional context
  */
@@ -37,10 +48,8 @@ export class ApiError extends Error {
     this.errors = errors;
     this.timestamp = new Date().toISOString();
 
-    // Maintains proper stack trace for where error was thrown (V8 engines)
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, ApiError);
-    }
+    Object.setPrototypeOf(this, new.target.prototype);
+    captureStackTraceSafe(this, ApiError);
   }
 
   /**
@@ -112,16 +121,10 @@ export class ApiError extends Error {
       error = data.error;
       errors = data.errors;
     } catch {
-      // If response is not JSON, use status text
       message = response.statusText || message;
     }
 
-    return new ApiError(
-      message,
-      response.status,
-      error,
-      errors
-    );
+    return new ApiError(message, response.status, error, errors);
   }
 
   /**
@@ -136,11 +139,7 @@ export class ApiError extends Error {
       return new ApiError(error.message, 500, 'Internal Server Error');
     }
 
-    return new ApiError(
-      'An unknown error occurred',
-      500,
-      'Unknown Error'
-    );
+    return new ApiError('An unknown error occurred', 500, 'Unknown Error');
   }
 }
 
@@ -154,9 +153,8 @@ export class NetworkError extends Error {
     super(message);
     this.name = 'NetworkError';
 
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, NetworkError);
-    }
+    Object.setPrototypeOf(this, new.target.prototype);
+    captureStackTraceSafe(this, NetworkError);
   }
 }
 
@@ -170,9 +168,8 @@ export class TimeoutError extends Error {
     super(message);
     this.name = 'TimeoutError';
 
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, TimeoutError);
-    }
+    Object.setPrototypeOf(this, new.target.prototype);
+    captureStackTraceSafe(this, TimeoutError);
   }
 }
 
