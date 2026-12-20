@@ -172,6 +172,7 @@ export default function Menu() {
                       image={product.image}
                       name={product.name}
                       price={product.price}
+                      description={product.description}
                       veg={product.veg}
                       menuItemData={product.menuItemData}
                     />
