@@ -159,7 +159,7 @@ export class OrderRepository {
 			}),
 		};
 
-		const [data, total] = await prisma.$transaction([
+		const [data, total] = await Promise.all([
 			prisma.order.findMany({
 				where,
 				skip,

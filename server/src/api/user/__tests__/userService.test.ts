@@ -1,10 +1,10 @@
-import { StatusCodes } from "http-status-codes";
-import { beforeEach, describe, expect, it, vi, type Mocked } from "vitest";
 import bcrypt from "bcrypt";
+import { StatusCodes } from "http-status-codes";
 import jwt from "jsonwebtoken";
-import { UserService } from "../userService";
-import { UserRepository } from "../userRepository";
+import { beforeEach, describe, expect, it, type Mocked, vi } from "vitest";
 import { sendEmailService } from "@/common/services/emailService";
+import { UserRepository } from "../userRepository";
+import { UserService } from "../userService";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // MOCKS
@@ -13,203 +13,268 @@ import { sendEmailService } from "@/common/services/emailService";
 vi.mock("../userRepository");
 vi.mock("@/common/services/emailService");
 vi.mock("@/common/utils/logger", () => ({
-    default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+	default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 vi.mock("bcrypt");
 vi.mock("jsonwebtoken");
 vi.mock("@/common/utils/envConfig", () => ({
-    env: {
-        ACCESS_TOKEN_SECRET: "at-secret",
-        REFRESH_TOKEN_SECRET: "rt-secret",
-        ACCESS_TOKEN_EXPIRES_IN: "15m",
-        REFRESH_TOKEN_EXPIRES_IN: "7d",
-    },
+	env: {
+		ACCESS_TOKEN_SECRET: "at-secret",
+		REFRESH_TOKEN_SECRET: "rt-secret",
+		ACCESS_TOKEN_EXPIRES_IN: "15m",
+		REFRESH_TOKEN_EXPIRES_IN: "7d",
+	},
 }));
 
 describe("UserService", () => {
-    let userServiceInstance: UserService;
-    // Use Mocked<T> from vitest to resolve the namespace error
-    let userRepositoryInstance: Mocked<UserRepository>;
+	let userServiceInstance: UserService;
+	// Use Mocked<T> from vitest to resolve the namespace error
+	let userRepositoryInstance: Mocked<UserRepository>;
 
-    const mockUser = {
-        id: "user-uuid",
-        email: "test@example.com",
-        password: "hashed-password",
-        role: "USER",
-        isActive: true,
-        authVersion: 1,
-    };
+	const mockUser = {
+		id: "user-uuid",
+		email: "test@example.com",
+		password: "hashed-password",
+		role: "USER",
+		isActive: true,
+		authVersion: 1,
+	};
 
-    beforeEach(() => {
-        vi.clearAllMocks();
-        // Instantiate and cast correctly
-        userRepositoryInstance = new UserRepository() as Mocked<UserRepository>;
-        userServiceInstance = new UserService(userRepositoryInstance);
-    });
+	beforeEach(() => {
+		vi.clearAllMocks();
+		// Instantiate and cast correctly
+		userRepositoryInstance = new UserRepository() as Mocked<UserRepository>;
+		userServiceInstance = new UserService(userRepositoryInstance);
+	});
 
-    // ─────────────────────────────────────────────────────────────────────────────
-    // CREATE USER
-    // ─────────────────────────────────────────────────────────────────────────────
+	// ─────────────────────────────────────────────────────────────────────────────
+	// CREATE USER
+	// ─────────────────────────────────────────────────────────────────────────────
 
-    describe("createUser", () => {
-        it("creates a user successfully when email is unique", async () => {
-            const input = { email: "new@test.com", password: "password123", name: "Aayush" };
-            userRepositoryInstance.findUserByEmail.mockResolvedValue(null);
-            vi.mocked(bcrypt.hash).mockResolvedValue("hashed-pass" as never);
-            userRepositoryInstance.createUser.mockResolvedValue({ ...mockUser, email: input.email } as any);
+	describe("createUser", () => {
+		it("creates a user successfully when email is unique", async () => {
+			const input = {
+				email: "new@test.com",
+				password: "password123",
+				name: "Aayush",
+			};
+			userRepositoryInstance.findUserByEmail.mockResolvedValue(null);
+			vi.mocked(bcrypt.hash).mockResolvedValue("hashed-pass" as never);
+			userRepositoryInstance.createUser.mockResolvedValue({
+				...mockUser,
+				email: input.email,
+			} as any);
 
-            const result = await userServiceInstance.createUser(input as any);
+			const result = await userServiceInstance.createUser(input as any);
 
-            expect(result.statusCode).toBe(StatusCodes.CREATED);
-            expect(result.success).toBe(true);
-            expect(userRepositoryInstance.createUser).toHaveBeenCalled();
-        });
+			expect(result.statusCode).toBe(StatusCodes.CREATED);
+			expect(result.success).toBe(true);
+			expect(userRepositoryInstance.createUser).toHaveBeenCalled();
+		});
 
-        it("returns CONFLICT if email already exists", async () => {
-            userRepositoryInstance.findUserByEmail.mockResolvedValue(mockUser as any);
-            const result = await userServiceInstance.createUser({ email: mockUser.email } as any);
+		it("returns CONFLICT if email already exists", async () => {
+			userRepositoryInstance.findUserByEmail.mockResolvedValue(mockUser as any);
+			const result = await userServiceInstance.createUser({
+				email: mockUser.email,
+			} as any);
 
-            expect(result.statusCode).toBe(StatusCodes.CONFLICT);
-            expect(result.message).toContain("already exists");
-        });
-    });
+			expect(result.statusCode).toBe(StatusCodes.CONFLICT);
+			expect(result.message).toContain("already exists");
+		});
+	});
 
-    // ─────────────────────────────────────────────────────────────────────────────
-    // LOGIN & AUTH
-    // ─────────────────────────────────────────────────────────────────────────────
+	// ─────────────────────────────────────────────────────────────────────────────
+	// LOGIN & AUTH
+	// ─────────────────────────────────────────────────────────────────────────────
 
-    describe("loginUser", () => {
-        it("returns tokens on valid credentials", async () => {
-            userRepositoryInstance.findUserByEmail.mockResolvedValue(mockUser as any);
-            vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
-            vi.mocked(jwt.sign).mockReturnValue("mock-token" as any);
+	describe("loginUser", () => {
+		it("returns tokens on valid credentials", async () => {
+			userRepositoryInstance.findUserByEmail.mockResolvedValue(mockUser as any);
+			vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+			vi.mocked(jwt.sign).mockReturnValue("mock-token" as any);
 
-            const result = await userServiceInstance.loginUser({ email: "test@test.com", password: "password" });
+			const result = await userServiceInstance.loginUser({
+				email: "test@test.com",
+				password: "password",
+			});
 
-            expect(result.statusCode).toBe(StatusCodes.OK);
-            expect(result.data).toHaveProperty("accessToken");
-            expect(result.data).toHaveProperty("refreshToken");
-        });
+			expect(result.statusCode).toBe(StatusCodes.OK);
+			expect(result.data).toHaveProperty("accessToken");
+			expect(result.data).toHaveProperty("refreshToken");
+		});
 
-        it("prevents user enumeration via timing attack dummy hash when user not found", async () => {
-            userRepositoryInstance.findUserByEmail.mockResolvedValue(null);
-            
-            await userServiceInstance.loginUser({ email: "ghost@test.com", password: "p" });
+		it("prevents user enumeration via timing attack dummy hash when user not found", async () => {
+			userRepositoryInstance.findUserByEmail.mockResolvedValue(null);
 
-            expect(bcrypt.hash).toHaveBeenCalledWith("dummy-to-prevent-timing-attack", 12);
-        });
+			await userServiceInstance.loginUser({
+				email: "ghost@test.com",
+				password: "p",
+			});
 
-        it("returns FORBIDDEN if user is deactivated", async () => {
-            userRepositoryInstance.findUserByEmail.mockResolvedValue({ ...mockUser, isActive: false } as any);
-            vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+			expect(bcrypt.hash).toHaveBeenCalledWith(
+				"dummy-to-prevent-timing-attack",
+				12,
+			);
+		});
 
-            const result = await userServiceInstance.loginUser({ email: "test@test.com", password: "password" });
+		it("returns FORBIDDEN if user is deactivated", async () => {
+			userRepositoryInstance.findUserByEmail.mockResolvedValue({
+				...mockUser,
+				isActive: false,
+			} as any);
+			vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
 
-            expect(result.statusCode).toBe(StatusCodes.FORBIDDEN);
-        });
-    });
+			const result = await userServiceInstance.loginUser({
+				email: "test@test.com",
+				password: "password",
+			});
 
-    // ─────────────────────────────────────────────────────────────────────────────
-    // SESSION REFRESH
-    // ─────────────────────────────────────────────────────────────────────────────
+			expect(result.statusCode).toBe(StatusCodes.FORBIDDEN);
+		});
+	});
 
-    describe("refreshSession", () => {
-        const mockTokenRecord = {
-            id: "token-1",
-            user: mockUser,
-            expiresAt: new Date(Date.now() + 10000),
-            ip: "1.1.1.1",
-            userAgent: "Chrome",
-        };
+	// ─────────────────────────────────────────────────────────────────────────────
+	// SESSION REFRESH
+	// ─────────────────────────────────────────────────────────────────────────────
 
-        it("rotates tokens successfully if IP and UA match", async () => {
-            userRepositoryInstance.findValidRefreshToken.mockResolvedValue(mockTokenRecord as any);
-            vi.mocked(jwt.sign).mockReturnValue("new-token" as any);
+	describe("refreshSession", () => {
+		const mockTokenRecord = {
+			id: "token-1",
+			user: mockUser,
+			expiresAt: new Date(Date.now() + 10000),
+			ip: "1.1.1.1",
+			userAgent: "Chrome",
+		};
 
-            const result = await userServiceInstance.refreshSession("old-rt", "1.1.1.1", "Chrome");
+		it("rotates tokens successfully if IP and UA match", async () => {
+			userRepositoryInstance.findValidRefreshToken.mockResolvedValue(
+				mockTokenRecord as any,
+			);
+			vi.mocked(jwt.sign).mockReturnValue("new-token" as any);
 
-            expect(result.statusCode).toBe(StatusCodes.OK);
-            expect(userRepositoryInstance.revokeSingleToken).toHaveBeenCalledWith("old-rt");
-        });
+			const result = await userServiceInstance.refreshSession(
+				"old-rt",
+				"1.1.1.1",
+				"Chrome",
+			);
 
-        it("revokes all sessions if IP mismatch (Security Violation)", async () => {
-            userRepositoryInstance.findValidRefreshToken.mockResolvedValue(mockTokenRecord as any);
+			expect(result.statusCode).toBe(StatusCodes.OK);
+			expect(userRepositoryInstance.revokeSingleToken).toHaveBeenCalledWith(
+				"old-rt",
+			);
+		});
 
-            const result = await userServiceInstance.refreshSession("old-rt", "2.2.2.2", "Chrome");
+		it("revokes all sessions if IP mismatch (Security Violation)", async () => {
+			userRepositoryInstance.findValidRefreshToken.mockResolvedValue(
+				mockTokenRecord as any,
+			);
 
-            expect(result.statusCode).toBe(StatusCodes.FORBIDDEN);
-            expect(userRepositoryInstance.revokeAllUserTokens).toHaveBeenCalledWith(mockUser.id);
-        });
-    });
+			const result = await userServiceInstance.refreshSession(
+				"old-rt",
+				"2.2.2.2",
+				"Chrome",
+			);
 
-    // ─────────────────────────────────────────────────────────────────────────────
-    // PASSWORD MANAGEMENT
-    // ─────────────────────────────────────────────────────────────────────────────
+			expect(result.statusCode).toBe(StatusCodes.FORBIDDEN);
+			expect(userRepositoryInstance.revokeAllUserTokens).toHaveBeenCalledWith(
+				mockUser.id,
+			);
+		});
+	});
 
-    describe("forgotPassword", () => {
-        it("silently succeeds even if user doesn't exist (Security)", async () => {
-            userRepositoryInstance.findUserByEmail.mockResolvedValue(null);
+	// ─────────────────────────────────────────────────────────────────────────────
+	// PASSWORD MANAGEMENT
+	// ─────────────────────────────────────────────────────────────────────────────
 
-            const result = await userServiceInstance.forgotPassword({ email: "unknown@test.com" });
+	describe("forgotPassword", () => {
+		it("silently succeeds even if user doesn't exist (Security)", async () => {
+			userRepositoryInstance.findUserByEmail.mockResolvedValue(null);
 
-            expect(result.statusCode).toBe(StatusCodes.OK);
-            expect(sendEmailService.sendResetPasswordEmail).not.toHaveBeenCalled();
-        });
+			const result = await userServiceInstance.forgotPassword({
+				email: "unknown@test.com",
+			});
 
-        it("generates token and sends email for valid active user", async () => {
-            userRepositoryInstance.findUserByEmail.mockResolvedValue(mockUser as any);
-            
-            const result = await userServiceInstance.forgotPassword({ email: mockUser.email });
+			expect(result.statusCode).toBe(StatusCodes.OK);
+			expect(sendEmailService.sendResetPasswordEmail).not.toHaveBeenCalled();
+		});
 
-            expect(userRepositoryInstance.createPasswordResetToken).toHaveBeenCalled();
-            expect(sendEmailService.sendResetPasswordEmail).toHaveBeenCalled();
-            expect(result.statusCode).toBe(StatusCodes.OK);
-        });
-    });
+		it("generates token and sends email for valid active user", async () => {
+			userRepositoryInstance.findUserByEmail.mockResolvedValue(mockUser as any);
 
-    describe("resetPassword", () => {
-        it("hashes new password and revokes all tokens", async () => {
-            userRepositoryInstance.findUserByResetToken.mockResolvedValue(mockUser as any);
-            vi.mocked(bcrypt.hash).mockResolvedValue("new-hash" as never);
+			const result = await userServiceInstance.forgotPassword({
+				email: mockUser.email,
+			});
 
-            const result = await userServiceInstance.resetPassword("valid-token", { password: "new-password" });
+			expect(
+				userRepositoryInstance.createPasswordResetToken,
+			).toHaveBeenCalled();
+			expect(sendEmailService.sendResetPasswordEmail).toHaveBeenCalled();
+			expect(result.statusCode).toBe(StatusCodes.OK);
+		});
+	});
 
-            expect(userRepositoryInstance.updatePassword).toHaveBeenCalledWith(mockUser.id, "new-hash");
-            expect(userRepositoryInstance.revokeAllUserTokens).toHaveBeenCalledWith(mockUser.id);
-            expect(result.statusCode).toBe(StatusCodes.OK);
-        });
-    });
+	describe("resetPassword", () => {
+		it("hashes new password and revokes all tokens", async () => {
+			userRepositoryInstance.findUserByResetToken.mockResolvedValue(
+				mockUser as any,
+			);
+			vi.mocked(bcrypt.hash).mockResolvedValue("new-hash" as never);
 
-    describe("changePassword", () => {
-        it("updates password and invalidates sessions on success", async () => {
-            userRepositoryInstance.findByIdWithPassword.mockResolvedValue(mockUser as any);
-            vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
-            vi.mocked(bcrypt.hash).mockResolvedValue("new-hash" as never);
+			const result = await userServiceInstance.resetPassword("valid-token", {
+				password: "new-password",
+			});
 
-            const result = await userServiceInstance.changePassword(mockUser.id, {
-                currentPassword: "correct",
-                newPassword: "new",
-            });
+			expect(userRepositoryInstance.updatePassword).toHaveBeenCalledWith(
+				mockUser.id,
+				"new-hash",
+			);
+			expect(userRepositoryInstance.revokeAllUserTokens).toHaveBeenCalledWith(
+				mockUser.id,
+			);
+			expect(result.statusCode).toBe(StatusCodes.OK);
+		});
+	});
 
-            expect(userRepositoryInstance.updatePassword).toHaveBeenCalledWith(mockUser.id, "new-hash");
-            expect(result.statusCode).toBe(StatusCodes.OK);
-        });
-    });
+	describe("changePassword", () => {
+		it("updates password and invalidates sessions on success", async () => {
+			userRepositoryInstance.findByIdWithPassword.mockResolvedValue(
+				mockUser as any,
+			);
+			vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
+			vi.mocked(bcrypt.hash).mockResolvedValue("new-hash" as never);
 
-    describe("updateUser", () => {
-        it("returns 404 if user does not exist", async () => {
-            userRepositoryInstance.findById.mockResolvedValue(null);
-            const result = await userServiceInstance.updateUser("any", {});
-            expect(result.statusCode).toBe(StatusCodes.NOT_FOUND);
-        });
+			const result = await userServiceInstance.changePassword(mockUser.id, {
+				currentPassword: "correct",
+				newPassword: "new",
+			});
 
-        it("returns CONFLICT if updating to an email already taken", async () => {
-            userRepositoryInstance.findById.mockResolvedValue(mockUser as any);
-            userRepositoryInstance.findUserByEmail.mockResolvedValue({ id: "other", email: "taken@test.com" } as any);
+			expect(userRepositoryInstance.updatePassword).toHaveBeenCalledWith(
+				mockUser.id,
+				"new-hash",
+			);
+			expect(result.statusCode).toBe(StatusCodes.OK);
+		});
+	});
 
-            const result = await userServiceInstance.updateUser(mockUser.id, { email: "taken@test.com" });
+	describe("updateUser", () => {
+		it("returns 404 if user does not exist", async () => {
+			userRepositoryInstance.findById.mockResolvedValue(null);
+			const result = await userServiceInstance.updateUser("any", {});
+			expect(result.statusCode).toBe(StatusCodes.NOT_FOUND);
+		});
 
-            expect(result.statusCode).toBe(StatusCodes.CONFLICT);
-        });
-    });
+		it("returns CONFLICT if updating to an email already taken", async () => {
+			userRepositoryInstance.findById.mockResolvedValue(mockUser as any);
+			userRepositoryInstance.findUserByEmail.mockResolvedValue({
+				id: "other",
+				email: "taken@test.com",
+			} as any);
+
+			const result = await userServiceInstance.updateUser(mockUser.id, {
+				email: "taken@test.com",
+			});
+
+			expect(result.statusCode).toBe(StatusCodes.CONFLICT);
+		});
+	});
 });

@@ -1,11 +1,13 @@
 import { useForm } from "react-hook-form";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import type { RegisterFormData } from "../types";
 import { useRegister, getErrorMessage } from "../hooks";
 import { ArrowRight, Coffee, Lock, Mail, User } from "lucide-react";
 
 const DreamsCafeRegister = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string })?.from || "/menu";
   const {
     register,
     handleSubmit,
@@ -14,8 +16,8 @@ const DreamsCafeRegister = () => {
 
   const registerMutation = useRegister({
     onSuccess: () => {
-      // Redirect to login on successful registration
-      navigate("/login");
+      // Redirect to login with the from state preserved
+      navigate("/login", { state: { from } });
     },
   });
 
@@ -45,7 +47,7 @@ const DreamsCafeRegister = () => {
               <span className="hidden md:inline text-sm text-slate-600 dark:text-slate-400">
                 Already have an account?
               </span>
-              <Link to="/login" className="flex min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-10 px-4 bg-primary/10 text-primary border border-primary/20 text-sm font-bold transition-colors hover:bg-primary/20">
+              <Link to="/login" state={{ from }} className="flex min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-10 px-4 bg-primary/10 text-primary border border-primary/20 text-sm font-bold transition-colors hover:bg-primary/20">
                 <span className="truncate">Log In</span>
               </Link>
             </div>

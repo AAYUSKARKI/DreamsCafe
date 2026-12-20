@@ -57,7 +57,7 @@ orderRegistry.registerPath({
 orderRouter.get(
 	"/",
 	verifyJWT,
-	checkRole([Role.ADMIN]),
+	checkRole([Role.ADMIN, Role.CASHIER]),
 	orderController.getAllOrders,
 );
 

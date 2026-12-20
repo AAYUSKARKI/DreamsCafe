@@ -41,7 +41,7 @@ const ItemsDetailsPage = () => {
   }
 
   const price = typeof menuItem.price === 'number' 
-    ? `$${menuItem.price}` 
+    ? `Rs ${menuItem.price}` 
     : menuItem.price;
 
   return (
@@ -114,7 +114,7 @@ const ItemsDetailsPage = () => {
                   {menuItem.name}
                 </h1>
 
-                <p className="text-2xl font-bold text-primary">{price}</p>
+                <p className="text-2xl font-bold text-primary">Rs {price}</p>
               </div>
 
               <p className="text-lg text-slate-600 dark:text-slate-300">
@@ -130,7 +130,7 @@ const ItemsDetailsPage = () => {
                 <div className="flex gap-4 mt-2">
                   <div className="flex items-center gap-2 text-sm text-slate-500">
                     <Truck className="w-4 h-4 text-primary" />
-                    <span>Free shipping over $20</span>
+                    <span>Free shipping over Rs 2000</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-slate-500">
                     <Leaf className="w-4 h-4 text-primary" />
@@ -153,7 +153,7 @@ const ItemsDetailsPage = () => {
                 ) : (
                   <>
                     <ShoppingBag className="w-5 h-5" />
-                    {menuItem.isAvailable ? `Add to Cart — ${price}` : 'Out of Stock'}
+                    {menuItem.isAvailable ? `Add to Cart — Rs ${price}` : 'Out of Stock'}
                   </>
                 )}
               </button>
