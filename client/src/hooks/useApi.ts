@@ -1,6 +1,5 @@
 import { type UseQueryOptions, type UseMutationOptions } from '@tanstack/react-query';
 import { queryClient, queryKeys } from '../lib/queryClient';
-import { authStorage } from './useAuth';
 import {
   ApiError,
   NetworkError,
@@ -108,8 +107,7 @@ function serializeBody(data: unknown): {
 
 async function fetchApi<T>(
   endpoint: string,
-  options: RequestInit = {},
-  retryCount = 0
+  options: RequestInit = {}
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);

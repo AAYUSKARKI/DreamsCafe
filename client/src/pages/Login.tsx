@@ -15,7 +15,7 @@ const Login = () => {
 
   const loginMutation = useLogin({
     onSuccess: () => {
-      const from = (location.state as { from?: string })?.from || "/menu";
+      const from = (location.state as { from?: string })?.from || "/";
       navigate(from, { replace: true });
     },
     onError: () => {
@@ -35,7 +35,7 @@ const Login = () => {
         <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
           <div className="layout-container flex h-full grow flex-col">
             <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-primary/10 px-6 py-4 md:px-40">
-              <div className="flex items-center gap-3">
+              <Link to="/" className="flex items-center gap-3">
                 <div className="size-8 text-primary">
                   <svg fill="currentColor" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
                     <path d="M24 45.8096C19.6865 45.8096 15.4698 44.5305 11.8832 42.134C8.29667 39.7376 5.50128 36.3314 3.85056 32.3462C2.19985 28.361 1.76794 23.9758 2.60947 19.7452C3.451 15.5145 5.52816 11.6284 8.57829 8.5783C11.6284 5.52817 15.5145 3.45101 19.7452 2.60948C23.9758 1.76795 28.361 2.19986 32.3462 3.85057C36.3314 5.50129 39.7376 8.29668 42.134 11.8833C44.5305 15.4698 45.8096 19.6865 45.8096 24L24 24L24 45.8096Z"></path>
@@ -44,7 +44,7 @@ const Login = () => {
                 <h2 className="text-slate-900 dark:text-slate-100 text-xl font-bold leading-tight tracking-tight">
                   Dreams Cafe
                 </h2>
-              </div>
+              </Link>
               <div>
                 <a
                   className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-primary transition-colors"
@@ -159,12 +159,12 @@ const Login = () => {
 
                   {/* Forgot Password Link */}
                   <div className="flex justify-end">
-                    <a
-                      href="#"
+                    <Link
+                      to="/forgot-password"
                       className="text-sm font-medium text-primary hover:text-primary/80 transition-colors"
                     >
                       Forgot password?
-                    </a>
+                    </Link>
                   </div>
 
                   {/* Submit Button */}

@@ -64,7 +64,7 @@ export function useTrackOrder(id: string) {
   });
 }
 
-// Create new order
+// Create new order - uses /orders/delivery for customer delivery orders
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 
@@ -74,6 +74,7 @@ export function useCreateOrder() {
       return response.data;
     },
     onSuccess: () => {
+      localStorage.removeItem('dreams_cafe_cart');
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.myOrders() });
     },
   });
