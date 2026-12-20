@@ -7,37 +7,36 @@ import type { Order, OrderFilters, CreateOrderInput, ApiResponse } from '../type
 // API base URL
 const API_BASE = '/orders';
 
-// Get auth headers
-function getAuthHeaders(): Record<string, string> {
-  const token = authStorage.getAccessToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
 // Build query string from filters
 function buildQueryString(filters?: OrderFilters): string {
   if (!filters) return '';
-  
+
   const params = new URLSearchParams();
-  
+
   if (filters.page) params.append('page', String(filters.page));
   if (filters.limit) params.append('limit', String(filters.limit));
   if (filters.status) params.append('status', filters.status);
   if (filters.paymentStatus) params.append('paymentStatus', filters.paymentStatus);
   if (filters.paymentMethod) params.append('paymentMethod', filters.paymentMethod);
-  
+
   return params.toString() ? `?${params.toString()}` : '';
 }
 
+function hasToken(): boolean {
+  return Boolean(authStorage.getAccessToken());
+}
+
 // Fetch current user's orders (history)
-export function useMyOrders() {
+export function useMyOrders(options?: { enabled?: boolean }) {
+  const isAuthenticated = hasToken();
+
   return useQuery({
     queryKey: queryKeys.orders.myOrders(),
     queryFn: async () => {
-      const response = await api.get<ApiResponse<Order[]>>(`${API_BASE}/my-orders`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.get<ApiResponse<Order[]>>(`${API_BASE}/my-orders`);
       return response.data;
     },
+    enabled: isAuthenticated && (options?.enabled ?? true),
   });
 }
 
@@ -46,12 +45,10 @@ export function useOrder(id: string) {
   return useQuery({
     queryKey: queryKeys.orders.detail(id),
     queryFn: async () => {
-      const response = await api.get<ApiResponse<Order>>(`${API_BASE}/${id}`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.get<ApiResponse<Order>>(`${API_BASE}/${id}`);
       return response.data;
     },
-    enabled: !!id,
+    enabled: Boolean(id) && hasToken(),
   });
 }
 
@@ -60,12 +57,10 @@ export function useTrackOrder(id: string) {
   return useQuery({
     queryKey: queryKeys.orders.track(id),
     queryFn: async () => {
-      const response = await api.get<ApiResponse<Order>>(`${API_BASE}/${id}`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.get<ApiResponse<Order>>(`${API_BASE}/${id}`);
       return response.data;
     },
-    enabled: !!id,
+    enabled: Boolean(id),
   });
 }
 
@@ -75,9 +70,7 @@ export function useCreateOrder() {
 
   return useMutation({
     mutationFn: async (data: CreateOrderInput) => {
-      const response = await api.post<ApiResponse<Order>>(`${API_BASE}/delivery`, data, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.post<ApiResponse<Order>>(`${API_BASE}`, data);
       return response.data;
     },
     onSuccess: () => {
@@ -93,18 +86,14 @@ export function useCancelOrder() {
 
   return useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
-      const response = await api.patch<ApiResponse<Order>>(`${API_BASE}/${id}/cancel`, { reason }, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.patch<ApiResponse<Order>>(`${API_BASE}/${id}/cancel`, { reason });
       return response.data;
     },
     onSuccess: (data, variables) => {
-      // Update the cache with the cancelled order data directly
       if (data) {
         queryClient.setQueryData(queryKeys.orders.detail(variables.id), data);
         queryClient.setQueryData(queryKeys.orders.track(variables.id), data);
       }
-      // Invalidate all order-related queries to ensure fresh data
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.myOrders() });
     },
@@ -112,17 +101,22 @@ export function useCancelOrder() {
 }
 
 // Admin: Fetch all orders with filters
-export function useAdminOrders(filters?: OrderFilters) {
+export function useAdminOrders(filters?: OrderFilters, options?: { enabled?: boolean }) {
   const queryString = buildQueryString(filters);
+  const isAuthenticated = hasToken();
 
   return useQuery({
     queryKey: queryKeys.orders.list(queryString),
     queryFn: async () => {
-      const response = await api.get<ApiResponse<{ data: Order[]; meta: { total: number; page: number; limit: number; totalPages: number } }>>(`${API_BASE}${queryString}`, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.get<
+        ApiResponse<{
+          data: Order[];
+          meta: { total: number; page: number; limit: number; totalPages: number };
+        }>
+      >(`${API_BASE}${queryString}`);
       return response.data;
     },
+    enabled: isAuthenticated && (options?.enabled ?? true),
   });
 }
 
@@ -132,9 +126,7 @@ export function useUpdateOrderStatus() {
 
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const response = await api.patch<ApiResponse<Order>>(`${API_BASE}/${id}/status`, { status }, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.patch<ApiResponse<Order>>(`${API_BASE}/${id}/status`, { status });
       return response.data;
     },
     onSuccess: (_, variables) => {
@@ -150,9 +142,7 @@ export function useMarkOrderPaid() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await api.patch<ApiResponse<Order>>(`${API_BASE}/${id}/pay`, {}, {
-        headers: getAuthHeaders(),
-      });
+      const response = await api.patch<ApiResponse<Order>>(`${API_BASE}/${id}/pay`, {});
       return response.data;
     },
     onSuccess: (_, id) => {

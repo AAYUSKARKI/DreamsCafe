@@ -8,6 +8,7 @@ import {
   getErrorMessage,
 } from '../lib/errorHandler';
 import { refreshAccessToken, authStorage } from './useAuth';
+import { refreshAccessToken, authStorage } from './useAuth';
 
 /**
  * API configuration
@@ -15,7 +16,7 @@ import { refreshAccessToken, authStorage } from './useAuth';
 const API_CONFIG = {
   baseUrl: import.meta.env.VITE_API_URL || '/api',
   timeout: 30000,
-  headers: {
+  defaultHeaders: {
     'Content-Type': 'application/json',
   },
 };
@@ -41,6 +42,69 @@ async function handleUnauthorized(): Promise<boolean> {
   return refreshPromise;
 }
 
+function normalizeHeaders(
+  baseHeaders: Record<string, string>,
+  overrideHeaders?: HeadersInit,
+  body?: BodyInit | null
+): Record<string, string> {
+  const headers: Record<string, string> = { ...baseHeaders };
+
+  if (body instanceof FormData || body instanceof URLSearchParams || body instanceof Blob) {
+    delete headers['Content-Type'];
+  }
+
+  if (overrideHeaders) {
+    const entries =
+      overrideHeaders instanceof Headers
+        ? Array.from(overrideHeaders.entries())
+        : Array.isArray(overrideHeaders)
+          ? overrideHeaders
+          : Object.entries(overrideHeaders);
+
+    for (const [key, value] of entries) {
+      if (value === undefined) continue;
+      // Remove any existing header with matching case-insensitive key so overrides win cleanly
+      for (const existingKey of Object.keys(headers)) {
+        if (existingKey.toLowerCase() === key.toLowerCase()) {
+          delete headers[existingKey];
+        }
+      }
+      headers[key] = value;
+    }
+  }
+
+  return headers;
+}
+
+function hasAuthorizationHeader(headers: Record<string, string>): boolean {
+  return Object.keys(headers).some((key) => key.toLowerCase() === 'authorization');
+}
+
+function serializeBody(data: unknown): {
+  body: BodyInit | undefined;
+  isFormData: boolean;
+} {
+  if (data === undefined || data === null) {
+    return { body: undefined, isFormData: false };
+  }
+
+  if (data instanceof FormData) {
+    return { body: data, isFormData: true };
+  }
+
+  if (
+    data instanceof Blob ||
+    data instanceof URLSearchParams ||
+    data instanceof ArrayBuffer ||
+    ArrayBuffer.isView(data) ||
+    typeof data === 'string'
+  ) {
+    return { body: data as BodyInit, isFormData: false };
+  }
+
+  return { body: JSON.stringify(data), isFormData: false };
+}
+
 async function fetchApi<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -48,15 +112,17 @@ async function fetchApi<T>(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);
   const isAuthRequest = endpoint.includes('/users/') || endpoint.includes('/orders/');
+  const isAuthRequest = endpoint.includes('/users/') || endpoint.includes('/orders/');
 
   try {
+    const headers = normalizeHeaders(
+      API_CONFIG.defaultHeaders,
+      options.headers,
+      options.body
+    );
+
     const accessToken = authStorage.getAccessToken();
-    const headers: Record<string, string> = {
-      ...API_CONFIG.headers,
-      ...(options.headers as Record<string, string> || {}),
-    };
-    
-    if (accessToken && !headers['Authorization']) {
+    if (accessToken && !hasAuthorizationHeader(headers)) {
       headers['Authorization'] = `Bearer ${accessToken}`;
     }
 
@@ -68,7 +134,7 @@ async function fetchApi<T>(
 
     if (response.status === 401 && isAuthRequest) {
       const refreshSuccess = await handleUnauthorized();
-      
+
       if (refreshSuccess) {
         const newToken = authStorage.getAccessToken();
         if (newToken) {
@@ -89,23 +155,32 @@ async function fetchApi<T>(
       throw await ApiError.fromResponse(response);
     }
 
+    if (response.status === 204 || response.status === 205) {
+      return null as T;
+    }
+
     const contentType = response.headers.get('content-type');
-    if (contentType?.includes('application/json')) {
-      return response.json();
+    if (contentType?.includes('application/json') || contentType?.includes('+json')) {
+      const text = await response.text();
+      return (text ? JSON.parse(text) : null) as T;
     }
 
     return null as T;
   } catch (error) {
+    if (isApiError(error)) {
+      throw error;
+    }
+
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new TimeoutError();
+    }
+
     if (error instanceof Error && error.name === 'AbortError') {
       throw new TimeoutError();
     }
 
-    if (error instanceof TypeError && error.message.includes('fetch')) {
+    if (error instanceof TypeError && error.message.toLowerCase().includes('fetch')) {
       throw new NetworkError();
-    }
-
-    if (isApiError(error)) {
-      throw error;
     }
 
     throw ApiError.fromError(error);
@@ -121,26 +196,32 @@ export const api = {
   get: <T>(endpoint: string, options?: RequestInit) =>
     fetchApi<T>(endpoint, { ...options, method: 'GET' }),
 
-  post: <T>(endpoint: string, data?: unknown, options?: RequestInit) =>
-    fetchApi<T>(endpoint, {
+  post: <T>(endpoint: string, data?: unknown, options?: RequestInit) => {
+    const { body } = serializeBody(data);
+    return fetchApi<T>(endpoint, {
       ...options,
       method: 'POST',
-      body: data ? JSON.stringify(data) : undefined,
-    }),
+      body,
+    });
+  },
 
-  put: <T>(endpoint: string, data?: unknown, options?: RequestInit) =>
-    fetchApi<T>(endpoint, {
+  put: <T>(endpoint: string, data?: unknown, options?: RequestInit) => {
+    const { body } = serializeBody(data);
+    return fetchApi<T>(endpoint, {
       ...options,
       method: 'PUT',
-      body: data ? JSON.stringify(data) : undefined,
-    }),
+      body,
+    });
+  },
 
-  patch: <T>(endpoint: string, data?: unknown, options?: RequestInit) =>
-    fetchApi<T>(endpoint, {
+  patch: <T>(endpoint: string, data?: unknown, options?: RequestInit) => {
+    const { body } = serializeBody(data);
+    return fetchApi<T>(endpoint, {
       ...options,
       method: 'PATCH',
-      body: data ? JSON.stringify(data) : undefined,
-    }),
+      body,
+    });
+  },
 
   delete: <T>(endpoint: string, options?: RequestInit) =>
     fetchApi<T>(endpoint, { ...options, method: 'DELETE' }),
