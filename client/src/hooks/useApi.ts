@@ -8,7 +8,6 @@ import {
   getErrorMessage,
 } from '../lib/errorHandler';
 import { refreshAccessToken, authStorage } from './useAuth';
-import { refreshAccessToken, authStorage } from './useAuth';
 
 /**
  * API configuration
@@ -111,7 +110,6 @@ async function fetchApi<T>(
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), API_CONFIG.timeout);
-  const isAuthRequest = endpoint.includes('/users/') || endpoint.includes('/orders/');
   const isAuthRequest = endpoint.includes('/users/') || endpoint.includes('/orders/');
 
   try {
