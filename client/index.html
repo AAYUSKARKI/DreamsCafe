@@ -2,9 +2,105 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>client</title>
+
+    <!-- Primary SEO Meta Tags -->
+    <title>Dreams Cafe</title>
+    <meta
+      name="description"
+      content="Order fresh food, snacks, mains, desserts, and beverages online from Dreams Cafe in Biratchowk, Morang, Nepal. Fast delivery, easy cart checkout, and real-time order tracking."
+    />
+    <meta
+      name="keywords"
+      content="Dreams Cafe, Dreams Cafe Biratchowk, food delivery Biratchowk, cafe in Morang, order food online Nepal, snacks, coffee, desserts"
+    />
+    <meta name="author" content="Dreams Cafe" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://dreamscafe.com.np/" />
+
+    <!-- Icons & Theme -->
+    <link rel="icon" type="image/png" href="/Logo.png" />
+    <link rel="apple-touch-icon" href="/Logo.png" />
+    <meta name="theme-color" content="#d4a373" />
+
+    <!-- Open Graph / Facebook / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Dreams Cafe" />
+    <meta property="og:url" content="https://dreamscafe.com.np/" />
+    <meta
+      property="og:title"
+      content="Dreams Cafe — Order Fresh Food & Coffee Online"
+    />
+    <meta
+      property="og:description"
+      content="Browse the full menu, customize your order, and enjoy fast delivery in Biratchowk, Morang with real-time order tracking."
+    />
+    <meta property="og:image" content="https://dreamscafe.com.np/Logo.png" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://dreamscafe.com.np/" />
+    <meta
+      name="twitter:title"
+      content="Dreams Cafe — Order Fresh Food & Coffee Online"
+    />
+    <meta
+      name="twitter:description"
+      content="Browse the full menu, customize your order, and enjoy fast delivery in Biratchowk, Morang with real-time order tracking."
+    />
+    <meta name="twitter:image" content="https://dreamscafe.com.np/Logo.png" />
+
+    <!-- Local Business / Restaurant Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "Dreams Cafe",
+        "image": "https://dreamscafe.com.np/Logo.png",
+        "url": "https://dreamscafe.com.np/",
+        "telephone": "+977-9814322905",
+        "servesCuisine": ["Cafe", "Snacks", "Beverages", "Desserts", "Fast Food"],
+        "priceRange": "$$",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Nagarpalika Xeu, Purano Yamaha Showroom, Biratchowk",
+          "addressLocality": "Biratchowk",
+          "addressRegion": "Koshi Province",
+          "addressCountry": "NP"
+        },
+        "contactPoint": [
+          {
+            "@type": "ContactPoint",
+            "telephone": "+977-9814322905",
+            "contactType": "customer service"
+          },
+          {
+            "@type": "ContactPoint",
+            "telephone": "+977-9707201255",
+            "contactType": "delivery"
+          },
+          {
+            "@type": "ContactPoint",
+            "telephone": "+977-9815356356",
+            "contactType": "delivery"
+          }
+        ],
+        "potentialAction": {
+          "@type": "OrderAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://dreamscafe.com.np/menu",
+            "inLanguage": "en",
+            "actionPlatform": [
+              "http://schema.org/DesktopWebPlatform",
+              "http://schema.org/MobileWebPlatform"
+            ]
+          },
+          "deliveryMethod": ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"]
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
