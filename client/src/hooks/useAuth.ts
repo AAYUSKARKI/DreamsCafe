@@ -204,33 +204,11 @@ const logoutUser = async (): Promise<void> => {
         },
         body: JSON.stringify({ refreshToken }),
       });
-    } catch {
-      // Logout API call failed, clear local auth anyway
+    } catch (error) {
+      console.error('Logout API error:', error);
     }
   }
   authStorage.clearAuth();
-};
-
-const refreshAccessToken = async (): Promise<{ accessToken: string; refreshToken: string } | null> => {
-  const refreshToken = authStorage.getRefreshToken();
-  
-  if (!refreshToken) {
-    return null;
-  }
-  
-  try {
-    const response = await api.post<{ success: boolean; data: { accessToken: string; refreshToken: string } }>('/users/refresh', { refreshToken });
-    
-    if (response?.success && response.data?.accessToken && response.data?.refreshToken) {
-      authStorage.setAccessToken(response.data.accessToken);
-      authStorage.setRefreshToken(response.data.refreshToken);
-      return { accessToken: response.data.accessToken, refreshToken: response.data.refreshToken };
-    }
-    return null;
-  } catch {
-    authStorage.clearAuth();
-    return null;
-  }
 };
 
 // ============================================
