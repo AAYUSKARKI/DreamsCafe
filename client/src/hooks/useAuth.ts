@@ -7,7 +7,13 @@ import {
 } from '@tanstack/react-query';
 import { queryKeys } from '../lib/queryClient';
 import { ApiError } from '../lib/errorHandler';
-import type { LoginFormData, RegisterFormData } from '../types';
+import type {
+  ChangePasswordFormData,
+  ForgotPasswordFormData,
+  LoginFormData,
+  RegisterFormData,
+  ResetPasswordFormData,
+} from '../types';
 
 export interface UserResponse {
   id: string;
@@ -43,6 +49,16 @@ export interface RefreshTokenResponse {
   };
   accessToken?: string;
   refreshToken?: string;
+}
+
+export interface ApiMessageResponse {
+  success?: boolean;
+  message?: string;
+}
+
+export interface ResetPasswordPayload {
+  token: string;
+  data: ResetPasswordFormData;
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -150,14 +166,20 @@ export async function refreshAccessToken(): Promise<boolean> {
 }
 
 async function parseAuthJson<T>(response: Response): Promise<T> {
-  const data = (await response.json()) as T;
-  if (!response.ok) {
-    throw new ApiError(
-      (data as { message?: string })?.message || 'Authentication request failed',
-      response.status
-    );
+  let data: unknown = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
   }
-  return data;
+
+  if (!response.ok) {
+    const message =
+      (data as { message?: string } | null)?.message || 'Authentication request failed';
+    throw new ApiError(message, response.status);
+  }
+
+  return data as T;
 }
 
 const registerUser = async (data: RegisterFormData): Promise<RegisterResponse> => {
@@ -211,6 +233,47 @@ const logoutUser = async (): Promise<void> => {
   authStorage.clearAuth();
 };
 
+const forgotPasswordRequest = async (
+  data: ForgotPasswordFormData
+): Promise<ApiMessageResponse> => {
+  const response = await fetch(`${API_BASE_URL}/users/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  return parseAuthJson<ApiMessageResponse>(response);
+};
+
+const resetPasswordRequest = async ({
+  token,
+  data,
+}: ResetPasswordPayload): Promise<ApiMessageResponse> => {
+  const response = await fetch(
+    `${API_BASE_URL}/users/reset-password/${encodeURIComponent(token)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    }
+  );
+  return parseAuthJson<ApiMessageResponse>(response);
+};
+
+const changePasswordRequest = async (
+  data: ChangePasswordFormData
+): Promise<ApiMessageResponse> => {
+  const token = authStorage.getAccessToken();
+  const response = await fetch(`${API_BASE_URL}/users/me/change-password`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+  return parseAuthJson<ApiMessageResponse>(response);
+};
+
 // ============================================
 // Query Hooks
 // ============================================
@@ -231,6 +294,21 @@ export const useCurrentUser = (options?: UseQueryOptions<AuthResponse, ApiError>
 type RegisterMutationOptions = UseMutationOptions<RegisterResponse, ApiError, RegisterFormData>;
 type LoginMutationOptions = UseMutationOptions<AuthResponse, ApiError, LoginFormData>;
 type LogoutMutationOptions = UseMutationOptions<void, ApiError, void>;
+type ForgotPasswordMutationOptions = UseMutationOptions<
+  ApiMessageResponse,
+  ApiError,
+  ForgotPasswordFormData
+>;
+type ResetPasswordMutationOptions = UseMutationOptions<
+  ApiMessageResponse,
+  ApiError,
+  ResetPasswordPayload
+>;
+type ChangePasswordMutationOptions = UseMutationOptions<
+  ApiMessageResponse,
+  ApiError,
+  ChangePasswordFormData
+>;
 
 export const useRegister = (options?: RegisterMutationOptions) => {
   const { onSuccess, ...restOptions } = options ?? {};
@@ -277,6 +355,37 @@ export const useLogout = (options?: LogoutMutationOptions) => {
     mutationFn: () => logoutUser(),
     ...restOptions,
     onSuccess: (...args) => {
+      authStorage.clearAuth();
+      queryClient.removeQueries({ queryKey: queryKeys.user.all });
+      queryClient.removeQueries({ queryKey: queryKeys.orders.all });
+      (onSuccess as ((...a: typeof args) => unknown) | undefined)?.(...args);
+    },
+  });
+};
+
+export const useForgotPassword = (options?: ForgotPasswordMutationOptions) => {
+  return useMutation<ApiMessageResponse, ApiError, ForgotPasswordFormData>({
+    mutationFn: (data: ForgotPasswordFormData) => forgotPasswordRequest(data),
+    ...options,
+  });
+};
+
+export const useResetPassword = (options?: ResetPasswordMutationOptions) => {
+  return useMutation<ApiMessageResponse, ApiError, ResetPasswordPayload>({
+    mutationFn: (payload: ResetPasswordPayload) => resetPasswordRequest(payload),
+    ...options,
+  });
+};
+
+export const useChangePassword = (options?: ChangePasswordMutationOptions) => {
+  const queryClient = useQueryClient();
+  const { onSuccess, ...restOptions } = options ?? {};
+
+  return useMutation<ApiMessageResponse, ApiError, ChangePasswordFormData>({
+    mutationFn: (data: ChangePasswordFormData) => changePasswordRequest(data),
+    ...restOptions,
+    onSuccess: (...args) => {
+      // Backend bumps authVersion and revokes refresh tokens on password change
       authStorage.clearAuth();
       queryClient.removeQueries({ queryKey: queryKeys.user.all });
       queryClient.removeQueries({ queryKey: queryKeys.orders.all });
