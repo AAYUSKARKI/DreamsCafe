@@ -18,10 +18,14 @@ export {
 } from './useApi';
 
 // Auth hooks and utilities
+// Auth hooks and utilities
 export {
   useRegister,
   useLogin,
   useLogout,
+  useForgotPassword,
+  useResetPassword,
+  useChangePassword,
   useCurrentUser,
   useIsAuthenticated,
   useUser,
@@ -30,6 +34,8 @@ export {
   type LoginResponse,
   type AuthResponse,
   type RegisterResponse,
+  type ApiMessageResponse,
+  type ResetPasswordPayload,
 } from './useAuth';
 
 // Category hooks
