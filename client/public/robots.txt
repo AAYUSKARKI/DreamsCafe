@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /menu
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+Disallow: /profile
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://dreamscafe.com.np/sitemap.xml
