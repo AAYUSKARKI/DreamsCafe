@@ -3,11 +3,14 @@ import { AuthProvider } from '../contexts/AuthContext';
 import AppRoutes from '../routes';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import ErrorBoundary from '../components/common/ErrorBoundary';
 
 function App() {
   return (
     <AuthProvider>
-      <AppRoutes />
+      <ErrorBoundary>
+        <AppRoutes />
+      </ErrorBoundary>
       <ToastContainer
         position="top-right"
         autoClose={5000}

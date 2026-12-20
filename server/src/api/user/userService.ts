@@ -8,6 +8,7 @@ import { env } from "@/common/utils/envConfig";
 import logger from "@/common/utils/logger";
 import { ServiceResponse } from "@/common/utils/serviceResponse";
 import type {
+	ChangePassword,
 	CreateUser,
 	ForgotPassword,
 	LoginResponse,
@@ -18,6 +19,8 @@ import type {
 } from "./userModel";
 import { UserRepository } from "./userRepository";
 
+const BCRYPT_ROUNDS = 12;
+
 export class UserService {
 	private userRepository: UserRepository;
 
@@ -25,20 +28,24 @@ export class UserService {
 		this.userRepository = userRepository;
 	}
 
+	// ─────────────────────────────────────────────
+	// CREATE
+	// ─────────────────────────────────────────────
+
 	async createUser(
 		data: CreateUser,
 	): Promise<ServiceResponse<UserResponse | null>> {
 		try {
-			const userExists = await this.userRepository.findUserByEmail(data.email);
-			if (userExists) {
+			const existing = await this.userRepository.findUserByEmail(data.email);
+			if (existing) {
 				return ServiceResponse.failure(
-					"User already exists",
+					"An account with this email already exists",
 					null,
 					StatusCodes.CONFLICT,
 				);
 			}
 
-			const hashedPassword = await bcrypt.hash(data.password, 10);
+			const hashedPassword = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
 			const user = await this.userRepository.createUser({
 				...data,
 				password: hashedPassword,
@@ -47,6 +54,7 @@ export class UserService {
 			return ServiceResponse.success<UserResponse>(
 				"User created successfully",
 				user,
+				StatusCodes.CREATED,
 			);
 		} catch (error) {
 			logger.error("Error creating user:", error);
@@ -58,6 +66,10 @@ export class UserService {
 		}
 	}
 
+	// ─────────────────────────────────────────────
+	// AUTH
+	// ─────────────────────────────────────────────
+
 	async loginUser(
 		data: LoginUser,
 		ip?: string,
@@ -65,11 +77,14 @@ export class UserService {
 	): Promise<ServiceResponse<LoginResponse | null>> {
 		try {
 			const user = await this.userRepository.findUserByEmail(data.email);
+
+			// Use constant-time comparison to prevent user enumeration
 			if (!user) {
+				await bcrypt.hash("dummy-to-prevent-timing-attack", BCRYPT_ROUNDS);
 				return ServiceResponse.failure(
-					"User not found",
+					"Invalid credentials",
 					null,
-					StatusCodes.NOT_FOUND,
+					StatusCodes.UNAUTHORIZED,
 				);
 			}
 
@@ -84,20 +99,12 @@ export class UserService {
 
 			if (!user.isActive) {
 				return ServiceResponse.failure(
-					"User Account is Inactive",
+					"Your account has been deactivated. Please contact support.",
 					null,
-					StatusCodes.UNAUTHORIZED,
+					StatusCodes.FORBIDDEN,
 				);
 			}
 
-			const refreshToken = jwt.sign(
-				{ userId: user.id, role: user.role, jti: uuidv4() },
-				env.REFRESH_TOKEN_SECRET,
-				{
-					expiresIn:
-						env.REFRESH_TOKEN_EXPIRES_IN as jwt.SignOptions["expiresIn"],
-				},
-			);
 			const accessToken = jwt.sign(
 				{
 					userId: user.id,
@@ -111,8 +118,17 @@ export class UserService {
 						env.ACCESS_TOKEN_EXPIRES_IN as jwt.SignOptions["expiresIn"],
 				},
 			);
-			const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
+			const refreshToken = jwt.sign(
+				{ userId: user.id, role: user.role, jti: uuidv4() },
+				env.REFRESH_TOKEN_SECRET,
+				{
+					expiresIn:
+						env.REFRESH_TOKEN_EXPIRES_IN as jwt.SignOptions["expiresIn"],
+				},
+			);
+
+			const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 			await this.userRepository.createRefreshToken(
 				user.id,
 				refreshToken,
@@ -121,11 +137,16 @@ export class UserService {
 				userAgent,
 			);
 
-			const { password, ...userWithoutPassword } = user;
+			const {
+				password,
+				forgotPasswordToken,
+				forgotPasswordTokenExpiresAt,
+				...safeUser
+			} = user;
 
 			return ServiceResponse.success<LoginResponse>(
 				"Login successful",
-				{ user: userWithoutPassword, accessToken, refreshToken },
+				{ user: safeUser, accessToken, refreshToken },
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -146,68 +167,72 @@ export class UserService {
 		ServiceResponse<{ accessToken: string; refreshToken: string } | null>
 	> {
 		try {
-			const refreshTokenData =
+			const tokenRecord =
 				await this.userRepository.findValidRefreshToken(refreshToken);
-			if (!refreshTokenData || refreshTokenData.revoked) {
+
+			if (!tokenRecord) {
 				return ServiceResponse.failure(
-					"Invalid refresh token",
+					"Invalid or revoked refresh token",
 					null,
 					StatusCodes.FORBIDDEN,
 				);
 			}
 
-			if (refreshTokenData.expiresAt < new Date()) {
+			if (tokenRecord.expiresAt < new Date()) {
 				await this.userRepository.revokeSingleToken(refreshToken);
 				return ServiceResponse.failure(
-					"Refresh token expired",
+					"Refresh token has expired. Please log in again.",
 					null,
 					StatusCodes.FORBIDDEN,
 				);
 			}
 
-			if (!refreshTokenData.user.isActive) {
-				await this.userRepository.revokeSingleToken(refreshToken);
+			if (!tokenRecord.user.isActive) {
+				await this.userRepository.revokeAllUserTokens(tokenRecord.user.id);
 				return ServiceResponse.failure(
-					"User Account is Inactive",
-					null,
-					StatusCodes.UNAUTHORIZED,
-				);
-			}
-
-			if (ip && refreshTokenData.ip && ip !== refreshTokenData.ip) {
-				console.warn(
-					`SECURITY ALERT: IP changed for token ${refreshTokenData.id}. Old IP: ${refreshTokenData.ip}, New IP: ${ip}`,
-				);
-				await this.userRepository.revokeAllUserTokens(refreshTokenData.user.id);
-				return ServiceResponse.failure(
-					"Suspicious location change detected. Re-login required.",
+					"Your account has been deactivated.",
 					null,
 					StatusCodes.FORBIDDEN,
 				);
 			}
 
+			// Security: revoke all tokens if IP changed
+			if (ip && tokenRecord.ip && ip !== tokenRecord.ip) {
+				logger.warn(
+					`SECURITY: IP mismatch on token ${tokenRecord.id}. Expected ${tokenRecord.ip}, got ${ip}`,
+				);
+				await this.userRepository.revokeAllUserTokens(tokenRecord.user.id);
+				return ServiceResponse.failure(
+					"Suspicious location change detected. Please log in again.",
+					null,
+					StatusCodes.FORBIDDEN,
+				);
+			}
+
+			// Security: revoke all tokens if user-agent changed
 			if (
 				userAgent &&
-				refreshTokenData.userAgent &&
-				userAgent !== refreshTokenData.userAgent
+				tokenRecord.userAgent &&
+				userAgent !== tokenRecord.userAgent
 			) {
-				console.warn(
-					`SECURITY ALERT: User Agent changed for token ${refreshTokenData.id}. Old User Agent: ${refreshTokenData.userAgent}, New User Agent: ${userAgent}`,
+				logger.warn(
+					`SECURITY: User-agent mismatch on token ${tokenRecord.id}.`,
 				);
-				await this.userRepository.revokeAllUserTokens(refreshTokenData.user.id);
+				await this.userRepository.revokeAllUserTokens(tokenRecord.user.id);
 				return ServiceResponse.failure(
-					"Suspicious device change detected. Re-login required.",
+					"Suspicious device change detected. Please log in again.",
 					null,
 					StatusCodes.FORBIDDEN,
 				);
 			}
 
+			// Token rotation: revoke old, issue new
 			await this.userRepository.revokeSingleToken(refreshToken);
 
 			const newRefreshToken = jwt.sign(
 				{
-					userId: refreshTokenData.user.id,
-					role: refreshTokenData.user.role,
+					userId: tokenRecord.user.id,
+					role: tokenRecord.user.role,
 					jti: uuidv4(),
 				},
 				env.REFRESH_TOKEN_SECRET,
@@ -216,19 +241,21 @@ export class UserService {
 						env.REFRESH_TOKEN_EXPIRES_IN as jwt.SignOptions["expiresIn"],
 				},
 			);
+
 			const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 			await this.userRepository.createRefreshToken(
-				refreshTokenData.user.id,
+				tokenRecord.user.id,
 				newRefreshToken,
 				expiresAt,
 				ip,
 				userAgent,
 			);
+
 			const accessToken = jwt.sign(
 				{
-					userId: refreshTokenData.user.id,
-					role: refreshTokenData.user.role,
-					version: refreshTokenData.user.authVersion,
+					userId: tokenRecord.user.id,
+					role: tokenRecord.user.role,
+					version: tokenRecord.user.authVersion,
 					jti: uuidv4(),
 				},
 				env.ACCESS_TOKEN_SECRET,
@@ -238,10 +265,7 @@ export class UserService {
 				},
 			);
 
-			return ServiceResponse.success<{
-				accessToken: string;
-				refreshToken: string;
-			}>(
+			return ServiceResponse.success(
 				"Session refreshed successfully",
 				{ accessToken, refreshToken: newRefreshToken },
 				StatusCodes.OK,
@@ -261,22 +285,21 @@ export class UserService {
 		accessToken: string,
 	): Promise<ServiceResponse<null>> {
 		try {
-			const decodedToken = jwt.decode(accessToken) as {
+			const decoded = jwt.decode(accessToken) as {
+				userId?: string;
 				exp?: number;
 				jti?: string;
-				userId?: string;
-			};
+			} | null;
 
-			await this.userRepository.secureLogout(
-				decodedToken.userId as string,
-				refreshToken,
-			);
-
-			if (decodedToken?.exp && decodedToken.jti) {
-				const currentTimeInSeconds = Math.floor(Date.now() / 1000);
-				const _timeToLive = decodedToken.exp - currentTimeInSeconds;
-				const _tokenId = decodedToken.jti;
+			if (!decoded?.userId) {
+				return ServiceResponse.failure(
+					"Invalid access token",
+					null,
+					StatusCodes.UNAUTHORIZED,
+				);
 			}
+
+			await this.userRepository.secureLogout(decoded.userId, refreshToken);
 
 			return ServiceResponse.success("Logout successful", null, StatusCodes.OK);
 		} catch (error) {
@@ -289,6 +312,10 @@ export class UserService {
 		}
 	}
 
+	// ─────────────────────────────────────────────
+	// READ
+	// ─────────────────────────────────────────────
+
 	async getUserById(
 		userId: string,
 	): Promise<ServiceResponse<UserResponse | null>> {
@@ -296,18 +323,18 @@ export class UserService {
 			const user = await this.userRepository.findById(userId);
 			if (!user) {
 				return ServiceResponse.failure(
-					"Users Not Found",
+					"User not found",
 					null,
 					StatusCodes.NOT_FOUND,
 				);
 			}
 			return ServiceResponse.success<UserResponse>(
-				"User found successfully",
+				"User retrieved successfully",
 				user,
 				StatusCodes.OK,
 			);
 		} catch (error) {
-			logger.error("Error Finding Users", error);
+			logger.error("Error finding user:", error);
 			return ServiceResponse.failure(
 				"Error finding user",
 				null,
@@ -319,20 +346,13 @@ export class UserService {
 	async getAllUsers(): Promise<ServiceResponse<UserResponse[] | null>> {
 		try {
 			const users = await this.userRepository.getAllUsers();
-			if (!users) {
-				return ServiceResponse.failure(
-					"Users Not Found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
-			}
 			return ServiceResponse.success<UserResponse[]>(
-				"Users found successfully",
+				"Users retrieved successfully",
 				users,
 				StatusCodes.OK,
 			);
 		} catch (error) {
-			logger.error("Error Finding Users", error);
+			logger.error("Error finding users:", error);
 			return ServiceResponse.failure(
 				"Error finding users",
 				null,
@@ -341,24 +361,40 @@ export class UserService {
 		}
 	}
 
+	// ─────────────────────────────────────────────
+	// MUTATIONS
+	// ─────────────────────────────────────────────
+
 	async updateUser(
 		userId: string,
 		data: UpdateUser,
 	): Promise<ServiceResponse<UserResponse | null>> {
 		try {
-			const user = await this.userRepository.findById(userId);
-			if (!user) {
+			const existing = await this.userRepository.findById(userId);
+			if (!existing) {
 				return ServiceResponse.failure(
 					"User not found",
 					null,
 					StatusCodes.NOT_FOUND,
 				);
 			}
-			const updatedUser = await this.userRepository.updateUser(userId, data);
 
+			// If email is being changed, check for conflicts
+			if (data.email && data.email !== existing.email) {
+				const conflict = await this.userRepository.findUserByEmail(data.email);
+				if (conflict) {
+					return ServiceResponse.failure(
+						"Email is already in use",
+						null,
+						StatusCodes.CONFLICT,
+					);
+				}
+			}
+
+			const updated = await this.userRepository.updateUser(userId, data);
 			return ServiceResponse.success<UserResponse>(
 				"User updated successfully",
-				updatedUser,
+				updated,
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -375,19 +411,22 @@ export class UserService {
 		userId: string,
 	): Promise<ServiceResponse<UserResponse | null>> {
 		try {
-			const user = await this.userRepository.findById(userId);
-			if (!user) {
+			const existing = await this.userRepository.findById(userId);
+			if (!existing) {
 				return ServiceResponse.failure(
 					"User not found",
 					null,
 					StatusCodes.NOT_FOUND,
 				);
 			}
-			const deletedUser = await this.userRepository.deleteUser(userId);
+
+			// Revoke all active sessions on deletion
+			await this.userRepository.revokeAllUserTokens(userId);
+			const deleted = await this.userRepository.deleteUser(userId);
 
 			return ServiceResponse.success<UserResponse>(
 				"User deleted successfully",
-				deletedUser,
+				deleted,
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -400,19 +439,26 @@ export class UserService {
 		}
 	}
 
+	// ─────────────────────────────────────────────
+	// PASSWORD
+	// ─────────────────────────────────────────────
+
 	async forgotPassword(data: ForgotPassword): Promise<ServiceResponse<null>> {
 		try {
 			const user = await this.userRepository.findUserByEmail(data.email);
-			if (!user) {
-				return ServiceResponse.failure(
-					"Email Does Not Exist",
+
+			// Always return success to prevent user enumeration
+			if (!user || !user.isActive) {
+				return ServiceResponse.success(
+					"If this email exists, a reset link has been sent.",
 					null,
-					StatusCodes.NOT_FOUND,
+					StatusCodes.OK,
 				);
 			}
 
 			const resetToken = crypto.randomBytes(32).toString("hex");
-			const resetTokenExpiry = new Date(Date.now() + 15 * 60 * 1000);
+			const resetTokenExpiry = new Date(Date.now() + 15 * 60 * 1000); // 15 min
+
 			await this.userRepository.createPasswordResetToken(
 				user.id,
 				resetToken,
@@ -420,15 +466,16 @@ export class UserService {
 			);
 
 			await sendEmailService.sendResetPasswordEmail(data.email, resetToken);
+
 			return ServiceResponse.success(
-				"Password reset email sent successfully",
+				"If this email exists, a reset link has been sent.",
 				null,
 				StatusCodes.OK,
 			);
 		} catch (error) {
-			logger.error("Error sending password reset email:", error);
+			logger.error("Error in forgot password:", error);
 			return ServiceResponse.failure(
-				"Error sending password reset email",
+				"Error processing request",
 				null,
 				StatusCodes.INTERNAL_SERVER_ERROR,
 			);
@@ -440,19 +487,25 @@ export class UserService {
 		data: ResetPassword,
 	): Promise<ServiceResponse<null>> {
 		try {
-			const user = await this.userRepository.findUserByToken(token);
+			const user = await this.userRepository.findUserByResetToken(token);
 			if (!user) {
 				return ServiceResponse.failure(
-					"Invalid or expired token",
+					"Invalid or expired reset token",
 					null,
 					StatusCodes.BAD_REQUEST,
 				);
 			}
 
-			const hashedPassword = await bcrypt.hash(data.password, 10);
+			const hashedPassword = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+
+			// updatePassword clears the token and bumps authVersion atomically
 			await this.userRepository.updatePassword(user.id, hashedPassword);
+
+			// Revoke all active sessions — user must re-login after reset
+			await this.userRepository.revokeAllUserTokens(user.id);
+
 			return ServiceResponse.success(
-				"Password reset successfully",
+				"Password reset successfully. Please log in with your new password.",
 				null,
 				StatusCodes.OK,
 			);
@@ -460,6 +513,55 @@ export class UserService {
 			logger.error("Error resetting password:", error);
 			return ServiceResponse.failure(
 				"Error resetting password",
+				null,
+				StatusCodes.INTERNAL_SERVER_ERROR,
+			);
+		}
+	}
+
+	async changePassword(
+		userId: string,
+		data: ChangePassword,
+	): Promise<ServiceResponse<null>> {
+		try {
+			const user = await this.userRepository.findByIdWithPassword(userId);
+			if (!user) {
+				return ServiceResponse.failure(
+					"User not found",
+					null,
+					StatusCodes.NOT_FOUND,
+				);
+			}
+
+			const passwordMatch = await bcrypt.compare(
+				data.currentPassword,
+				user.password,
+			);
+			if (!passwordMatch) {
+				return ServiceResponse.failure(
+					"Current password is incorrect",
+					null,
+					StatusCodes.UNAUTHORIZED,
+				);
+			}
+
+			const hashedPassword = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
+
+			// updatePassword bumps authVersion — all existing tokens invalidated
+			await this.userRepository.updatePassword(userId, hashedPassword);
+
+			// Revoke all refresh tokens — user must re-login on other devices
+			await this.userRepository.revokeAllUserTokens(userId);
+
+			return ServiceResponse.success(
+				"Password changed successfully. Please log in again.",
+				null,
+				StatusCodes.OK,
+			);
+		} catch (error) {
+			logger.error("Error changing password:", error);
+			return ServiceResponse.failure(
+				"Error changing password",
 				null,
 				StatusCodes.INTERNAL_SERVER_ERROR,
 			);

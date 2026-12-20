@@ -1,0 +1,79 @@
+import { AlertTriangle, X } from "lucide-react";
+
+interface ConfirmDeleteModalProps {
+  isOpen: boolean;
+  isDeleting: boolean;
+  title: string;
+  itemLabel: string;
+  description: string;
+  confirmLabel?: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}
+
+export default function ConfirmDeleteModal({
+  isOpen,
+  isDeleting,
+  title,
+  itemLabel,
+  description,
+  confirmLabel = "Delete",
+  onClose,
+  onConfirm,
+}: ConfirmDeleteModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+              <AlertTriangle size={18} />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+              <p className="text-xs text-slate-500">This action cannot be undone.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isDeleting}
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="px-6 py-5 space-y-3">
+          <p className="text-sm text-slate-600">
+            {description}
+          </p>
+          <div className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3">
+            <p className="text-sm font-semibold text-rose-700">{itemLabel}</p>
+          </div>
+        </div>
+
+        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isDeleting}
+            className="flex-1 border border-slate-200 rounded-xl py-2 text-sm font-semibold text-slate-600 hover:bg-white disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isDeleting}
+            className="flex-1 bg-rose-600 hover:bg-rose-700 text-white rounded-xl py-2 text-sm font-semibold disabled:opacity-70"
+          >
+            {isDeleting ? "Deleting..." : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -5,11 +5,27 @@ export interface User {
   name: string;
 }
 
+export interface Category {
+  id: string
+  name: string
+  order: number
+  createdAt: string
+  updatedAt: string
+  isActive?: boolean
+}
+
 export interface MenuItem {
-  id: string;
-  name: string;
-  price: number;
-  category: string;
+  id: string
+  name: string
+  description: string
+  price: number | string
+  image: string
+  isVeg: boolean
+  isAvailable: boolean
+  categoryId: string
+  category: Category
+  createdAt?: string
+  updatedAt?: string
 }
 
 export interface Order {

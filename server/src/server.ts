@@ -6,7 +6,10 @@ import { openAPIRouter } from "@/api-docs/openAPIRouter";
 import errorHandler from "@/common/middleware/errorHandler";
 import rateLimiter from "@/common/middleware/rateLimiter";
 import { env } from "@/common/utils/envConfig";
+import { categoryRouter } from "./api/category/categoryRouter";
 import { healthCheckRouter } from "./api/healthCheck/healthCheckRouter";
+import { menuItemRouter } from "./api/menuItem/menuItemRouter";
+import { orderRouter } from "./api/order/orderRouter";
 
 const app: Express = express();
 
@@ -16,7 +19,21 @@ app.set("trust proxy", true);
 // Middlewares
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
+
+const corsOptions = {
+  origin: function(origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) {
+    if (!origin || env.CORS_ORIGIN.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  methods: ['GET', 'POST','DELETE','PUT','PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization','X-Requested-With'],
+  exposedHeaders: ['Content-Length', 'X-Foo'],
+  credentials: true, 
+};
+app.use(cors(corsOptions));
 // Middleware
 app.use(helmet());
 if (env.NODE_ENV !== "development") {
@@ -25,7 +42,10 @@ if (env.NODE_ENV !== "development") {
 
 // Routes
 app.use("/health-check", healthCheckRouter);
-app.use("/user", userRouter);
+app.use("/users", userRouter);
+app.use("/categories", categoryRouter);
+app.use("/menu-items", menuItemRouter);
+app.use("/orders", orderRouter);
 
 // Swagger UI
 app.use(openAPIRouter);
