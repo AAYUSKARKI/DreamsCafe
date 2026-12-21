@@ -70,7 +70,7 @@ export function useCreateOrder() {
 
   return useMutation({
     mutationFn: async (data: CreateOrderInput) => {
-      const response = await api.post<ApiResponse<Order>>(`${API_BASE}`, data);
+      const response = await api.post<ApiResponse<Order>>(`${API_BASE}/delivery`, data);
       return response.data;
     },
     onSuccess: () => {
