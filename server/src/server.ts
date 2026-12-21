@@ -47,8 +47,18 @@ app.use("/categories", categoryRouter);
 app.use("/menu-items", menuItemRouter);
 app.use("/orders", orderRouter);
 
-// Swagger UI
-app.use(openAPIRouter);
+// Swagger UI (only at /api-docs and /api-docs/swagger.json)
+app.use("/api-docs", openAPIRouter);
+
+// 404 JSON for any unmatched route
+app.use((req, res) => {
+	res.status(404).json({
+		success: false,
+		message: `Route not found: ${req.method} ${req.originalUrl}`,
+		data: null,
+		statusCode: 404,
+	});
+});
 
 // Error handlers
 app.use(errorHandler());
