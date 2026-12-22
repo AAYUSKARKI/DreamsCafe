@@ -1,126 +1,88 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { MapPin, Minus, Plus, CreditCard, QrCode, Loader2, Trash2, AlertCircle } from 'lucide-react';
 import { Header, CartStatusBar } from '../components';
 import { useCreateOrder, useIsAuthenticated } from '../hooks';
 import { useCart } from '../context/CartContext';
-import { MapPin, Minus, Plus, CreditCard, QrCode, Loader2, Trash2, AlertCircle } from 'lucide-react';
-import type { OrderItemRequest, PaymentMethod } from '../types';
+import type { PaymentMethod } from '../types';
+import { toNumber } from '../lib';
+
+const card = 'bg-white dark:bg-slate-800 rounded-2xl p-6 border border-primary/10';
+const field = 'w-full px-4 py-2 rounded-lg border bg-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-primary';
+const qtyButton = 'inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-600';
+
+function FieldError({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <p role="alert" className="mt-1 text-sm text-red-500 flex items-center gap-1">
+      <AlertCircle className="w-3 h-3" /> {text}
+    </p>
+  );
+}
 
 export default function Checkout() {
-  const { items: cartItems, subtotal, updateQuantity, removeFromCart, clearCart, itemCount } = useCart();
+  const { items, subtotal, updateQuantity, removeFromCart, clearCart, itemCount } = useCart();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('CASH');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [orderNote, setOrderNote] = useState('');
-  const [selectedPayment, setSelectedPayment] = useState<'qr' | 'cash' | null>(null);
   const [errors, setErrors] = useState<{ phone?: string; address?: string }>({});
-  
+  const [submitError, setSubmitError] = useState(false);
+  const orderPlaced = useRef(false);
+
   const navigate = useNavigate();
   const isAuthenticated = useIsAuthenticated();
   const createOrder = useCreateOrder();
+  const isQr = paymentMethod !== 'CASH';
 
- 
   useEffect(() => {
     if (!isAuthenticated) {
-      navigate('/login', { state: { from: '/checkout' } });
+      navigate('/login', { replace: true, state: { from: '/checkout' } });
     }
   }, [isAuthenticated, navigate]);
 
   useEffect(() => {
-    if (itemCount === 0 && !createOrder.isPending) {
-      navigate('/menu');
+    if (isAuthenticated && itemCount === 0 && !orderPlaced.current) {
+      navigate('/menu', { replace: true });
     }
-  }, [itemCount, navigate, createOrder.isPending]);
-
- 
-  const items = cartItems;
-  const totalValue = subtotal;
-
-  const handleQuantityChange = (itemId: string, delta: number) => {
-    const item = items.find(i => i.id === itemId);
-    if (item) {
-      const newQty = item.quantity + delta;
-      if (newQty <= 0) {
-        removeFromCart(itemId);
-      } else {
-        updateQuantity(itemId, newQty);
-      }
-    }
-  };
+  }, [isAuthenticated, itemCount, navigate]);
 
   const handlePlaceOrder = async () => {
-    // Clear previous errors
-    setErrors({});
+    setSubmitError(false);
 
-    // Validate phone number
-    if (!phone.trim()) {
-      setErrors(prev => ({ ...prev, phone: 'Phone number is required' }));
-      return;
-    }
-    
-    // Check if phone contains only numbers, spaces, dashes, plus sign, and parentheses
-    const phoneRegex = /^[+]?[\d\s\-()]+$/;
-    if (!phoneRegex.test(phone)) {
-      setErrors(prev => ({ ...prev, phone: 'Please enter a valid phone number (numbers only)' }));
-      return;
-    }
-
-    // Check if phone has at least some digits
-    const digitsOnly = phone.replace(/[^0-9]/g, '');
-    if (digitsOnly.length < 7 || digitsOnly.length > 15) {
-      setErrors(prev => ({ ...prev, phone: 'Phone number must be between 7 and 15 digits' }));
-      return;
-    }
-
-    // Validate address
-    if (!address.trim()) {
-      setErrors(prev => ({ ...prev, address: 'Delivery address is required' }));
-      return;
-    }
-
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: '/checkout' } });
-      return;
-    }
-
-    // Convert cart items to order items format
-    const orderItems: OrderItemRequest[] = items.map(item => ({
-      menuItemId: item.id,
-      quantity: item.quantity,
-    }));
+    const cleanPhone = phone.replace(/[\s\-()]/g, '');
+    const nextErrors = {
+      phone: /^(\+?977)?9[678]\d{8}$/.test(cleanPhone) ? undefined : 'Enter a valid Nepali mobile number',
+      address: address.trim() ? undefined : 'Delivery address is required',
+    };
+    setErrors(nextErrors);
+    if (nextErrors.phone || nextErrors.address) return;
 
     try {
-      const orderData = {
-        phone,
-        address,
-        orderNote: orderNote || undefined,
+      const response = await createOrder.mutateAsync({
+        phone: cleanPhone,
+        address: address.trim(),
+        orderNote: orderNote.trim() || undefined,
         paymentMethod,
-        items: orderItems,
-      };
+        items: items.map((item) => ({ menuItemId: item.id, quantity: item.quantity })),
+      });
 
-      const response = await createOrder.mutateAsync(orderData);
-      
-
-      if (response && response.id) {
-        clearCart();
-        navigate(`/track/${response.id}`, { state: { from: '/checkout' } });
-      } else {
-        navigate('/orders', { state: { error: 'Order creation failed. Please try again.' } });
+      if (!response?.id) {
+        setSubmitError(true);
+        return;
       }
+
+      orderPlaced.current = true; // set before clearing the cart
+      clearCart();
+      navigate(`/track/${response.id}`, { replace: true, state: { from: '/checkout' } });
     } catch {
-      navigate('/orders', { state: { error: 'Failed to place order. Please try again.' } });
+      setSubmitError(true);
     }
   };
-
-  const handlePaymentSelect = (method: 'qr' | 'cash') => {
-    setSelectedPayment(method);
-    setPaymentMethod(method === 'qr' ? 'KHALTI' : 'CASH');
-  };
-
 
   if (!isAuthenticated) {
     return (
-      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -129,188 +91,122 @@ export default function Checkout() {
   return (
     <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
       <Header variant="checkout" />
-      
-      <main className="max-w-3xl mx-auto px-4 py-8 pb-32">
-        <h1 className="text-2xl font-black mb-6">Review Order</h1>
 
-        {/* Order Items */}
-        <section className="mb-8">
-          <h2 className="text-lg font-bold mb-4">Order Items</h2>
-          <div className="space-y-4">
-            {items.map((item) => (
-              <div key={item.id} className="flex gap-4 bg-white dark:bg-slate-800 rounded-2xl p-4 border border-primary/10">
-                <div 
-                  className="w-20 h-20 rounded-xl bg-center bg-cover flex-shrink-0"
-                  style={{ backgroundImage: `url("${item.image}")` }}
-                />
-                <div className="flex-1">
-                  <h3 className="font-bold">{item.name}</h3>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center">
-                    <button 
-                      onClick={() => handleQuantityChange(item.id, -1)}
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 mr-2"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    {item.quantity}
-                    <button 
-                      onClick={() => handleQuantityChange(item.id, 1)}
-                      className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500 ml-2"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </p>
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <p className="font-bold text-primary">Rs {(parseFloat(item.price.replace('Rs ', '')) * item.quantity).toFixed(2)}</p>
-                  <button 
-                    onClick={() => removeFromCart(item.id)}
-                    className="p-1 text-red-500 hover:text-red-700 transition-colors"
-                    title="Remove item"
-                  >
-                    <Trash2 className="w-4 h-4" />
+      <main className="max-w-3xl mx-auto px-4 py-8 pb-32 space-y-8">
+        <h1 className="text-2xl font-black">Review Order</h1>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-bold">Order Items</h2>
+          {items.map((item) => (
+            <div key={item.id} className="flex gap-4 bg-white dark:bg-slate-800 rounded-2xl p-4 border border-primary/10">
+              <div className="w-20 h-20 rounded-xl bg-center bg-cover shrink-0" style={{ backgroundImage: `url("${item.image}")` }} />
+              <div className="flex-1 min-w-0">
+                <h3 className="font-bold">{item.name}</h3>
+                <div className="mt-2 flex items-center gap-3">
+                  <button type="button" className={qtyButton} aria-label={`Decrease ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)}>
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span>{item.quantity}</span>
+                  <button type="button" className={qtyButton} aria-label={`Increase ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)}>
+                    <Plus className="w-4 h-4" />
                   </button>
                 </div>
               </div>
+              <div className="flex flex-col items-end justify-between">
+                <p className="font-bold text-primary">Rs {(toNumber(item.price) * item.quantity).toFixed(2)}</p>
+                <button type="button" className="p-2 text-red-500" aria-label={`Remove ${item.name}`} onClick={() => removeFromCart(item.id)}>
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className={`${card} space-y-4`}>
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <MapPin className="w-5 h-5 text-primary" /> Delivery Details
+          </h2>
+          <div>
+            <label htmlFor="phone" className="block text-sm font-medium mb-1">Phone Number</label>
+            <input id="phone" type="tel" autoComplete="tel" placeholder="98XXXXXXXX" value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className={`${field} ${errors.phone ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
+            <FieldError text={errors.phone} />
+          </div>
+          <div>
+            <label htmlFor="address" className="block text-sm font-medium mb-1">Delivery Address</label>
+            <textarea id="address" rows={2} placeholder="Area and nearby landmark" value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className={`${field} resize-none ${errors.address ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
+            <FieldError text={errors.address} />
+          </div>
+          <div>
+            <label htmlFor="note" className="block text-sm font-medium mb-1">Order Note (Optional)</label>
+            <textarea id="note" rows={2} placeholder="Any special instructions..." value={orderNote}
+              onChange={(e) => setOrderNote(e.target.value)}
+              className={`${field} resize-none border-slate-300 dark:border-slate-600`} />
+          </div>
+        </section>
+
+        <section className={`${card} space-y-3`}>
+          <h2 className="text-lg font-bold">Order Summary</h2>
+          <div className="flex justify-between"><span>Subtotal</span><span>Rs {subtotal.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span>Delivery</span><span className="text-green-600">Free</span></div>
+          <div className="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-3 font-bold text-lg">
+            <span>Total</span><span className="text-primary">Rs {subtotal.toFixed(2)}</span>
+          </div>
+        </section>
+
+        <section className={card}>
+          <h2 className="flex items-center gap-2 text-lg font-bold mb-4">
+            <CreditCard className="w-5 h-5 text-primary" /> Payment Method
+          </h2>
+          <div className="space-y-3" role="radiogroup" aria-label="Payment Method">
+            {([
+              { value: 'CASH', label: 'Cash on Delivery', Icon: CreditCard },
+              { value: 'FONEPAY', label: 'Pay by QR', Icon: QrCode },
+            ] as const).map(({ value, label, Icon }) => (
+              <label key={value} className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer ${paymentMethod === value ? 'border-primary bg-primary/5' : 'border-slate-200 dark:border-slate-600'}`}>
+                <input type="radio" name="payment" checked={paymentMethod === value} onChange={() => setPaymentMethod(value)} />
+                <Icon className="w-5 h-5 text-primary" />
+                <span className="font-medium">{label}</span>
+              </label>
             ))}
           </div>
-        </section>
 
-        {/* Delivery Address Form */}
-        <section className="mb-8">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-primary/10">
-            <div className="flex items-center gap-2 mb-4">
-              <MapPin className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-bold">Delivery Address</h2>
+          {isQr && (
+            <div className="mt-4 flex flex-col items-center gap-3 text-center">
+              <p className="font-bold text-lg">Pay Rs {subtotal.toFixed(2)}</p>
+              <img src="/qr.jpg" alt="Dreams Cafe payment QR code" className="w-64 max-w-full rounded-xl bg-white p-2" />
+              <a href="/qr.jpg" download="dreams-cafe-qr.jpg" className="font-semibold underline">Save QR</a>
+              <p className="text-sm text-slate-500">
+                Scan with any payment app. On your phone, save the QR and scan it to process payment.After successful payment,come back and place your order.
+              </p>
             </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    if (errors.phone) setErrors(prev => ({ ...prev, phone: undefined }));
-                  }}
-                  placeholder="+977-98XXXXXXXX"
-                  className={`w-full px-4 py-2 rounded-lg border bg-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-primary ${
-                    errors.phone ? 'border-red-500 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'
-                  }`}
-                />
-                {errors.phone && (
-                  <p className="mt-1 text-sm text-red-500 dark:text-red-400 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    {errors.phone}
-                  </p>
-                )}
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">
-                  Delivery Address
-                </label>
-                <textarea
-                  value={address}
-                  onChange={(e) => {
-                    setAddress(e.target.value);
-                    if (errors.address) setErrors(prev => ({ ...prev, address: undefined }));
-                  }}
-                  placeholder="Enter your delivery address"
-                  rows={2}
-                  className={`w-full px-4 py-2 rounded-lg border bg-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-primary resize-none ${
-                    errors.address ? 'border-red-500 dark:border-red-500' : 'border-slate-300 dark:border-slate-600'
-                  }`}
-                />
-                {errors.address && (
-                  <p className="mt-1 text-sm text-red-500 dark:text-red-400 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    {errors.address}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-600 dark:text-slate-300 mb-1">
-                  Order Note (Optional)
-                </label>
-                <textarea
-                  value={orderNote}
-                  onChange={(e) => setOrderNote(e.target.value)}
-                  placeholder="Any special instructions..."
-                  rows={2}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-primary resize-none"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Order Summary */}
-        <section className="mb-8">
-          <h2 className="text-lg font-bold mb-4">Order Summary</h2>
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-primary/10 space-y-3">
-            <div className="flex justify-between">
-              <span className="text-slate-600 dark:text-slate-300">Subtotal</span>
-              <span className="font-medium">Rs {subtotal.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-600 dark:text-slate-300">Delivery</span>
-              <span className="font-medium text-green-600">Free</span>
-            </div>
-            <div className="border-t border-slate-200 dark:border-slate-700 pt-3 flex justify-between">
-              <span className="font-bold text-lg">Total</span>
-              <span className="font-bold text-lg text-primary">Rs {totalValue.toFixed(2)}</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Payment Method */}
-        <section className="mb-8">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-primary/10">
-            <div className="flex items-center gap-2 mb-4">
-              <CreditCard className="w-5 h-5 text-primary" />
-              <h2 className="text-lg font-bold">Payment Method</h2>
-            </div>
-            
-            {/* QR Code Option */}
-            <div 
-              className={`flex items-center gap-3 p-3 border rounded-xl mb-3 cursor-pointer transition-colors ${selectedPayment === 'qr' ? 'border-primary bg-primary/5' : 'border-primary/20'}`}
-              onClick={() => handlePaymentSelect('qr')}
-            >
-              <QrCode className="w-5 h-5 text-primary" />
-              <span className="font-medium">Pay with QR Code (Khalti/eseWa)</span>
-            </div>
-            
-            {/* Cash on Delivery Option */}
-            <div 
-              className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors ${selectedPayment === 'cash' ? 'border-primary bg-primary/5' : 'border-slate-200 dark:border-slate-600'}`}
-              onClick={() => handlePaymentSelect('cash')}
-            >
-              <CreditCard className="w-5 h-5" />
-              <span className="font-medium">Cash on Delivery</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Place Order Button */}
-        <button 
-          onClick={handlePlaceOrder}
-          disabled={createOrder.isPending}
-          className="block w-full bg-primary text-background-dark font-black text-lg py-4 rounded-xl text-center hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          {createOrder.isPending ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              Processing...
-            </>
-          ) : (
-            `Place Order • Rs ${totalValue.toFixed(2)}`
           )}
-        </button>
+        </section>
+
+        <div>
+          {submitError && (
+            <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
+              <p className="font-bold">We couldn't confirm your order.</p>
+              {isQr && <p className="font-bold">If you already paid, do not pay again.</p>}
+              <p>
+                Check <Link to="/orders" className="underline">My Orders</Link> before trying again,
+                or call <a href="tel:+9779707201255" className="underline">9707201255</a>.
+              </p>
+            </div>
+          )}
+
+          <button type="button" onClick={handlePlaceOrder} disabled={createOrder.isPending}
+            className="w-full flex items-center justify-center gap-2 bg-primary text-background-dark font-black text-lg py-4 rounded-xl disabled:opacity-50">
+            {createOrder.isPending ? (
+              <><Loader2 className="w-5 h-5 animate-spin" /> Processing...</>
+            ) : (
+              `${isQr ? "I've Paid, Place Order" : 'Place Order'} • Rs ${subtotal.toFixed(2)}`
+            )}
+          </button>
+        </div>
       </main>
 
       <CartStatusBar />
