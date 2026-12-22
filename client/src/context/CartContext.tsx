@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { MenuItem, CartItem } from '../types';
+import { formatPrice, toNumber } from '../lib';
 
 interface CartContextType {
   items: CartItem[];
@@ -48,9 +49,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       
       // Add new item to cart
-      const price = typeof menuItem.price === 'number' 
-        ? `Rs ${menuItem.price}` 
-        : menuItem.price;
+      const price = formatPrice(menuItem.price)
         
       const newItem: CartItem = {
         id: menuItem.id,
@@ -92,8 +91,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   
   const subtotal = items.reduce((sum, item) => {
-    const priceNum = parseFloat(item.price.replace(/[^0-9.-]+/g, ''));
-    return sum + priceNum * item.quantity;
+    return sum + toNumber(item.price) * item.quantity;
   }, 0);
 
   return (
