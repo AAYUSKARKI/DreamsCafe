@@ -9,7 +9,7 @@ export default function Footer() {
     <footer className="bg-[#16131A] px-5 py-12 pb-28 text-white md:pb-12">
       <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <Link to="/" className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-[#D81E3F] to-[#FF7A1A]">
+          <span className="flex size-10 items-center justify-center rounded-full bg-linear-to-br from-[#D81E3F] to-[#FF7A1A]">
             <Coffee className="w-5 h-5" />
           </span>
           <span className="text-xl font-extrabold">Dreams Cafe</span>
