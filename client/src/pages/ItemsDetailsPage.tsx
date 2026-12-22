@@ -4,6 +4,7 @@ import { useMenuItem } from "../hooks/useMenuItems";
 import { useCart } from "../context/CartContext";
 import { ArrowLeft, Share2, Truck, Leaf, ShoppingBag, Check } from "lucide-react";
 import { useState } from "react";
+import { formatPrice } from "../lib";
 
 const ItemsDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -40,16 +41,14 @@ const ItemsDetailsPage = () => {
     );
   }
 
-  const price = typeof menuItem.price === 'number' 
-    ? `Rs ${menuItem.price}` 
-    : menuItem.price;
+  const price = formatPrice(menuItem.price);
 
   return (
     <div className="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100">
 
       {/* Header */}
       <header className="flex items-center justify-between border-b border-primary/10 px-6 py-4 lg:px-40 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md sticky top-0 z-50">
-        
+
         <div className="flex items-center gap-4">
           <div className="text-primary">
             <svg
@@ -82,7 +81,7 @@ const ItemsDetailsPage = () => {
 
       {/* Main */}
       <main className="flex flex-1 justify-center py-8 lg:py-12">
-        <div className="flex flex-col max-w-[1024px] flex-1 px-6">
+        <div className="flex flex-col max-w-5xl flex-1 px-6">
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
 
@@ -114,7 +113,7 @@ const ItemsDetailsPage = () => {
                   {menuItem.name}
                 </h1>
 
-                <p className="text-2xl font-bold text-primary">Rs {price}</p>
+                <p className="text-2xl font-bold text-primary">{price}</p>
               </div>
 
               <p className="text-lg text-slate-600 dark:text-slate-300">
@@ -140,7 +139,7 @@ const ItemsDetailsPage = () => {
               </div>
 
               {/* Add to Cart */}
-              <button 
+              <button
                 onClick={handleAddToCart}
                 disabled={!menuItem.isAvailable}
                 className={`${addedToCart ? 'bg-green-600' : 'bg-primary'} text-slate-950 h-14 rounded-xl font-black text-lg shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100`}
@@ -153,7 +152,7 @@ const ItemsDetailsPage = () => {
                 ) : (
                   <>
                     <ShoppingBag className="w-5 h-5" />
-                    {menuItem.isAvailable ? `Add to Cart — Rs ${price}` : 'Out of Stock'}
+                    {menuItem.isAvailable ? `Add to Cart — ${price}` : 'Out of Stock'}
                   </>
                 )}
               </button>
