@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useLang } from '../hooks/useLang';
 import { Coffee, ArrowLeft, X, Search, Sun, Moon as MoonIcon, Phone } from 'lucide-react';
+import UserMenu from './UserMenu';
 
 interface HeaderProps {
   variant?: 'home' | 'menu' | 'checkout' | 'delivery' | 'track';
@@ -25,9 +26,11 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
         <div className="mx-auto max-w-7xl rounded-[28px] border border-black/5 bg-white/90 shadow-lg shadow-black/5 backdrop-blur-xl dark:border-white/10 dark:bg-[#1E1B23]/90">
           <div className="flex items-center justify-between gap-2 px-3 py-2.5">
             <Link to="/" className="flex items-center gap-2.5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#D81E3F] to-[#FF7A1A] text-white">
-                <Coffee className="w-5 h-5" />
-              </span>
+              <img
+              src="/Logo.png"
+              alt="Dreams Cafe logo"
+              className="h-10 w-auto object-contain rounded-md"
+            />
               <span className="whitespace-nowrap text-lg font-extrabold">Dreams Cafe</span>
             </Link>
 
@@ -44,6 +47,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
               <Link to="/menu" className="hidden md:flex h-10 items-center rounded-full bg-[#D81E3F] px-6 text-sm font-bold text-white hover:brightness-110">
                 {t('अर्डर गर्ने', 'Order Now')}
               </Link>
+              <UserMenu variant='home'/>
             </div>
           </div>
         </div>
@@ -98,7 +102,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
   // Default menu page header
   return (
     <header className="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/20 px-4 md:px-10 py-3">
-      <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-4">
+      <div className="max-w-300 mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <Link to="/" className="flex items-center gap-3">
             <div className="size-10 bg-primary rounded-lg flex items-center justify-center text-background-dark">
@@ -128,9 +132,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
             >
               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
             </button>
-            <div className="size-10 rounded-full border-2 border-primary p-0.5 overflow-hidden">
-              <div className="w-full h-full rounded-full bg-center bg-cover" style={{ backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDWj5SBarSM9vZTF7Z8YEn-XFt_JK-_G1bgDKQVi4aHJpCd32ZMtr8YMaZe98Wz0ITs49TfTe2LXbfXSSDCUAg8tJkO1-bnxI9hCSMmHqFb7Q_Alf7oPsQ5Azcm4dlU7l322WICKkdS7dWcdSb-GQKePWeGt0sTQfQ9eUQoCm9IcNmdogF1UMTEsiKg-S6YbYin1Q6IY_ihd9so6SB-aqk-X9L34MhxV943AVA44FhgEy_nPYYmA2XEgzMMQW-GTDc0noPAPJqKVZo3")' }}></div>
-            </div>
+           <UserMenu variant="menu" />
           </div>
         </div>
       </div>
