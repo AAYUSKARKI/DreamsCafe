@@ -48,7 +48,7 @@ const Profile = () => {
         <title>Profile | Dreams Cafe</title>
         <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
           <div className="flex flex-1 items-center justify-center py-12 px-6">
-            <div className="layout-content-container flex flex-col max-w-[480px] w-full bg-white dark:bg-slate-900/50 p-8 rounded-xl shadow-sm border border-primary/5">
+            <div className="layout-content-container flex flex-col max-w-120 w-full bg-white dark:bg-slate-900/50 p-8 rounded-xl shadow-sm border border-primary/5">
               <div className="flex flex-col gap-4 text-center">
                 <h1 className="text-slate-900 dark:text-slate-100 text-2xl font-black">
                   Please Sign In
