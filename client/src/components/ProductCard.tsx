@@ -26,7 +26,7 @@ export default function ProductCard({
   rating: _rating,
   showAddToCart = true,
   id,
-  veg,
+  // veg,
   menuItemData,
 }: ProductCardProps) {
   const { addToCart } = useCart();
@@ -35,7 +35,7 @@ export default function ProductCard({
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    
+
     if (menuItemData) {
       addToCart(menuItemData, 1);
       setAdded(true);
@@ -47,15 +47,15 @@ export default function ProductCard({
     <div className="group relative flex flex-col bg-white dark:bg-slate-800/50 rounded-2xl overflow-hidden border border-primary/10 hover:shadow-xl hover:shadow-primary/5 transition-all">
       <Link to={id ? `/item/${id}` : '#'} className="block">
         <div className="relative h-56 w-full overflow-hidden">
-          <div 
-            className="absolute inset-0 bg-center bg-cover transition-transform duration-500 group-hover:scale-110" 
+          <div
+            className="absolute inset-0 bg-center bg-cover transition-transform duration-500 group-hover:scale-110"
             style={{ backgroundImage: `url("${image}")` }}
           ></div>
-          {veg !== undefined && (
+          {/* {veg !== undefined && (
             <div className={`absolute top-3 left-3 w-6 h-6 rounded-full flex items-center justify-center ${veg ? 'bg-green-600' : 'bg-red-600'}`}>
               <span className="text-white text-xs font-bold">{veg ? '✓' : '✗'}</span>
             </div>
-          )}
+          )} */}
           {badge && (
             <div className="absolute top-4 right-4 bg-white px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest text-background-dark">
               {badge}
@@ -72,14 +72,13 @@ export default function ProductCard({
       </Link>
       {showAddToCart && (
         <div className="px-5 pb-5">
-          <button 
+          <button
             onClick={handleAddToCart}
             disabled={!menuItemData}
-            className={`w-full py-3 rounded-xl flex items-center justify-center gap-2 transition-colors ${
-              added 
-                ? 'bg-green-600 text-white' 
-                : 'bg-primary hover:bg-primary/90 text-background-dark'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
+            className={`w-full py-3 rounded-xl flex items-center justify-center gap-2 transition-colors ${added
+              ? 'bg-green-600 text-white'
+              : 'bg-primary hover:bg-primary/90 text-background-dark'
+              } disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             {added ? (
               <>
@@ -104,18 +103,21 @@ interface FeaturedProductCardProps {
   image: string;
   name: string;
   price: string;
-  description: string;
+  description?: string;
   badge?: string;
   id?: string;
+  menuItemData?: MenuItem;
 }
 
-export function FeaturedProductCard({ image, name, price, description, badge, id }: FeaturedProductCardProps) {
+export function FeaturedProductCard({ image, name, price, description, badge, id, menuItemData }: FeaturedProductCardProps) {
+  const { addToCart } = useCart();
+  const [added, setAdded] = useState(false);
   return (
     <div className="group flex flex-col gap-4">
       <Link to={id ? `/item/${id}` : '#'} className="block">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
-          <div 
-            className="absolute inset-0 bg-center bg-cover group-hover:scale-110 transition-transform duration-500" 
+          <div
+            className="absolute inset-0 bg-center bg-cover group-hover:scale-110 transition-transform duration-500"
             style={{ backgroundImage: `url("${image}")` }}
           ></div>
           {badge && (
@@ -132,9 +134,19 @@ export function FeaturedProductCard({ image, name, price, description, badge, id
           <p className="text-slate-500 dark:text-slate-400">{description}</p>
         </div>
       </Link>
-      <Link to="/menu" className="mt-4 w-full h-11 border border-primary text-primary font-bold rounded-lg hover:bg-primary hover:text-background-dark transition-colors flex items-center justify-center">
-        Add to Cart
-      </Link>
+      <button
+        type="button"
+        disabled={!menuItemData}
+        onClick={() => {
+          if (!menuItemData) return;
+          addToCart(menuItemData, 1);
+          setAdded(true);
+          setTimeout(() => setAdded(false), 2000);
+        }}
+        className="mt-4 w-full h-11 border border-primary text-primary font-bold rounded-lg hover:bg-primary hover:text-background-dark transition-colors"
+      >
+        {added ? 'Added ✓' : 'Add to Cart'}
+      </button>
     </div>
   );
 }
