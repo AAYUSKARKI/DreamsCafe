@@ -95,9 +95,7 @@ enum OrderStatus {
 
 enum PaymentMethod {
   CASH
-  KHALTI
-  ESEWA
-  FONEPAY
+  QR
 }
 
 enum PaymentStatus {
