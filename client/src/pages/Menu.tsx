@@ -93,7 +93,7 @@ export default function Menu() {
         <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
           <div className="layout-container flex h-full grow flex-col">
             <Header variant="menu" />
-            <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 md:px-10 py-6 space-y-8 pb-32">
+            <main className="flex-1 max-w-300 mx-auto w-full px-4 md:px-10 py-6 space-y-8 pb-32">
               <div className="flex justify-center items-center py-20">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
               </div>
@@ -109,14 +109,14 @@ export default function Menu() {
       <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
         <div className="layout-container flex h-full grow flex-col">
           <Header variant="menu" />
-          <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 md:px-10 py-6 space-y-8 pb-32">
+          <main className="flex-1 max-w-300 mx-auto w-full px-4 md:px-10 py-6 space-y-8 pb-32">
             {/* Category Tabs - Text only, no icons */}
             <section>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold">Categories</h3>
                 <button className="text-primary text-sm font-semibold">View All</button>
               </div>
-              <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+              <div className="flex no-scrollbar gap-4 overflow-x-auto pb-2 scrollbar-hide">
                 {displayCategories.map((category) => (
                   <button 
                     key={category.id || 'all'}
