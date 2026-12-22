@@ -1,4 +1,3 @@
-import dotenv from "dotenv";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 export default defineConfig({
@@ -8,7 +7,6 @@ export default defineConfig({
 		},
 		globals: true,
 		restoreMocks: true,
-		env: dotenv.config({ path: ".env" }).parsed,
 		hookTimeout: 30000,
 		testTimeout: 30000,
 	},
