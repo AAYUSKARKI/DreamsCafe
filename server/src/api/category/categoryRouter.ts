@@ -9,8 +9,8 @@ import { Role } from "@/generated/prisma/enums";
 import { categoryController } from "./categoryController";
 import {
 	CategoryIdParamSchema,
+	CategoryResponseSchema,
 	CreateCategorySchema,
-	categorySchema,
 	ReorderCategorySchema,
 	ToggleCategorySchema,
 	UpdateCategorySchema,
@@ -19,7 +19,7 @@ import {
 export const categoryRegistry = new OpenAPIRegistry();
 export const categoryRouter: Router = Router();
 
-categoryRegistry.register("Category", categorySchema);
+categoryRegistry.register("Category", CategoryResponseSchema);
 
 const bearerAuth = [{ bearerAuth: [] }];
 const idParam = [
@@ -43,7 +43,7 @@ categoryRegistry.registerPath({
 	tags: ["Category"],
 	security: bearerAuth,
 	responses: createApiResponse(
-		categorySchema.array(),
+		CategoryResponseSchema.array(),
 		"Success",
 		StatusCodes.OK,
 	),
@@ -68,7 +68,7 @@ categoryRegistry.registerPath({
 		},
 	},
 	responses: createApiResponse(
-		categorySchema.array(),
+		CategoryResponseSchema.array(),
 		"Categories reordered",
 		StatusCodes.OK,
 	),
@@ -92,7 +92,7 @@ categoryRegistry.registerPath({
 	summary: "Get all active categories (public)",
 	tags: ["Category"],
 	responses: createApiResponse(
-		categorySchema.array(),
+		CategoryResponseSchema.array(),
 		"Success",
 		StatusCodes.OK,
 	),
@@ -106,7 +106,7 @@ categoryRegistry.registerPath({
 	summary: "Get a category by ID",
 	tags: ["Category"],
 	parameters: idParam,
-	responses: createApiResponse(categorySchema, "Success", StatusCodes.OK),
+	responses: createApiResponse(CategoryResponseSchema, "Success", StatusCodes.OK),
 });
 categoryRouter.get("/:id", categoryController.getCategoryById);
 
@@ -127,7 +127,7 @@ categoryRegistry.registerPath({
 		},
 	},
 	responses: createApiResponse(
-		categorySchema,
+		CategoryResponseSchema,
 		"Category created",
 		StatusCodes.CREATED,
 	),
@@ -154,7 +154,7 @@ categoryRegistry.registerPath({
 		},
 	},
 	responses: createApiResponse(
-		categorySchema,
+		CategoryResponseSchema,
 		"Category updated",
 		StatusCodes.OK,
 	),
@@ -181,7 +181,7 @@ categoryRegistry.registerPath({
 		},
 	},
 	responses: createApiResponse(
-		categorySchema,
+		CategoryResponseSchema,
 		"Status updated",
 		StatusCodes.OK,
 	),
@@ -203,7 +203,7 @@ categoryRegistry.registerPath({
 	security: bearerAuth,
 	parameters: idParam,
 	responses: createApiResponse(
-		categorySchema,
+		CategoryResponseSchema,
 		"Category deleted",
 		StatusCodes.OK,
 	),

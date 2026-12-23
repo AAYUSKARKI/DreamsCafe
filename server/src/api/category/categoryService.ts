@@ -97,9 +97,10 @@ export class CategoryService {
 			}
 
 			const maxOrder = await this.categoryRepository.getMaxOrder();
+
 			const category = await this.categoryRepository.create({
 				...data,
-				order: maxOrder + 1,
+				displayOrder: maxOrder + 1,
 			});
 
 			return ServiceResponse.success(
@@ -253,8 +254,8 @@ export class CategoryService {
 	// ─────────────────────────────────────────────
 
 	async reorder(
-		data: { id: string; order: number }[],
-	): Promise<ServiceResponse<Category[] | null>> {
+	data: { id: string; displayOrder: number }[],
+): Promise<ServiceResponse<Category[] | null>> {
 		try {
 			const ids = data.map((item) => item.id);
 			const existingCount = await this.categoryRepository.countByIds(ids);
