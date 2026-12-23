@@ -9,80 +9,17 @@ datasource db {
 
 generator dbml {
   provider = "prisma-dbml-generator"
-}   
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
 
 enum Role {
   ADMIN
   CASHIER
   USER
 }
-
-model User {
-  id                           String         @id @default(uuid())
-  createdAt                    DateTime       @default(now())
-  updatedAt                    DateTime       @updatedAt
-  deletedAt                    DateTime?
-  name                         String
-  email                        String         @unique
-  password                     String
-  role                         Role           @default(USER)
-  isActive                     Boolean        @default(true)
-  forgotPasswordToken          String?        @unique
-  forgotPasswordTokenExpiresAt DateTime?
-  authVersion                  Int            @default(1)
-  
-  // Relations
-  refreshTokens                RefreshToken[]
-  orders                       Order[]        @relation("CustomerOrders")
-  processedOrders              Order[]        @relation("OrderProcessor")
-
-  @@index([email])
-  @@index([role, isActive])
-}
-
-model RefreshToken {
-  id        String   @id @default(uuid())
-  token     String   @unique
-  userId    String
-  createdAt DateTime @default(now())
-  expiresAt DateTime
-  revoked   Boolean  @default(false)
-  ip        String?
-  userAgent String?
-  version   Int      @default(1)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, revoked])
-}
-
-// --- MENU MANAGEMENT ---
-
-model Category {
-  id        String     @id @default(uuid())
-  name      String     @unique
-  order     Int        @default(0) // To control display order on the app
-  items     MenuItem[]
-  isActive  Boolean    @default(true)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
-}
-
-model MenuItem {
-  id          String      @id @default(uuid())
-  name        String
-  description String?
-  price       Decimal     @db.Decimal(10, 2)
-  image       String
-  isVeg       Boolean     @default(false)
-  isAvailable Boolean     @default(true)
-  categoryId  String
-  category    Category    @relation(fields: [categoryId], references: [id])
-  orderItems  OrderItem[]
-  
-  @@index([categoryId, isAvailable, isVeg])
-}
-
-// --- ORDERING & BILLING ---
 
 enum OrderStatus {
   PENDING
@@ -109,50 +46,212 @@ enum OrderSource {
   POS
 }
 
-model Order {
-  id              String        @id @default(uuid())
-  shortId         Int           @unique @default(autoincrement()) 
-  status          OrderStatus   @default(PENDING)
-  source          OrderSource   @default(DELIVERY)
-  // Financials
-  subTotal        Decimal       @db.Decimal(10, 2)
-  discount        Decimal       @db.Decimal(10, 2) @default(0)
-  grandTotal      Decimal       @db.Decimal(10, 2)
-  
-  paymentMethod   PaymentMethod @default(CASH)
-  paymentStatus   PaymentStatus @default(UNPAID)
+// ==========================================
+// USER MANAGEMENT
+// ==========================================
 
-  // Customer Info (Strictly Authenticated)
-  userId          String?        
-  user            User?          @relation("CustomerOrders", fields: [userId], references: [id])
-  
-  // Mandatory for delivery, but null for POS
-  phone           String?        
-  address         String?        // Mandatory for home delivery
-  orderNote       String?       // Optional: "Gate code", "Call on arrival"
-  
-  processedById   String?       
-  processedBy     User?         @relation("OrderProcessor", fields: [processedById], references: [id], onDelete: SetNull)
-  
-  items           OrderItem[]
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+model User {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  name     String
+  email    String  @unique
+  password String
+  role     Role    @default(USER)
+  isActive Boolean @default(true)
+
+  forgotPasswordToken          String?   @unique
+  forgotPasswordTokenExpiresAt DateTime?
+  authVersion                  Int       @default(1)
+
+  refreshTokens   RefreshToken[]
+  orders          Order[]        @relation("CustomerOrders")
+  processedOrders Order[]        @relation("OrderProcessor")
+
+  @@index([role, isActive])
+}
+
+// ==========================================
+// REFRESH TOKEN MANAGEMENT
+// ==========================================
+
+model RefreshToken {
+  id    String @id @default(uuid())
+  token String @unique
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+
+  ip        String?
+  userAgent String?
+  version   Int     @default(1)
+
+  @@index([userId, revoked])
+}
+
+// ==========================================
+// MENU MANAGEMENT
+// ==========================================
+
+model Category {
+  id String @id @default(uuid())
+
+  name        String  @unique
+  description String?
+
+  displayOrder Int     @default(0)
+  isActive     Boolean @default(true)
+
+  items MenuItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, displayOrder])
+}
+
+model MenuItem {
+  id String @id @default(uuid())
+
+  name        String
+  description String?
+
+  // Base price when no variant is selected.
+  price Decimal @db.Decimal(10, 2)
+
+  image String?
+
+  isVeg       Boolean @default(false)
+  isAvailable Boolean @default(true)
+  isActive    Boolean @default(true)
+
+  displayOrder Int @default(0)
+
+  sku             String? @unique
+  preparationTime Int?
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  variants   MenuItemVariant[]
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId, isActive, isAvailable, displayOrder])
+}
+
+// ==========================================
+// MENU ITEM VARIANTS
+// ==========================================
+
+model MenuItemVariant {
+  id String @id @default(uuid())
+
+  name  String
+  price Decimal @db.Decimal(10, 2)
+
+  isAvailable  Boolean @default(true)
+  displayOrder Int     @default(0)
+
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([menuItemId, name])
+  @@index([menuItemId, isAvailable, displayOrder])
+}
+
+// ==========================================
+// ORDER MANAGEMENT
+// ==========================================
+
+model Order {
+  id      String @id @default(uuid())
+  shortId Int    @unique @default(autoincrement())
+
+  status OrderStatus @default(PENDING)
+  source OrderSource @default(DELIVERY)
+
+  // Financial information
+
+  subTotal   Decimal @db.Decimal(10, 2)
+  discount   Decimal @default(0) @db.Decimal(10, 2)
+  grandTotal Decimal @db.Decimal(10, 2)
+
+  paymentMethod PaymentMethod @default(CASH)
+  paymentStatus PaymentStatus @default(UNPAID)
+
+  // Customer information
+
+  userId String?
+  user   User?   @relation("CustomerOrders", fields: [userId], references: [id], onDelete: SetNull)
+
+  phone     String?
+  address   String?
+  orderNote String?
+
+  // Staff who processed the order
+
+  processedById String?
+  processedBy   User?   @relation("OrderProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+
+  items OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([createdAt])
   @@index([userId])
   @@index([status])
   @@index([source])
+  @@index([paymentStatus])
 }
 
+// ==========================================
+// ORDER ITEMS
+// ==========================================
+
 model OrderItem {
-  id         String   @id @default(uuid())
-  orderId    String
-  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id String @id @default(uuid())
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
   menuItemId String
-  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
-  quantity   Int
-  price      Decimal  @db.Decimal(10, 2) // Price captured at the moment of order
-  notes      String?  // Special instructions per item
-  
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Restrict)
+
+  // Selected flavour, size, or other variant.
+
+  variantId String?
+  variant   MenuItemVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  // Historical snapshots
+
+  itemName    String
+  variantName String?
+
+  quantity Int
+  price    Decimal @db.Decimal(10, 2)
+
+  // Unit price captured when order is placed.
+
+  notes String?
+
+  createdAt DateTime @default(now())
+
   @@index([orderId])
+  @@index([menuItemId])
+  @@index([variantId])
 }
