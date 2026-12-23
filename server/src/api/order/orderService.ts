@@ -14,8 +14,43 @@ import type {
 	OrderQuery,
 	OrderStats,
 	PaginatedOrders,
+	UpdateOrderStatus,
 } from "./orderModel";
 import { OrderRepository } from "./orderRepository";
+
+type OrderStatusValue = NonNullable<UpdateOrderStatus["status"]>;
+
+/** Order fields the service decides before totals are calculated */
+type OrderDraft = Omit<
+	OrderMetadataInput,
+	"subTotal" | "discount" | "grandTotal"
+>;
+
+// ─────────────────────────────────────────────
+// SERIALIZATION (Prisma Decimal → string)
+// ─────────────────────────────────────────────
+
+function serializeOrder<
+	TItem extends { price: Prisma.Decimal },
+	TOrder extends {
+		subTotal: Prisma.Decimal;
+		discount: Prisma.Decimal;
+		grandTotal: Prisma.Decimal;
+	},
+>(order: TOrder & { items: TItem[] }) {
+	const { subTotal, discount, grandTotal, items, ...rest } = order;
+
+	return {
+		...rest,
+		subTotal: subTotal.toFixed(2),
+		discount: discount.toFixed(2),
+		grandTotal: grandTotal.toFixed(2),
+		items: items.map(({ price, ...item }) => ({
+			...item,
+			price: price.toFixed(2),
+		})),
+	};
+}
 
 export class OrderService {
 	private orderRepository: OrderRepository;
@@ -31,27 +66,22 @@ export class OrderService {
 
 	// ─────────────────────────────────────────────
 	// CREATE - DELIVERY (Customer App)
-	//
+	// ─────────────────────────────────────────────
 
 	async createDeliveryOrder(
 		userId: string,
 		data: CreateDeliveryOrder,
 	): Promise<ServiceResponse<Order | null>> {
-		const metadata: Partial<OrderMetadataInput> = {
+		return this.processOrderCreation(userId, data.items, {
 			source: "DELIVERY",
 			phone: data.phone,
 			address: data.address,
 			orderNote: data.orderNote ?? null,
+			paymentMethod: data.paymentMethod,
 			status: "PENDING",
 			paymentStatus: "UNPAID",
-		};
-
-		return this.processOrderCreation(
-			userId,
-			data.items,
-			metadata,
-			data.paymentMethod,
-		);
+			processedById: null,
+		});
 	}
 
 	// ─────────────────────────────────────────────
@@ -62,35 +92,30 @@ export class OrderService {
 		staffId: string,
 		data: CreatePosOrder,
 	): Promise<ServiceResponse<Order | null>> {
-		const metadata: Partial<OrderMetadataInput> = {
+		return this.processOrderCreation(null, data.items, {
 			source: "POS",
 			phone: null,
 			address: null,
 			orderNote: null,
-			status: "COMPLETED", // POS orders are usually served immediately
-			paymentStatus: "PAID", // POS is usually paid at counter
-			processedById: staffId, // Track which cashier handled it
-		};
-		return this.processOrderCreation(
-			null,
-			data.items,
-			metadata,
-			data.paymentMethod,
-		);
+			paymentMethod: data.paymentMethod,
+			status: "COMPLETED", // served immediately
+			paymentStatus: "PAID", // paid at counter
+			processedById: staffId,
+		});
 	}
 
 	// ─────────────────────────────────────────────
-	// INTERNAL CORE LOGIC (DRY)
+	// INTERNAL CORE LOGIC
 	// ─────────────────────────────────────────────
 
 	private async processOrderCreation(
 		userId: string | null,
 		items: OrderItemRequest[],
-		meta: Partial<OrderMetadataInput>,
-		paymentMethod: any,
+		draft: OrderDraft,
 	): Promise<ServiceResponse<Order | null>> {
 		try {
-			const menuItemIds = items.map((item) => item.menuItemId);
+			// The same menu item can appear twice with different variants
+			const menuItemIds = [...new Set(items.map((item) => item.menuItemId))];
 			const menuItems =
 				await this.menuItemRepository.findAvailableByIds(menuItemIds);
 
@@ -103,44 +128,55 @@ export class OrderService {
 			}
 
 			const menuItemMap = new Map(menuItems.map((m) => [m.id, m]));
-			let totalAmount = new Prisma.Decimal(0);
+			const orderItemsData: OrderItemInput[] = [];
+			let subTotal = new Prisma.Decimal(0);
 
-			const orderItemsData: OrderItemInput[] = items.map((item) => {
+			for (const item of items) {
 				const menuItem = menuItemMap.get(item.menuItemId)!;
-				const unitPrice = new Prisma.Decimal(menuItem.price);
-				totalAmount = totalAmount.add(unitPrice.mul(item.quantity));
+				const variant = item.variantId
+					? menuItem.variants.find(
+							(v) => v.id === item.variantId && v.isAvailable,
+						)
+					: undefined;
 
-				return {
+				// Rejects unknown variants and variants of another menu item
+				if (item.variantId && !variant) {
+					return ServiceResponse.failure(
+						`Selected option for ${menuItem.name} is unavailable`,
+						null,
+						StatusCodes.BAD_REQUEST,
+					);
+				}
+
+				// A variant price replaces the base price
+				const unitPrice = new Prisma.Decimal(variant?.price ?? menuItem.price);
+				subTotal = subTotal.add(unitPrice.mul(item.quantity));
+
+				orderItemsData.push({
 					menuItemId: item.menuItemId,
+					variantId: variant?.id ?? null,
+					itemName: menuItem.name,
+					variantName: variant?.name ?? null,
 					quantity: item.quantity,
-					price: unitPrice,
+					price: unitPrice.toFixed(2),
 					notes: item.notes ?? null,
-				};
-			});
-
-			const finalMetadata: OrderMetadataInput = {
-				source: meta.source!,
-				phone: meta.phone ?? null,
-				address: meta.address ?? null,
-				orderNote: meta.orderNote ?? null,
-				paymentMethod: paymentMethod,
-				status: meta.status || "PENDING",
-				paymentStatus: meta.paymentStatus || "UNPAID",
-				subTotal: totalAmount,
-				discount: new Prisma.Decimal(0),
-				grandTotal: totalAmount,
-				processedById: meta.processedById ?? null,
-			};
+				});
+			}
 
 			const order = await this.orderRepository.createOrder(
 				userId,
-				finalMetadata,
+				{
+					...draft,
+					subTotal: subTotal.toFixed(2),
+					discount: "0.00",
+					grandTotal: subTotal.toFixed(2),
+				},
 				orderItemsData,
 			);
 
 			return ServiceResponse.success(
 				"Order placed",
-				order,
+				serializeOrder(order),
 				StatusCodes.CREATED,
 			);
 		} catch (error) {
@@ -160,16 +196,11 @@ export class OrderService {
 	async getOrderById(id: string): Promise<ServiceResponse<Order | null>> {
 		try {
 			const order = await this.orderRepository.findById(id);
-			if (!order)
-				return ServiceResponse.failure(
-					"Order not found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
+			if (!order) return this.notFound();
 
 			return ServiceResponse.success(
 				"Order retrieved successfully",
-				order,
+				serializeOrder(order),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -187,16 +218,11 @@ export class OrderService {
 	): Promise<ServiceResponse<Order | null>> {
 		try {
 			const order = await this.orderRepository.findByShortId(shortId);
-			if (!order)
-				return ServiceResponse.failure(
-					"Order not found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
+			if (!order) return this.notFound();
 
 			return ServiceResponse.success(
 				"Order retrieved successfully",
-				order,
+				serializeOrder(order),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -214,9 +240,10 @@ export class OrderService {
 	): Promise<ServiceResponse<Order[] | null>> {
 		try {
 			const orders = await this.orderRepository.getUserOrderHistory(userId);
+
 			return ServiceResponse.success(
 				"Order history retrieved successfully",
-				orders,
+				orders.map((order) => serializeOrder(order)),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -237,10 +264,11 @@ export class OrderService {
 		query: OrderQuery,
 	): Promise<ServiceResponse<PaginatedOrders | null>> {
 		try {
-			const result = await this.orderRepository.findAll(query);
+			const { data, meta } = await this.orderRepository.findAll(query);
+
 			return ServiceResponse.success(
 				"Orders retrieved successfully",
-				result,
+				{ data: data.map((order) => serializeOrder(order)), meta },
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -279,35 +307,31 @@ export class OrderService {
 
 	async updateOrderStatus(
 		orderId: string,
-		status: string,
+		status: OrderStatusValue,
 		actorId: string,
 	): Promise<ServiceResponse<Order | null>> {
 		try {
 			const existing = await this.orderRepository.findById(orderId);
-			if (!existing)
-				return ServiceResponse.failure(
-					"Order not found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
+			if (!existing) return this.notFound();
 
-			// Guard: cannot modify terminal orders
 			if (existing.status === "COMPLETED" || existing.status === "CANCELLED") {
-				return ServiceResponse.failure(
+				return this.conflict(
 					`Cannot update a ${existing.status.toLowerCase()} order`,
-					null,
-					StatusCodes.CONFLICT,
 				);
 			}
 
+			if (status === "CANCELLED" && existing.paymentStatus === "PAID") {
+				return this.conflict("Paid orders must be refunded instead");
+			}
+
 			const updated = await this.orderRepository.updateStatus(orderId, {
-				status: status as any,
+				status,
 				processedById: actorId,
 			});
 
 			return ServiceResponse.success(
 				"Order status updated",
-				updated,
+				serializeOrder(updated),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -326,19 +350,17 @@ export class OrderService {
 	): Promise<ServiceResponse<Order | null>> {
 		try {
 			const existing = await this.orderRepository.findById(orderId);
-			if (!existing)
-				return ServiceResponse.failure(
-					"Order not found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
+			if (!existing) return this.notFound();
 
 			if (existing.paymentStatus === "PAID") {
-				return ServiceResponse.failure(
-					"Order is already marked as paid",
-					null,
-					StatusCodes.CONFLICT,
-				);
+				return this.conflict("Order is already marked as paid");
+			}
+
+			if (
+				existing.paymentStatus === "REFUNDED" ||
+				existing.status === "CANCELLED"
+			) {
+				return this.conflict("Cannot take payment for this order");
 			}
 
 			const updated = await this.orderRepository.updateStatus(orderId, {
@@ -349,7 +371,7 @@ export class OrderService {
 
 			return ServiceResponse.success(
 				"Payment recorded",
-				updated,
+				serializeOrder(updated),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -369,12 +391,7 @@ export class OrderService {
 	): Promise<ServiceResponse<Order | null>> {
 		try {
 			const existing = await this.orderRepository.findById(orderId);
-			if (!existing)
-				return ServiceResponse.failure(
-					"Order not found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
+			if (!existing) return this.notFound();
 
 			// Users can only cancel their own PENDING orders
 			if (requesterRole === "USER" && existing.userId !== requesterId) {
@@ -386,19 +403,17 @@ export class OrderService {
 			}
 
 			if (existing.status === "COMPLETED" || existing.status === "CANCELLED") {
-				return ServiceResponse.failure(
+				return this.conflict(
 					`Cannot cancel a ${existing.status.toLowerCase()} order`,
-					null,
-					StatusCodes.CONFLICT,
 				);
 			}
 
 			if (requesterRole === "USER" && existing.status !== "PENDING") {
-				return ServiceResponse.failure(
-					"You can only cancel pending orders",
-					null,
-					StatusCodes.CONFLICT,
-				);
+				return this.conflict("You can only cancel pending orders");
+			}
+
+			if (existing.paymentStatus === "PAID") {
+				return this.conflict("Paid orders must be refunded instead");
 			}
 
 			const updated = await this.orderRepository.updateStatus(orderId, {
@@ -407,7 +422,7 @@ export class OrderService {
 
 			return ServiceResponse.success(
 				"Order cancelled",
-				updated,
+				serializeOrder(updated),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -426,25 +441,20 @@ export class OrderService {
 	): Promise<ServiceResponse<Order | null>> {
 		try {
 			const existing = await this.orderRepository.findById(orderId);
-			if (!existing)
-				return ServiceResponse.failure(
-					"Order not found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
+			if (!existing) return this.notFound();
 
 			if (existing.status === "COMPLETED" || existing.status === "CANCELLED") {
-				return ServiceResponse.failure(
-					"Cannot apply discount to a terminal order",
-					null,
-					StatusCodes.CONFLICT,
-				);
+				return this.conflict("Cannot apply discount to a terminal order");
 			}
 
-			const discountDecimal = new Prisma.Decimal(body.discount);
+			if (existing.paymentStatus !== "UNPAID") {
+				return this.conflict("Discounts can only be applied to unpaid orders");
+			}
+
+			const discount = new Prisma.Decimal(body.discount).toDecimalPlaces(2);
 			const subTotal = new Prisma.Decimal(existing.subTotal);
 
-			if (discountDecimal.greaterThan(subTotal)) {
+			if (discount.greaterThan(subTotal)) {
 				return ServiceResponse.failure(
 					"Discount cannot exceed order subtotal",
 					null,
@@ -452,16 +462,15 @@ export class OrderService {
 				);
 			}
 
-			const grandTotal = subTotal.sub(discountDecimal);
 			const updated = await this.orderRepository.applyDiscount(
 				orderId,
-				discountDecimal,
-				grandTotal,
+				discount,
+				subTotal.sub(discount),
 			);
 
 			return ServiceResponse.success(
 				"Discount applied",
-				updated,
+				serializeOrder(updated),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -477,19 +486,10 @@ export class OrderService {
 	async refundOrder(orderId: string): Promise<ServiceResponse<Order | null>> {
 		try {
 			const existing = await this.orderRepository.findById(orderId);
-			if (!existing)
-				return ServiceResponse.failure(
-					"Order not found",
-					null,
-					StatusCodes.NOT_FOUND,
-				);
+			if (!existing) return this.notFound();
 
 			if (existing.paymentStatus !== "PAID") {
-				return ServiceResponse.failure(
-					"Only paid orders can be refunded",
-					null,
-					StatusCodes.CONFLICT,
-				);
+				return this.conflict("Only paid orders can be refunded");
 			}
 
 			const updated = await this.orderRepository.updateStatus(orderId, {
@@ -497,7 +497,11 @@ export class OrderService {
 				status: "CANCELLED",
 			});
 
-			return ServiceResponse.success("Order refunded", updated, StatusCodes.OK);
+			return ServiceResponse.success(
+				"Order refunded",
+				serializeOrder(updated),
+				StatusCodes.OK,
+			);
 		} catch (error) {
 			logger.error("Error refunding order:", error);
 			return ServiceResponse.failure(
@@ -506,6 +510,22 @@ export class OrderService {
 				StatusCodes.INTERNAL_SERVER_ERROR,
 			);
 		}
+	}
+
+	// ─────────────────────────────────────────────
+	// HELPERS
+	// ─────────────────────────────────────────────
+
+	private notFound(): ServiceResponse<null> {
+		return ServiceResponse.failure(
+			"Order not found",
+			null,
+			StatusCodes.NOT_FOUND,
+		);
+	}
+
+	private conflict(message: string): ServiceResponse<null> {
+		return ServiceResponse.failure(message, null, StatusCodes.CONFLICT);
 	}
 }
 

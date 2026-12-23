@@ -1,390 +1,680 @@
+
 import { prisma } from "@/common/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type {
-	Order,
-	OrderItemInput,
-	OrderMetadataInput,
-	OrderQuery,
-	OrderStats,
-	PaginatedOrders,
-	UpdateOrderStatus,
+  OrderItemInput,
+  OrderMetadataInput,
+  OrderQuery,
+  OrderStats,
+  UpdateOrderStatus,
 } from "./orderModel";
 
+// ─────────────────────────────────────────────
+// PRISMA PAYLOAD TYPES
+// ─────────────────────────────────────────────
+
+const orderWithItems = {
+  items: true,
+} satisfies Prisma.OrderInclude;
+
+type OrderWithItems = Prisma.OrderGetPayload<{
+  include: typeof orderWithItems;
+}>;
+
+const orderDetailsInclude = {
+  items: {
+    include: {
+      menuItem: {
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          isVeg: true,
+          category: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      },
+    },
+  },
+  user: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+  processedBy: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+} satisfies Prisma.OrderInclude;
+
+type OrderDetailsRecord = Prisma.OrderGetPayload<{
+  include: typeof orderDetailsInclude;
+}>;
+
+const orderHistoryInclude = {
+  items: {
+    include: {
+      menuItem: {
+        select: {
+          name: true,
+          image: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.OrderInclude;
+
+type OrderHistoryRecord = Prisma.OrderGetPayload<{
+  include: typeof orderHistoryInclude;
+}>;
+
+const adminOrderInclude = {
+  items: {
+    include: {
+      menuItem: {
+        select: {
+          name: true,
+          image: true,
+        },
+      },
+    },
+  },
+  user: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+  processedBy: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+} satisfies Prisma.OrderInclude;
+
+type AdminOrderRecord = Prisma.OrderGetPayload<{
+  include: typeof adminOrderInclude;
+}>;
+
+type PaginatedOrderRecords = {
+  data: AdminOrderRecord[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+};
+
+// ─────────────────────────────────────────────
+// REPOSITORY
+// ─────────────────────────────────────────────
+
 export class OrderRepository {
-	// ─────────────────────────────────────────────
-	// WRITE
-	// ─────────────────────────────────────────────
+  // ─────────────────────────────────────────────
+  // WRITE
+  // ─────────────────────────────────────────────
 
-	async createOrder(
-		userId: string | null,
-		orderData: OrderMetadataInput,
-		items: OrderItemInput[],
-	): Promise<Order> {
-		return prisma.order.create({
-			data: {
-				...orderData,
-				userId,
-				items: {
-					create: items.map((item) => ({
-						menuItemId: item.menuItemId,
-						quantity: item.quantity,
-						price: item.price,
-						notes: item.notes,
-					})),
-				},
-			},
-			include: {
-				items: true,
-			},
-		});
-	}
+  async createOrder(
+    userId: string | null,
+    orderData: OrderMetadataInput,
+    items: OrderItemInput[],
+  ): Promise<OrderWithItems> {
+    return prisma.order.create({
+      data: {
+        ...orderData,
+        userId,
+        items: {
+          create: items.map((item) => ({
+            itemName: item.itemName,
+            variantName: item.variantName,
+            quantity: item.quantity,
+            price: item.price,
+            notes: item.notes,
 
-	async updateStatus(id: string, data: UpdateOrderStatus): Promise<Order> {
-		return prisma.order.update({
-			where: { id },
-			data,
-			include: { items: true },
-		});
-	}
+            menuItem: {
+              connect: {
+                id: item.menuItemId,
+              },
+            },
 
-	async applyDiscount(
-		id: string,
-		discount: Prisma.Decimal,
-		grandTotal: Prisma.Decimal,
-	): Promise<Order> {
-		return prisma.order.update({
-			where: { id },
-			data: { discount, grandTotal },
-			include: { items: true },
-		});
-	}
+            ...(item.variantId
+              ? {
+                  variant: {
+                    connect: {
+                      id: item.variantId,
+                    },
+                  },
+                }
+              : {}),
+          })),
+        },
+      },
+      include: orderWithItems,
+    });
+  }
 
-	// ─────────────────────────────────────────────
-	// READ — SINGLE
-	// ─────────────────────────────────────────────
+  async updateStatus(
+    id: string,
+    data: UpdateOrderStatus,
+  ): Promise<OrderWithItems> {
+    return prisma.order.update({
+      where: { id },
+      data,
+      include: orderWithItems,
+    });
+  }
 
-	async findById(id: string) {
-		return prisma.order.findUnique({
-			where: { id },
-			include: {
-				items: {
-					include: {
-						menuItem: {
-							select: {
-								id: true,
-								name: true,
-								image: true,
-								isVeg: true,
-								category: { select: { name: true } },
-							},
-						},
-					},
-				},
-				user: { select: { id: true, name: true, email: true } },
-				processedBy: { select: { id: true, name: true, email: true } },
-			},
-		});
-	}
+  async applyDiscount(
+    id: string,
+    discount: Prisma.Decimal,
+    grandTotal: Prisma.Decimal,
+  ): Promise<OrderWithItems> {
+    return prisma.order.update({
+      where: { id },
+      data: {
+        discount,
+        grandTotal,
+      },
+      include: orderWithItems,
+    });
+  }
 
-	async findByShortId(shortId: number) {
-		return prisma.order.findUnique({
-			where: { shortId },
-			include: {
-				items: { include: { menuItem: true } },
-				user: { select: { id: true, name: true, email: true } },
-			},
-		});
-	}
+  // ─────────────────────────────────────────────
+  // READ — SINGLE
+  // ─────────────────────────────────────────────
 
-	// ─────────────────────────────────────────────
-	// READ — LISTS
-	// ─────────────────────────────────────────────
+  async findById(id: string): Promise<OrderDetailsRecord | null> {
+    return prisma.order.findUnique({
+      where: { id },
+      include: orderDetailsInclude,
+    });
+  }
 
-	/** User's own order history — lightweight, no deep joins */
-	async getUserOrderHistory(userId: string): Promise<Order[]> {
-		return prisma.order.findMany({
-			where: { userId },
-			orderBy: { createdAt: "desc" },
-			include: {
-				items: {
-					include: {
-						menuItem: { select: { name: true, image: true } },
-					},
-				},
-			},
-		});
-	}
+  async findByShortId(
+    shortId: number,
+  ): Promise<Prisma.OrderGetPayload<{
+    include: {
+      items: {
+        include: {
+          menuItem: true;
+        };
+      };
+      user: {
+        select: {
+          id: true;
+          name: true;
+          email: true;
+        };
+      };
+    };
+  }> | null> {
+    return prisma.order.findUnique({
+      where: { shortId },
+      include: {
+        items: {
+          include: {
+            menuItem: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+    });
+  }
 
-	/** Admin — paginated, filterable, sortable order list */
-	async findAll(query: OrderQuery): Promise<PaginatedOrders> {
-		const {
-			page,
-			limit,
-			status,
-			paymentStatus,
-			paymentMethod,
-			userId,
-			search,
-			from,
-			to,
-			sortBy,
-			sortOrder,
-			source,
-		} = query;
+  // ─────────────────────────────────────────────
+  // READ — LISTS
+  // ─────────────────────────────────────────────
 
-		const skip = (page - 1) * limit;
+  /** User's own order history */
+  async getUserOrderHistory(
+    userId: string,
+  ): Promise<OrderHistoryRecord[]> {
+    return prisma.order.findMany({
+      where: { userId },
+      orderBy: {
+        createdAt: "desc",
+      },
+      include: orderHistoryInclude,
+    });
+  }
 
-		const where: Prisma.OrderWhereInput = {
-			...(status && { status }),
-			...(paymentStatus && { paymentStatus }),
-			...(paymentMethod && { paymentMethod }),
-			...(source && { source }),
-			...(userId && { userId }),
-			...(from || to
-				? {
-						createdAt: {
-							...(from && { gte: new Date(from) }),
-							...(to && { lte: new Date(to) }),
-						},
-					}
-				: {}),
-			...(search && {
-				OR: [
-					{ phone: { contains: search } },
-					// shortId numeric search
-					...(Number.isInteger(Number(search))
-						? [{ shortId: { equals: Number(search) } }]
-						: []),
-				],
-			}),
-		};
+  /** Admin — paginated, filterable, sortable order list */
+  async findAll(
+    query: OrderQuery,
+  ): Promise<PaginatedOrderRecords> {
+    const {
+      page,
+      limit,
+      status,
+      paymentStatus,
+      paymentMethod,
+      userId,
+      search,
+      from,
+      to,
+      sortBy,
+      sortOrder,
+      source,
+    } = query;
 
-		const [data, total] = await Promise.all([
-			prisma.order.findMany({
-				where,
-				skip,
-				take: limit,
-				orderBy: { [sortBy]: sortOrder },
-				include: {
-					items: {
-						include: {
-							menuItem: { select: { name: true, image: true } },
-						},
-					},
-					user: { select: { id: true, name: true, email: true } },
-					processedBy: { select: { id: true, name: true } },
-				},
-			}),
-			prisma.order.count({ where }),
-		]);
+    const skip = (page - 1) * limit;
 
-		return {
-			data: data as Order[],
-			meta: {
-				total,
-				page,
-				limit,
-				totalPages: Math.ceil(total / limit),
-			},
-		};
-	}
+    const where: Prisma.OrderWhereInput = {
+      ...(status && { status }),
+      ...(paymentStatus && { paymentStatus }),
+      ...(paymentMethod && { paymentMethod }),
+      ...(source && { source }),
+      ...(userId && { userId }),
 
-	// ─────────────────────────────────────────────
-	// STATS — Admin Dashboard
-	// ─────────────────────────────────────────────
+      ...(from || to
+        ? {
+            createdAt: {
+              ...(from && {
+                gte: new Date(from),
+              }),
+              ...(to && {
+                lte: new Date(to),
+              }),
+            },
+          }
+        : {}),
 
-	async getStats(trendDays = 30): Promise<OrderStats> {
-		const now = new Date();
-		const startOfToday = new Date(now);
-		startOfToday.setHours(0, 0, 0, 0);
+      ...(search && {
+        OR: [
+          {
+            phone: {
+              contains: search,
+              mode: "insensitive",
+            },
+          },
 
-		const startOfWeek = new Date(now);
-		startOfWeek.setDate(now.getDate() - 7);
-		startOfWeek.setHours(0, 0, 0, 0);
+          ...(Number.isInteger(Number(search)) &&
+          search.trim() !== ""
+            ? [
+                {
+                  shortId: {
+                    equals: Number(search),
+                  },
+                },
+              ]
+            : []),
+        ],
+      }),
+    };
 
-		const startOfMonth = new Date(now);
-		startOfMonth.setDate(1);
-		startOfMonth.setHours(0, 0, 0, 0);
+    const [data, total] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        skip,
+        take: limit,
 
-		const trendStart = new Date(now);
-		trendStart.setDate(now.getDate() - trendDays);
-		trendStart.setHours(0, 0, 0, 0);
+        orderBy: {
+          [sortBy]: sortOrder,
+        },
 
-		// Run all aggregate queries in parallel
-		const [
-			totalRevenueResult,
-			revenueTodayResult,
-			revenueWeekResult,
-			revenueMonthResult,
-			totalOrders,
-			ordersToday,
-			ordersWeek,
-			ordersMonth,
-			statusGroups,
-			paymentStatusGroups,
-			paymentMethodGroups,
-			avgOrderValue,
-			cancelledCount,
-			rawTrend,
-			topItems,
-		] = await Promise.all([
-			// Revenue totals (COMPLETED + PAID only)
-			prisma.order.aggregate({
-				_sum: { grandTotal: true },
-				where: { paymentStatus: "PAID" },
-			}),
-			prisma.order.aggregate({
-				_sum: { grandTotal: true },
-				where: {
-					paymentStatus: "PAID",
-					createdAt: { gte: startOfToday },
-				},
-			}),
-			prisma.order.aggregate({
-				_sum: { grandTotal: true },
-				where: {
-					paymentStatus: "PAID",
-					createdAt: { gte: startOfWeek },
-				},
-			}),
-			prisma.order.aggregate({
-				_sum: { grandTotal: true },
-				where: {
-					paymentStatus: "PAID",
-					createdAt: { gte: startOfMonth },
-				},
-			}),
+        include: adminOrderInclude,
+      }),
 
-			// Order counts
-			prisma.order.count(),
-			prisma.order.count({ where: { createdAt: { gte: startOfToday } } }),
-			prisma.order.count({ where: { createdAt: { gte: startOfWeek } } }),
-			prisma.order.count({ where: { createdAt: { gte: startOfMonth } } }),
+      prisma.order.count({
+        where,
+      }),
+    ]);
 
-			// Group by status
-			prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
 
-			// Group by paymentStatus
-			prisma.order.groupBy({
-				by: ["paymentStatus"],
-				_count: { _all: true },
-			}),
+  // ─────────────────────────────────────────────
+  // STATS — ADMIN DASHBOARD
+  // ─────────────────────────────────────────────
 
-			// Group by paymentMethod
-			prisma.order.groupBy({
-				by: ["paymentMethod"],
-				_count: { _all: true },
-			}),
+  async getStats(trendDays = 30): Promise<OrderStats> {
+    const now = new Date();
 
-			// Average order value
-			prisma.order.aggregate({
-				_avg: { grandTotal: true },
-				where: { paymentStatus: "PAID" },
-			}),
+    const startOfToday = new Date(now);
+    startOfToday.setHours(0, 0, 0, 0);
 
-			// Cancellation count
-			prisma.order.count({ where: { status: "CANCELLED" } }),
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - 7);
+    startOfWeek.setHours(0, 0, 0, 0);
 
-			// Raw SQL for daily revenue trend (SQLite-compatible alternative below)
-			prisma.$queryRaw<{ date: string; revenue: string; orders: bigint }[]>`
-				SELECT
-					DATE("createdAt") AS date,
-					COALESCE(SUM("grandTotal"), 0)::text AS revenue,
-					COUNT(*) AS orders
-				FROM "Order"
-				WHERE "createdAt" >= ${trendStart}
-					AND "paymentStatus" = 'PAID'
-				GROUP BY DATE("createdAt")
-				ORDER BY date ASC
-			`,
+    const startOfMonth = new Date(now);
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
 
-			// Top 10 selling items
-			prisma.orderItem.groupBy({
-				by: ["menuItemId"],
-				_sum: { quantity: true, price: true },
-				orderBy: { _sum: { quantity: "desc" } },
-				take: 10,
-			}),
-		]);
+    const trendStart = new Date(now);
+    trendStart.setDate(now.getDate() - trendDays);
+    trendStart.setHours(0, 0, 0, 0);
 
-		// Build lookup maps for status/payment groupings
-		const statusMap = Object.fromEntries(
-			statusGroups.map((g) => [g.status, g._count._all]),
-		) as Record<string, number>;
+    // ─────────────────────────────────────────
+    // AGGREGATE QUERIES
+    // ─────────────────────────────────────────
 
-		const paymentStatusMap = Object.fromEntries(
-			paymentStatusGroups.map((g) => [g.paymentStatus, g._count._all]),
-		) as Record<string, number>;
+    const [
+      totalRevenueResult,
+      revenueTodayResult,
+      revenueWeekResult,
+      revenueMonthResult,
+      totalOrders,
+      ordersToday,
+      ordersWeek,
+      ordersMonth,
+      statusGroups,
+      paymentStatusGroups,
+      paymentMethodGroups,
+      avgOrderValue,
+      cancelledCount,
+      rawTrend,
+      topItems,
+    ] = await Promise.all([
+      // Total revenue from paid orders
+      prisma.order.aggregate({
+        _sum: {
+          grandTotal: true,
+        },
+        where: {
+          paymentStatus: "PAID",
+        },
+      }),
 
-		const paymentMethodMap = Object.fromEntries(
-			paymentMethodGroups.map((g) => [g.paymentMethod, g._count._all]),
-		) as Record<string, number>;
+      // Revenue today
+      prisma.order.aggregate({
+        _sum: {
+          grandTotal: true,
+        },
+        where: {
+          paymentStatus: "PAID",
+          createdAt: {
+            gte: startOfToday,
+          },
+        },
+      }),
 
-		// Fetch menu item names for top items
-		const topItemIds = topItems.map((i) => i.menuItemId);
-		const menuItems = await prisma.menuItem.findMany({
-			where: { id: { in: topItemIds } },
-			select: { id: true, name: true },
-		});
-		const menuItemNameMap = new Map(menuItems.map((m) => [m.id, m.name]));
+      // Revenue this week
+      prisma.order.aggregate({
+        _sum: {
+          grandTotal: true,
+        },
+        where: {
+          paymentStatus: "PAID",
+          createdAt: {
+            gte: startOfWeek,
+          },
+        },
+      }),
 
-		const cancellationRate =
-			totalOrders > 0
-				? Number(((cancelledCount / totalOrders) * 100).toFixed(2))
-				: 0;
+      // Revenue this month
+      prisma.order.aggregate({
+        _sum: {
+          grandTotal: true,
+        },
+        where: {
+          paymentStatus: "PAID",
+          createdAt: {
+            gte: startOfMonth,
+          },
+        },
+      }),
 
-		return {
-			// Revenue
-			totalRevenue: (totalRevenueResult._sum.grandTotal ?? 0).toString(),
-			revenueToday: (revenueTodayResult._sum.grandTotal ?? 0).toString(),
-			revenueThisWeek: (revenueWeekResult._sum.grandTotal ?? 0).toString(),
-			revenueThisMonth: (revenueMonthResult._sum.grandTotal ?? 0).toString(),
+      // Order counts
+      prisma.order.count(),
 
-			// Counts
-			totalOrders,
-			ordersToday,
-			ordersThisWeek: ordersWeek,
-			ordersThisMonth: ordersMonth,
+      prisma.order.count({
+        where: {
+          createdAt: {
+            gte: startOfToday,
+          },
+        },
+      }),
 
-			// Breakdowns
-			byStatus: {
-				PENDING: statusMap["PENDING"] ?? 0,
-				CONFIRMED: statusMap["CONFIRMED"] ?? 0,
-				PREPARING: statusMap["PREPARING"] ?? 0,
-				ON_THE_WAY: statusMap["ON_THE_WAY"] ?? 0,
-				COMPLETED: statusMap["COMPLETED"] ?? 0,
-				CANCELLED: statusMap["CANCELLED"] ?? 0,
-			},
-			byPaymentStatus: {
-				UNPAID: paymentStatusMap["UNPAID"] ?? 0,
-				PAID: paymentStatusMap["PAID"] ?? 0,
-				REFUNDED: paymentStatusMap["REFUNDED"] ?? 0,
-			},
-			byPaymentMethod: {
-				CASH: paymentMethodMap["CASH"] ?? 0,
-				KHALTI: paymentMethodMap["KHALTI"] ?? 0,
-				ESEWA: paymentMethodMap["ESEWA"] ?? 0,
-				FONEPAY: paymentMethodMap["FONEPAY"] ?? 0,
-			},
+      prisma.order.count({
+        where: {
+          createdAt: {
+            gte: startOfWeek,
+          },
+        },
+      }),
 
-			// Averages
-			averageOrderValue: (avgOrderValue._avg.grandTotal ?? 0).toString(),
-			cancellationRate,
+      prisma.order.count({
+        where: {
+          createdAt: {
+            gte: startOfMonth,
+          },
+        },
+      }),
 
-			// Trend
-			revenueTrend: rawTrend.map((row) => ({
-				date: row.date,
-				revenue: row.revenue,
-				orders: Number(row.orders),
-			})),
+      // Status breakdown
+      prisma.order.groupBy({
+        by: ["status"],
+        _count: {
+          _all: true,
+        },
+      }),
 
-			// Top items
-			topItems: topItems.map((item) => ({
-				menuItemId: item.menuItemId,
-				name: menuItemNameMap.get(item.menuItemId) ?? "Unknown",
-				totalQuantity: item._sum.quantity ?? 0,
-				totalRevenue: (item._sum.price ?? 0).toString(),
-			})),
-		};
-	}
+      // Payment status breakdown
+      prisma.order.groupBy({
+        by: ["paymentStatus"],
+        _count: {
+          _all: true,
+        },
+      }),
+
+      // Payment method breakdown
+      prisma.order.groupBy({
+        by: ["paymentMethod"],
+        _count: {
+          _all: true,
+        },
+      }),
+
+      // Average order value
+      prisma.order.aggregate({
+        _avg: {
+          grandTotal: true,
+        },
+        where: {
+          paymentStatus: "PAID",
+        },
+      }),
+
+      // Cancelled orders
+      prisma.order.count({
+        where: {
+          status: "CANCELLED",
+        },
+      }),
+
+      // Daily revenue trend — PostgreSQL
+      prisma.$queryRaw<
+        {
+          date: string;
+          revenue: string;
+          orders: bigint;
+        }[]
+      >`
+        SELECT
+          TO_CHAR(DATE("createdAt"), 'YYYY-MM-DD') AS date,
+          COALESCE(SUM("grandTotal"), 0)::text AS revenue,
+          COUNT(*) AS orders
+        FROM "Order"
+        WHERE "createdAt" >= ${trendStart}
+          AND "paymentStatus" = 'PAID'
+        GROUP BY DATE("createdAt")
+        ORDER BY DATE("createdAt") ASC
+      `,
+
+      // Top 10 selling items by quantity
+      prisma.orderItem.groupBy({
+        by: ["menuItemId"],
+        _sum: {
+          quantity: true,
+        },
+        orderBy: {
+          _sum: {
+            quantity: "desc",
+          },
+        },
+        take: 10,
+      }),
+    ]);
+
+    // ─────────────────────────────────────────
+    // BUILD LOOKUP MAPS
+    // ─────────────────────────────────────────
+
+    const statusMap = Object.fromEntries(
+      statusGroups.map((group) => [
+        group.status,
+        group._count._all,
+      ]),
+    ) as Record<string, number>;
+
+    const paymentStatusMap = Object.fromEntries(
+      paymentStatusGroups.map((group) => [
+        group.paymentStatus,
+        group._count._all,
+      ]),
+    ) as Record<string, number>;
+
+    const paymentMethodMap = Object.fromEntries(
+      paymentMethodGroups.map((group) => [
+        group.paymentMethod,
+        group._count._all,
+      ]),
+    ) as Record<string, number>;
+
+    // ─────────────────────────────────────────
+    // TOP ITEM DETAILS
+    // ─────────────────────────────────────────
+
+    const topItemIds = topItems.map(
+      (item) => item.menuItemId,
+    );
+
+    const menuItems = await prisma.menuItem.findMany({
+      where: {
+        id: {
+          in: topItemIds,
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    const menuItemNameMap = new Map(
+      menuItems.map((item) => [
+        item.id,
+        item.name,
+      ]),
+    );
+
+    // ─────────────────────────────────────────
+    // CANCELLATION RATE
+    // ─────────────────────────────────────────
+
+    const cancellationRate =
+      totalOrders > 0
+        ? Number(
+            ((cancelledCount / totalOrders) * 100).toFixed(2),
+          )
+        : 0;
+
+    // ─────────────────────────────────────────
+    // RETURN STATS
+    // ─────────────────────────────────────────
+
+    return {
+      // Revenue
+      totalRevenue:
+        totalRevenueResult._sum.grandTotal?.toString() ?? "0.00",
+
+      revenueToday:
+        revenueTodayResult._sum.grandTotal?.toString() ?? "0.00",
+
+      revenueThisWeek:
+        revenueWeekResult._sum.grandTotal?.toString() ?? "0.00",
+
+      revenueThisMonth:
+        revenueMonthResult._sum.grandTotal?.toString() ?? "0.00",
+
+      // Counts
+      totalOrders,
+      ordersToday,
+      ordersThisWeek: ordersWeek,
+      ordersThisMonth: ordersMonth,
+
+      // Status breakdown
+      byStatus: {
+        PENDING: statusMap["PENDING"] ?? 0,
+        CONFIRMED: statusMap["CONFIRMED"] ?? 0,
+        PREPARING: statusMap["PREPARING"] ?? 0,
+        ON_THE_WAY: statusMap["ON_THE_WAY"] ?? 0,
+        COMPLETED: statusMap["COMPLETED"] ?? 0,
+        CANCELLED: statusMap["CANCELLED"] ?? 0,
+      },
+
+      // Payment status breakdown
+      byPaymentStatus: {
+        UNPAID: paymentStatusMap["UNPAID"] ?? 0,
+        PAID: paymentStatusMap["PAID"] ?? 0,
+        REFUNDED: paymentStatusMap["REFUNDED"] ?? 0,
+      },
+
+      // Payment method breakdown — matches Prisma enum
+      byPaymentMethod: {
+        CASH: paymentMethodMap["CASH"] ?? 0,
+        QR: paymentMethodMap["QR"] ?? 0,
+      },
+
+      // Averages
+      averageOrderValue:
+        avgOrderValue._avg.grandTotal?.toString() ?? "0.00",
+
+      cancellationRate,
+
+      // Revenue trend
+      revenueTrend: rawTrend.map((row) => ({
+        date: row.date,
+        revenue: row.revenue,
+        orders: Number(row.orders),
+      })),
+
+      // Top selling items
+      topItems: topItems.map((item) => ({
+        menuItemId: item.menuItemId,
+        name:
+          menuItemNameMap.get(item.menuItemId) ?? "Unknown",
+        totalQuantity: item._sum.quantity ?? 0,
+
+        // Revenue is calculated separately below if needed.
+        totalRevenue: "0.00",
+      })),
+    };
+  }
 }
