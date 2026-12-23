@@ -1,12 +1,12 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import type { MenuItem, CartItem } from '../types';
+import type { MenuItem, MenuItemVariant, CartItem } from '../types';
 import { formatPrice, toNumber } from '../lib';
 
 interface CartContextType {
   items: CartItem[];
-  addToCart: (menuItem: MenuItem, quantity?: number) => void;
-  removeFromCart: (menuItemId: string) => void;
-  updateQuantity: (menuItemId: string, quantity: number) => void;
+  addToCart: (menuItem: MenuItem, quantity?: number, variant?: MenuItemVariant) => void;
+  removeFromCart: (lineId: string) => void;
+  updateQuantity: (lineId: string, quantity: number) => void;
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
@@ -15,71 +15,82 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'dreams_cafe_cart';
+const MAX_QUANTITY = 50; // same limit as the server
+
+// Carts saved before variants existed have no menuItemId or variantId
+function loadCart(): CartItem[] {
+  if (typeof window === 'undefined') return [];
+
+  try {
+    const stored: CartItem[] = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    return stored.map((item) => ({
+      ...item,
+      menuItemId: item.menuItemId ?? item.id,
+      variantId: item.variantId ?? null,
+    }));
+  } catch {
+    return [];
+  }
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    if (typeof window === 'undefined') return [];
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch {
-        return [];
-      }
-    }
-    return [];
-  });
+  const [items, setItems] = useState<CartItem[]>(loadCart);
 
   // Persist cart to localStorage
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items]);
 
-  const addToCart = (menuItem: MenuItem, quantity: number = 1) => {
+  const addToCart = (
+    menuItem: MenuItem,
+    quantity: number = 1,
+    variant?: MenuItemVariant,
+  ) => {
+    // Each variant of an item gets its own cart line
+    const lineId = variant ? `${menuItem.id}:${variant.id}` : menuItem.id;
+
     setItems((currentItems) => {
-      const existingItem = currentItems.find((item) => item.id === menuItem.id);
-      
+      const existingItem = currentItems.find((item) => item.id === lineId);
+
       if (existingItem) {
-        // Update quantity of existing item
         return currentItems.map((item) =>
-          item.id === menuItem.id
-            ? { ...item, quantity: item.quantity + quantity }
+          item.id === lineId
+            ? { ...item, quantity: Math.min(item.quantity + quantity, MAX_QUANTITY) }
             : item
         );
       }
-      
-      // Add new item to cart
-      const price = formatPrice(menuItem.price)
-        
+
       const newItem: CartItem = {
-        id: menuItem.id,
-        name: menuItem.name,
-        image: menuItem.image,
-        price: price,
-        quantity: quantity,
-        description: menuItem.description || '',
+        id: lineId,
+        menuItemId: menuItem.id,
+        variantId: variant?.id ?? null,
+        name: variant ? `${menuItem.name} (${variant.name})` : menuItem.name,
+        image: menuItem.image ?? '',
+        price: formatPrice(variant?.price ?? menuItem.price),
+        quantity: Math.min(quantity, MAX_QUANTITY),
+        description: menuItem.description ?? '',
         addedAt: new Date().toISOString(),
       };
-      
+
       return [...currentItems, newItem];
     });
   };
 
-  const removeFromCart = (menuItemId: string) => {
-    setItems((currentItems) =>
-      currentItems.filter((item) => item.id !== menuItemId)
-    );
+  const removeFromCart = (lineId: string) => {
+    setItems((currentItems) => currentItems.filter((item) => item.id !== lineId));
   };
 
-  const updateQuantity = (menuItemId: string, quantity: number) => {
+  const updateQuantity = (lineId: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(menuItemId);
+      removeFromCart(lineId);
       return;
     }
-    
+
     setItems((currentItems) =>
       currentItems.map((item) =>
-        item.id === menuItemId ? { ...item, quantity } : item
+        item.id === lineId
+          ? { ...item, quantity: Math.min(quantity, MAX_QUANTITY) }
+          : item
       )
     );
   };
@@ -89,10 +100,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  
-  const subtotal = items.reduce((sum, item) => {
-    return sum + toNumber(item.price) * item.quantity;
-  }, 0);
+
+  const subtotal = items.reduce(
+    (sum, item) => sum + toNumber(item.price) * item.quantity,
+    0,
+  );
 
   return (
     <CartContext.Provider

@@ -38,22 +38,20 @@ export default function Menu() {
 
   // Convert API categories to display format
   const displayCategories = useMemo(() => {
-    const cats = categories.map((cat: Category) => ({
-      id: cat.id,
-      label: cat.name,
-      active: cat.isActive,
-    }));
-    return [{ id: '', label: 'All', active: true }, ...cats];
+    const cats = categories
+      .filter((cat: Category) => cat.isActive) // hide disabled categories
+      .map((cat: Category) => ({ id: cat.id, label: cat.name }));
+    return [{ id: '', label: 'All' }, ...cats];
   }, [categories]);
 
   // Convert API menu items to display format
   const products = useMemo(() => {
     return menuItems.map((item: MenuItem) => ({
       id: item.id,
-      image: item.image,
+      image: item.image ?? '', // image can be null
       name: item.name,
-      price: typeof item.price === 'number' ? `Rs ${item.price}` : item.price,
-      description: item.description || '',
+      price: item.price, // the API sends a string
+      description: item.description ?? '',
       veg: item.isVeg,
       menuItemData: item,
     }));

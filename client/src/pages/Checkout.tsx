@@ -50,10 +50,16 @@ export default function Checkout() {
   const handlePlaceOrder = async () => {
     setSubmitError(false);
 
+    if (items.length === 0) {
+      navigate('/menu', { replace: true });
+      return;
+    }
+
     const cleanPhone = phone.replace(/[\s\-()]/g, '');
+    const trimmedAddress = address.trim();
     const nextErrors = {
       phone: /^(\+?977)?9[678]\d{8}$/.test(cleanPhone) ? undefined : 'Enter a valid Nepali mobile number',
-      address: address.trim() ? undefined : 'Delivery address is required',
+      address: trimmedAddress.length >= 5 ? undefined : 'Delivery address must be at least 5 characters',
     };
     setErrors(nextErrors);
     if (nextErrors.phone || nextErrors.address) return;
@@ -61,10 +67,14 @@ export default function Checkout() {
     try {
       const response = await createOrder.mutateAsync({
         phone: cleanPhone,
-        address: address.trim(),
+        address: trimmedAddress,
         orderNote: orderNote.trim() || undefined,
         paymentMethod,
-        items: items.map((item) => ({ menuItemId: item.id, quantity: item.quantity })),
+        items: items.map((item) => ({
+          menuItemId: item.menuItemId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+        })),
       });
 
       if (!response?.id) {
@@ -72,7 +82,7 @@ export default function Checkout() {
         return;
       }
 
-      orderPlaced.current = true; // set before clearing the cart
+      orderPlaced.current = true;
       clearCart();
       navigate(`/track/${response.id}`, { replace: true, state: { from: '/checkout' } });
     } catch {
@@ -103,18 +113,33 @@ export default function Checkout() {
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold">{item.name}</h3>
                 <div className="mt-2 flex items-center gap-3">
-                  <button type="button" className={qtyButton} aria-label={`Decrease ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity - 1)}>
+                  <button
+                    type="button"
+                    className={qtyButton}
+                    aria-label={`Decrease ${item.name}`}
+                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                  >
                     <Minus className="w-4 h-4" />
                   </button>
                   <span>{item.quantity}</span>
-                  <button type="button" className={qtyButton} aria-label={`Increase ${item.name}`} onClick={() => updateQuantity(item.id, item.quantity + 1)}>
+                  <button
+                    type="button"
+                    className={qtyButton}
+                    aria-label={`Increase ${item.name}`}
+                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                  >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
               </div>
               <div className="flex flex-col items-end justify-between">
                 <p className="font-bold text-primary">Rs {(toNumber(item.price) * item.quantity).toFixed(2)}</p>
-                <button type="button" className="p-2 text-red-500" aria-label={`Remove ${item.name}`} onClick={() => removeFromCart(item.id)}>
+                <button
+                  type="button"
+                  className="p-2 text-red-500"
+                  aria-label={`Remove ${item.name}`}
+                  onClick={() => removeFromCart(item.id)}
+                >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -128,23 +153,39 @@ export default function Checkout() {
           </h2>
           <div>
             <label htmlFor="phone" className="block text-sm font-medium mb-1">Phone Number</label>
-            <input id="phone" type="tel" autoComplete="tel" placeholder="98XXXXXXXX" value={phone}
+            <input
+              id="phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="98XXXXXXXX"
+              value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className={`${field} ${errors.phone ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
+              className={`${field} ${errors.phone ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'}`}
+            />
             <FieldError text={errors.phone} />
           </div>
           <div>
             <label htmlFor="address" className="block text-sm font-medium mb-1">Delivery Address</label>
-            <textarea id="address" rows={2} placeholder="Area and nearby landmark" value={address}
+            <textarea
+              id="address"
+              rows={2}
+              placeholder="Area and nearby landmark"
+              value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className={`${field} resize-none ${errors.address ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'}`} />
+              className={`${field} resize-none ${errors.address ? 'border-red-500' : 'border-slate-300 dark:border-slate-600'}`}
+            />
             <FieldError text={errors.address} />
           </div>
           <div>
             <label htmlFor="note" className="block text-sm font-medium mb-1">Order Note (Optional)</label>
-            <textarea id="note" rows={2} placeholder="Any special instructions..." value={orderNote}
+            <textarea
+              id="note"
+              rows={2}
+              placeholder="Any special instructions..."
+              value={orderNote}
               onChange={(e) => setOrderNote(e.target.value)}
-              className={`${field} resize-none border-slate-300 dark:border-slate-600`} />
+              className={`${field} resize-none border-slate-300 dark:border-slate-600`}
+            />
           </div>
         </section>
 
@@ -164,10 +205,20 @@ export default function Checkout() {
           <div className="space-y-3" role="radiogroup" aria-label="Payment Method">
             {([
               { value: 'CASH', label: 'Cash on Delivery', Icon: CreditCard },
-              { value: 'FONEPAY', label: 'Pay by QR', Icon: QrCode },
+              { value: 'QR', label: 'Pay by QR', Icon: QrCode },
             ] as const).map(({ value, label, Icon }) => (
-              <label key={value} className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer ${paymentMethod === value ? 'border-primary bg-primary/5' : 'border-slate-200 dark:border-slate-600'}`}>
-                <input type="radio" name="payment" checked={paymentMethod === value} onChange={() => setPaymentMethod(value)} />
+              <label
+                key={value}
+                className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer ${
+                  paymentMethod === value ? 'border-primary bg-primary/5' : 'border-slate-200 dark:border-slate-600'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment"
+                  checked={paymentMethod === value}
+                  onChange={() => setPaymentMethod(value)}
+                />
                 <Icon className="w-5 h-5 text-primary" />
                 <span className="font-medium">{label}</span>
               </label>
@@ -180,7 +231,7 @@ export default function Checkout() {
               <img src="/qr.jpg" alt="Dreams Cafe payment QR code" className="w-64 max-w-full rounded-xl bg-white p-2" />
               <a href="/qr.jpg" download="dreams-cafe-qr.jpg" className="font-semibold underline">Save QR</a>
               <p className="text-sm text-slate-500">
-                Scan with any payment app. On your phone, save the QR and scan it to process payment.After successful payment,come back and place your order.
+                Scan with any payment app. On your phone, save the QR and scan it to process payment. After successful payment, come back and place your order.
               </p>
             </div>
           )}
@@ -198,8 +249,12 @@ export default function Checkout() {
             </div>
           )}
 
-          <button type="button" onClick={handlePlaceOrder} disabled={createOrder.isPending}
-            className="w-full flex items-center justify-center gap-2 bg-primary text-background-dark font-black text-lg py-4 rounded-xl disabled:opacity-50">
+          <button
+            type="button"
+            onClick={handlePlaceOrder}
+            disabled={createOrder.isPending || items.length === 0}
+            className="w-full flex items-center justify-center gap-2 bg-primary text-background-dark font-black text-lg py-4 rounded-xl disabled:opacity-50"
+          >
             {createOrder.isPending ? (
               <><Loader2 className="w-5 h-5 animate-spin" /> Processing...</>
             ) : (
