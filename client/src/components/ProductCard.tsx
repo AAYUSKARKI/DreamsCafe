@@ -1,8 +1,69 @@
 import { Link } from 'react-router-dom';
 import { ShoppingCart, Check } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import type { MenuItem } from '../types';
+import type { MenuItem, MenuItemVariant } from '../types';
 import { useState } from 'react';
+
+const formatPrice = (price: string) =>
+  price.startsWith('Rs') ? price : `Rs ${price}`;
+
+// Zooming image, with a placeholder when an item has none
+function CardImage({ image, name }: { image?: string; name: string }) {
+  if (!image) {
+    return (
+      <div className="absolute inset-0 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-sm text-slate-400">
+        No image
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={image}
+      alt={name}
+      loading="lazy"
+      className="absolute inset-0 h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
+    />
+  );
+}
+
+// Items with variants are ordered as one of the available ones
+function useVariant(menuItem?: MenuItem) {
+  const [selectedId, setSelectedId] = useState('');
+  const all = menuItem?.variants ?? [];
+  const options = all.filter((v) => v.isAvailable);
+  const variant = options.find((v) => v.id === selectedId) ?? options[0];
+  const soldOut = all.length > 0 && options.length === 0;
+
+  return { options, variant, soldOut, setSelectedId };
+}
+
+function VariantSelect({
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  name: string;
+  options: MenuItemVariant[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  return (
+    <select
+      aria-label={`Choose an option for ${name}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full rounded-lg border border-primary/20 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-700 dark:text-slate-200"
+    >
+      {options.map((v) => (
+        <option key={v.id} value={v.id}>
+          {v.name} - {formatPrice(v.price)}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 interface ProductCardProps {
   image: string;
@@ -31,13 +92,14 @@ export default function ProductCard({
 }: ProductCardProps) {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
+  const { options, variant, soldOut, setSelectedId } = useVariant(menuItemData);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     if (menuItemData) {
-      addToCart(menuItemData, 1);
+      addToCart(menuItemData, 1, variant);
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);
     }
@@ -47,10 +109,7 @@ export default function ProductCard({
     <div className="group relative flex flex-col bg-white dark:bg-slate-800/50 rounded-2xl overflow-hidden border border-primary/10 hover:shadow-xl hover:shadow-primary/5 transition-all">
       <Link to={id ? `/item/${id}` : '#'} className="block">
         <div className="relative h-56 w-full overflow-hidden">
-          <div
-            className="absolute inset-0 bg-center bg-cover transition-transform duration-500 group-hover:scale-110"
-            style={{ backgroundImage: `url("${image}")` }}
-          ></div>
+          <CardImage image={image} name={name} />
           {/* {veg !== undefined && (
             <div className={`absolute top-3 left-3 w-6 h-6 rounded-full flex items-center justify-center ${veg ? 'bg-green-600' : 'bg-red-600'}`}>
               <span className="text-white text-xs font-bold">{veg ? '✓' : '✗'}</span>
@@ -65,16 +124,19 @@ export default function ProductCard({
         <div className="p-5 flex flex-col flex-1">
           <div className="flex justify-between items-start mb-2">
             <h4 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors">{name}</h4>
-            <span className="text-primary font-bold text-lg">{price}</span>
+            <span className="text-primary font-bold text-lg">{formatPrice(variant?.price ?? price)}</span>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 flex-1">{description}</p>
         </div>
       </Link>
       {showAddToCart && (
-        <div className="px-5 pb-5">
+        <div className="px-5 pb-5 flex flex-col gap-3">
+          {variant && (
+            <VariantSelect name={name} options={options} value={variant.id} onChange={setSelectedId} />
+          )}
           <button
             onClick={handleAddToCart}
-            disabled={!menuItemData}
+            disabled={!menuItemData || soldOut}
             className={`w-full py-3 rounded-xl flex items-center justify-center gap-2 transition-colors ${added
               ? 'bg-green-600 text-white'
               : 'bg-primary hover:bg-primary/90 text-background-dark'
@@ -88,7 +150,7 @@ export default function ProductCard({
             ) : (
               <>
                 <ShoppingCart className="w-5 h-5" />
-                Add to Cart
+                {soldOut ? 'Unavailable' : 'Add to Cart'}
               </>
             )}
           </button>
@@ -100,7 +162,7 @@ export default function ProductCard({
 
 // Simpler version for featured products (Home page)
 interface FeaturedProductCardProps {
-  image: string;
+  image?: string;
   name: string;
   price: string;
   description?: string;
@@ -112,14 +174,12 @@ interface FeaturedProductCardProps {
 export function FeaturedProductCard({ image, name, price, description, badge, id, menuItemData }: FeaturedProductCardProps) {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
+  const { options, variant, soldOut, setSelectedId } = useVariant(menuItemData);
   return (
     <div className="group flex flex-col gap-4">
       <Link to={id ? `/item/${id}` : '#'} className="block">
         <div className="relative aspect-square overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
-          <div
-            className="absolute inset-0 bg-center bg-cover group-hover:scale-110 transition-transform duration-500"
-            style={{ backgroundImage: `url("${image}")` }}
-          ></div>
+          <CardImage image={image} name={name} />
           {badge && (
             <div className="absolute top-4 right-4 bg-white px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest text-background-dark">
               {badge}
@@ -129,23 +189,26 @@ export function FeaturedProductCard({ image, name, price, description, badge, id
         <div className="flex flex-col gap-1 px-1">
           <div className="flex justify-between items-center">
             <h4 className="text-xl font-bold text-slate-900 dark:text-white">{name}</h4>
-            <p className="text-lg font-black text-primary">{price}</p>
+            <p className="text-lg font-black text-primary">{formatPrice(variant?.price ?? price)}</p>
           </div>
           <p className="text-slate-500 dark:text-slate-400">{description}</p>
         </div>
       </Link>
+      {variant && (
+        <VariantSelect name={name} options={options} value={variant.id} onChange={setSelectedId} />
+      )}
       <button
         type="button"
-        disabled={!menuItemData}
+        disabled={!menuItemData || soldOut}
         onClick={() => {
           if (!menuItemData) return;
-          addToCart(menuItemData, 1);
+          addToCart(menuItemData, 1, variant);
           setAdded(true);
           setTimeout(() => setAdded(false), 2000);
         }}
         className="mt-4 w-full h-11 border border-primary text-primary font-bold rounded-lg hover:bg-primary hover:text-background-dark transition-colors"
       >
-        {added ? 'Added ✓' : 'Add to Cart'}
+        {added ? 'Added ✓' : soldOut ? 'Unavailable' : 'Add to Cart'}
       </button>
     </div>
   );
