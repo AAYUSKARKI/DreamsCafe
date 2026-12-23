@@ -1,3 +1,4 @@
+
 import { StatusCodes } from "http-status-codes";
 import {
 	deleteFromCloudinary,
@@ -7,11 +8,14 @@ import logger from "@/common/utils/logger";
 import { ServiceResponse } from "@/common/utils/serviceResponse";
 import type {
 	CreateMenuItem,
-	MenuItem,
+	MenuItemResponse,
 	MenuItemQuery,
 	UpdateMenuItem,
 } from "./menuItemModel";
-import { MenuItemRepository } from "./menuItemRepository";
+import {
+	MenuItemRepository,
+	type MenuItemRecord,
+} from "./menuItemRepository";
 
 export class MenuItemService {
 	private menuItemRepository: MenuItemRepository;
@@ -22,18 +26,36 @@ export class MenuItemService {
 		this.menuItemRepository = menuItemRepository;
 	}
 
+	/**
+	 * Convert Prisma Decimal values into strings
+	 * so the result matches MenuItemResponse.
+	 */
+	private serializeMenuItem(item: MenuItemRecord): MenuItemResponse {
+		const { category, ...menuItem } = item;
+
+		return {
+			...menuItem,
+			price: item.price.toString(),
+			variants: item.variants.map((variant) => ({
+				...variant,
+				price: variant.price.toString(),
+			})),
+		};
+	}
+
 	// ─────────────────────────────────────────────
 	// READ
 	// ─────────────────────────────────────────────
 
 	async findAll(
 		query?: MenuItemQuery,
-	): Promise<ServiceResponse<MenuItem[] | null>> {
+	): Promise<ServiceResponse<MenuItemResponse[] | null>> {
 		try {
 			const items = await this.menuItemRepository.findAll(query);
+
 			return ServiceResponse.success(
 				"Menu items retrieved",
-				items,
+				items.map((item) => this.serializeMenuItem(item)),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -46,9 +68,12 @@ export class MenuItemService {
 		}
 	}
 
-	async findById(id: string): Promise<ServiceResponse<MenuItem | null>> {
+	async findById(
+		id: string,
+	): Promise<ServiceResponse<MenuItemResponse | null>> {
 		try {
 			const item = await this.menuItemRepository.findById(id);
+
 			if (!item) {
 				return ServiceResponse.failure(
 					"Menu item not found",
@@ -56,9 +81,10 @@ export class MenuItemService {
 					StatusCodes.NOT_FOUND,
 				);
 			}
+
 			return ServiceResponse.success(
 				"Menu item retrieved",
-				item,
+				this.serializeMenuItem(item),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -73,12 +99,14 @@ export class MenuItemService {
 
 	async findByCategory(
 		categoryId: string,
-	): Promise<ServiceResponse<MenuItem[] | null>> {
+	): Promise<ServiceResponse<MenuItemResponse[] | null>> {
 		try {
-			const items = await this.menuItemRepository.findByCategory(categoryId);
+			const items =
+				await this.menuItemRepository.findByCategory(categoryId);
+
 			return ServiceResponse.success(
 				"Menu items retrieved",
-				items,
+				items.map((item) => this.serializeMenuItem(item)),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -98,9 +126,10 @@ export class MenuItemService {
 	async create(
 		data: CreateMenuItem,
 		menuImage: Express.Multer.File,
-	): Promise<ServiceResponse<MenuItem | null>> {
+	): Promise<ServiceResponse<MenuItemResponse | null>> {
 		try {
 			const uploadResult = await uploadOnCloudinary(menuImage.path);
+
 			if (!uploadResult) {
 				return ServiceResponse.failure(
 					"Failed to upload menu image",
@@ -116,7 +145,7 @@ export class MenuItemService {
 
 			return ServiceResponse.success(
 				"Menu item created",
-				item,
+				this.serializeMenuItem(item),
 				StatusCodes.CREATED,
 			);
 		} catch (error) {
@@ -137,9 +166,10 @@ export class MenuItemService {
 		id: string,
 		data: UpdateMenuItem,
 		menuImage?: Express.Multer.File,
-	): Promise<ServiceResponse<MenuItem | null>> {
+	): Promise<ServiceResponse<MenuItemResponse | null>> {
 		try {
 			const existing = await this.menuItemRepository.findById(id);
+
 			if (!existing) {
 				return ServiceResponse.failure(
 					"Menu item not found",
@@ -151,8 +181,8 @@ export class MenuItemService {
 			let newImageUrl: string | undefined;
 
 			if (menuImage) {
-				// Upload new image first
 				const uploadResult = await uploadOnCloudinary(menuImage.path);
+
 				if (!uploadResult) {
 					return ServiceResponse.failure(
 						"Failed to upload menu image",
@@ -160,19 +190,37 @@ export class MenuItemService {
 						StatusCodes.INTERNAL_SERVER_ERROR,
 					);
 				}
+
 				newImageUrl = uploadResult.secure_url;
 
-				// Delete old image from Cloudinary (best-effort, don't fail the request)
+				// Best-effort cleanup of the previous image.
 				try {
-					const oldPublicId = extractCloudinaryPublicId(existing.image);
-					if (oldPublicId) await deleteFromCloudinary(oldPublicId);
-				} catch (e) {
-					logger.warn("Could not delete old Cloudinary image:", e);
+					const oldPublicId = extractCloudinaryPublicId(
+						existing.image,
+					);
+
+					if (oldPublicId) {
+						await deleteFromCloudinary(oldPublicId);
+					}
+				} catch (error) {
+					logger.warn(
+						"Could not delete old Cloudinary image:",
+						error,
+					);
 				}
 			}
 
-			const item = await this.menuItemRepository.update(id, data, newImageUrl);
-			return ServiceResponse.success("Menu item updated", item, StatusCodes.OK);
+			const item = await this.menuItemRepository.update(
+				id,
+				data,
+				newImageUrl,
+			);
+
+			return ServiceResponse.success(
+				"Menu item updated",
+				this.serializeMenuItem(item),
+				StatusCodes.OK,
+			);
 		} catch (error) {
 			logger.error("Error updating menu item:", error);
 			return ServiceResponse.failure(
@@ -190,9 +238,10 @@ export class MenuItemService {
 	async toggleAvailability(
 		id: string,
 		isAvailable: boolean,
-	): Promise<ServiceResponse<MenuItem | null>> {
+	): Promise<ServiceResponse<MenuItemResponse | null>> {
 		try {
 			const existing = await this.menuItemRepository.findById(id);
+
 			if (!existing) {
 				return ServiceResponse.failure(
 					"Menu item not found",
@@ -201,13 +250,17 @@ export class MenuItemService {
 				);
 			}
 
-			const item = await this.menuItemRepository.toggleAvailability(
-				id,
-				isAvailable,
-			);
+			const item =
+				await this.menuItemRepository.toggleAvailability(
+					id,
+					isAvailable,
+				);
+
 			return ServiceResponse.success(
-				`Menu item marked as ${isAvailable ? "available" : "unavailable"}`,
-				item,
+				`Menu item marked as ${
+					isAvailable ? "available" : "unavailable"
+				}`,
+				this.serializeMenuItem(item),
 				StatusCodes.OK,
 			);
 		} catch (error) {
@@ -227,6 +280,7 @@ export class MenuItemService {
 	async delete(id: string): Promise<ServiceResponse<null>> {
 		try {
 			const existing = await this.menuItemRepository.findById(id);
+
 			if (!existing) {
 				return ServiceResponse.failure(
 					"Menu item not found",
@@ -235,9 +289,9 @@ export class MenuItemService {
 				);
 			}
 
-			// Guard: block deletion if item is part of an active order
 			const hasActiveOrders =
 				await this.menuItemRepository.hasActiveOrderItems(id);
+
 			if (hasActiveOrders) {
 				return ServiceResponse.failure(
 					"Cannot delete an item that is part of an active order. Mark it unavailable instead.",
@@ -248,15 +302,11 @@ export class MenuItemService {
 
 			await this.menuItemRepository.delete(id);
 
-			// Best-effort Cloudinary cleanup
-			try {
-				const publicId = extractCloudinaryPublicId(existing.image);
-				if (publicId) await deleteFromCloudinary(publicId);
-			} catch (e) {
-				logger.warn("Could not delete Cloudinary image on item delete:", e);
-			}
-
-			return ServiceResponse.success("Menu item deleted", null, StatusCodes.OK);
+			return ServiceResponse.success(
+				"Menu item deleted",
+				null,
+				StatusCodes.OK,
+			);
 		} catch (error) {
 			logger.error("Error deleting menu item:", error);
 			return ServiceResponse.failure(
@@ -273,11 +323,13 @@ export class MenuItemService {
 // ─────────────────────────────────────────────
 
 /**
- * Extracts the Cloudinary public_id from a secure_url.
- * e.g. "https://res.cloudinary.com/demo/image/upload/v1234/folder/file.jpg"
- *       → "folder/file"
+ * Extract Cloudinary public_id from a secure URL.
  */
-function extractCloudinaryPublicId(url: string): string | null {
+function extractCloudinaryPublicId(
+	url: string | null | undefined,
+): string | null {
+	if (!url) return null;
+
 	try {
 		const match = url.match(/\/upload\/(?:v\d+\/)?(.+)\.[a-z]+$/i);
 		return match ? match[1] : null;

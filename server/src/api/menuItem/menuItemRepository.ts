@@ -1,109 +1,224 @@
+
 import { prisma } from "@/common/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
+
 import type {
-	CreateMenuItem,
-	MenuItem,
-	MenuItemQuery,
-	UpdateMenuItem,
+  CreateMenuItem,
+  MenuItemQuery,
+  UpdateMenuItem,
 } from "./menuItemModel";
 
+// ─────────────────────────────────────────────
+// PRISMA RESPONSE TYPE
+// ─────────────────────────────────────────────
+
+const menuItemInclude = {
+  category: true,
+  variants: {
+    orderBy: {
+      displayOrder: "asc",
+    },
+  },
+} satisfies Prisma.MenuItemInclude;
+
+export type MenuItemRecord = Prisma.MenuItemGetPayload<{
+  include: typeof menuItemInclude;
+}>;
+
+// ─────────────────────────────────────────────
+// REPOSITORY
+// ─────────────────────────────────────────────
+
 export class MenuItemRepository {
-	async findAll(query?: MenuItemQuery): Promise<MenuItem[]> {
-		const where: Prisma.MenuItemWhereInput = {};
+  // GET ALL MENU ITEMS
+  async findAll(query?: MenuItemQuery): Promise<MenuItemRecord[]> {
+  const where: Prisma.MenuItemWhereInput = {
+    isActive: query?.isActive ?? true,
+    isAvailable: query?.isAvailable ?? true,
+  };
 
-		if (query) {
-			if (query.categoryId) where.categoryId = query.categoryId;
-			if (query.isVeg !== undefined) where.isVeg = query.isVeg;
-			if (query.isAvailable !== undefined)
-				where.isAvailable = query.isAvailable;
-			if (query.search) {
-				where.OR = [
-					{ name: { contains: query.search, mode: "insensitive" } },
-					{ description: { contains: query.search, mode: "insensitive" } },
-				];
-			}
-		} else {
-			// Default: only available items for public consumers
-			where.isAvailable = true;
-		}
+  if (query?.categoryId) {
+    where.categoryId = query.categoryId;
+  }
 
-		return prisma.menuItem.findMany({
-			where,
-			include: { category: true },
-			orderBy: query?.sortBy
-				? { [query.sortBy]: query.sortOrder ?? "asc" }
-				: { name: "asc" },
-		});
-	}
+  if (query?.isVeg !== undefined) {
+    where.isVeg = query.isVeg;
+  }
 
-	async findById(id: string): Promise<MenuItem | null> {
-		return prisma.menuItem.findUnique({
-			where: { id },
-			include: { category: true },
-		});
-	}
+  if (query?.search) {
+    where.OR = [
+      {
+        name: {
+          contains: query.search,
+          mode: "insensitive",
+        },
+      },
+      {
+        description: {
+          contains: query.search,
+          mode: "insensitive",
+        },
+      },
+    ];
+  }
 
-	async findAvailableByIds(ids: string[]): Promise<MenuItem[]> {
-		return prisma.menuItem.findMany({
-			where: { id: { in: ids }, isAvailable: true },
-		});
-	}
+  return prisma.menuItem.findMany({
+    where,
+    include: menuItemInclude,
+    orderBy: query
+      ? {
+          [query.sortBy]: query.sortOrder,
+        }
+      : {
+          displayOrder: "asc",
+        },
+    skip: query ? (query.page - 1) * query.limit : undefined,
+    take: query?.limit,
+  });
+}
 
-	async findByCategory(categoryId: string): Promise<MenuItem[]> {
-		return prisma.menuItem.findMany({
-			where: { categoryId, isAvailable: true },
-			include: { category: true },
-			orderBy: { name: "asc" },
-		});
-	}
+  // GET MENU ITEM BY ID
+  async findById(id: string): Promise<MenuItemRecord | null> {
+    return prisma.menuItem.findUnique({
+      where: { id },
+      include: menuItemInclude,
+    });
+  }
 
-	async create(data: CreateMenuItem, imageUrl: string): Promise<MenuItem> {
-		return prisma.menuItem.create({
-			data: { ...data, image: imageUrl },
-			include: { category: true },
-		});
-	}
+  // GET AVAILABLE MENU ITEMS BY IDS
+  async findAvailableByIds(
+    ids: string[],
+  ): Promise<MenuItemRecord[]> {
+    return prisma.menuItem.findMany({
+      where: {
+        id: {
+          in: ids,
+        },
+        isAvailable: true,
+        isActive: true,
+      },
+      include: menuItemInclude,
+    });
+  }
 
-	async update(
-		id: string,
-		data: UpdateMenuItem,
-		imageUrl?: string,
-	): Promise<MenuItem> {
-		return prisma.menuItem.update({
-			where: { id },
-			data: imageUrl ? { ...data, image: imageUrl } : data,
-			include: { category: true },
-		});
-	}
+  // GET MENU ITEMS BY CATEGORY
+  async findByCategory(
+    categoryId: string,
+  ): Promise<MenuItemRecord[]> {
+    return prisma.menuItem.findMany({
+      where: {
+        categoryId,
+        isAvailable: true,
+        isActive: true,
+        category: {
+          isActive: true,
+        },
+      },
+      include: menuItemInclude,
+      orderBy: {
+        displayOrder: "asc",
+      },
+    });
+  }
 
-	async toggleAvailability(
-		id: string,
-		isAvailable: boolean,
-	): Promise<MenuItem> {
-		return prisma.menuItem.update({
-			where: { id },
-			data: { isAvailable },
-			include: { category: true },
-		});
-	}
+  // CREATE MENU ITEM
+  async create(
+    data: CreateMenuItem,
+    imageUrl?: string | null,
+  ): Promise<MenuItemRecord> {
+    return prisma.menuItem.create({
+      data: {
+        ...data,
+        ...(imageUrl !== undefined
+          ? { image: imageUrl }
+          : {}),
+      },
+      include: menuItemInclude,
+    });
+  }
 
-	async delete(id: string): Promise<MenuItem> {
-		return prisma.menuItem.delete({
-			where: { id },
-		});
-	}
+  // UPDATE MENU ITEM
+  async update(
+    id: string,
+    data: UpdateMenuItem,
+    imageUrl?: string | null,
+  ): Promise<MenuItemRecord> {
+    return prisma.menuItem.update({
+      where: { id },
+      data: {
+        ...data,
+        ...(imageUrl !== undefined
+          ? { image: imageUrl }
+          : {}),
+      },
+      include: menuItemInclude,
+    });
+  }
 
-	async hasActiveOrderItems(menuItemId: string): Promise<boolean> {
-		const count = await prisma.orderItem.count({
-			where: {
-				menuItemId,
-				order: {
-					status: {
-						notIn: ["COMPLETED", "CANCELLED"],
-					},
-				},
-			},
-		});
-		return count > 0;
-	}
+  // TOGGLE AVAILABILITY
+  async toggleAvailability(
+    id: string,
+    isAvailable: boolean,
+  ): Promise<MenuItemRecord> {
+    return prisma.menuItem.update({
+      where: { id },
+      data: {
+        isAvailable,
+      },
+      include: menuItemInclude,
+    });
+  }
+
+  // TOGGLE ACTIVE STATUS
+  async toggleActive(
+    id: string,
+    isActive: boolean,
+  ): Promise<MenuItemRecord> {
+    return prisma.menuItem.update({
+      where: { id },
+      data: {
+        isActive,
+      },
+      include: menuItemInclude,
+    });
+  }
+
+  // SOFT DELETE MENU ITEM
+  async delete(id: string): Promise<MenuItemRecord> {
+    return prisma.menuItem.update({
+      where: { id },
+      data: {
+        isActive: false,
+        isAvailable: false,
+      },
+      include: menuItemInclude,
+    });
+  }
+
+  // CHECK ACTIVE ORDER ITEMS
+  async hasActiveOrderItems(
+    menuItemId: string,
+  ): Promise<boolean> {
+    const count = await prisma.orderItem.count({
+      where: {
+        menuItemId,
+        order: {
+          status: {
+            notIn: ["COMPLETED", "CANCELLED"],
+          },
+        },
+      },
+    });
+
+    return count > 0;
+  }
+
+  // CHECK WHETHER MENU ITEM EXISTS
+  async exists(id: string): Promise<boolean> {
+    const count = await prisma.menuItem.count({
+      where: { id },
+    });
+
+    return count > 0;
+  }
 }

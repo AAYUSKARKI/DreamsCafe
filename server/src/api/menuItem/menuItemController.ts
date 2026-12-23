@@ -2,6 +2,7 @@ import type { Request, RequestHandler, Response } from "express";
 import { handleServiceResponse } from "@/common/utils/serviceResponse";
 import {
 	CreateMenuItemSchema,
+	MenuItemIdParamSchema,
 	MenuItemQuerySchema,
 	ToggleAvailabilitySchema,
 	UpdateMenuItemSchema,
@@ -20,13 +21,11 @@ class MenuItemController {
 	};
 
 	// GET /menu-items/:id — public
-	public getMenuItemById: RequestHandler = async (
-		req: Request,
-		res: Response,
-	) => {
-		const serviceResponse = await menuItemService.findById(
-			req.params.id as string,
-		);
+	public getMenuItemById: RequestHandler = async (req, res) => {
+		const { id } = MenuItemIdParamSchema.parse(req.params);
+
+		const serviceResponse = await menuItemService.findById(id);
+
 		return handleServiceResponse(serviceResponse, res);
 	};
 
