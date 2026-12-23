@@ -6,6 +6,11 @@ import { useLang } from '../hooks/useLang';
 import { useCart } from '../context/CartContext';
 import { ArrowRight, Check, Loader2, Phone, Search, ShoppingBag, Utensils } from 'lucide-react';
 import { formatPrice, toNumber } from '../lib';
+import type { MenuItem, MenuItemVariant } from '../types';
+
+type MenuItemWithCategory = MenuItem & {
+  category?: string | { name?: string | null } | null;
+};
 
 const CAFE = {
   deliveryPhones: ['9707201255', '9815356356'],
@@ -26,10 +31,13 @@ const tel = (n: string) => `tel:+977${n}`;
 const nepalHour = () =>
   Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 
-const categoryOf = (item: any): string | undefined =>
-  typeof item.category === 'string' ? item.category : item.category?.name;
+const categoryOf = (item: MenuItemWithCategory): string | undefined =>
+  typeof item.category === 'string' ? item.category : item.category?.name ?? undefined;
 
-function Photo({ item, className = '' }: { item: any; className?: string }) {
+const firstAvailableVariant = (item?: MenuItem): MenuItemVariant | undefined =>
+  item?.variants?.find((v) => v.isAvailable);
+
+function Photo({ item, className = '' }: { item: MenuItemWithCategory; className?: string }) {
   return (
     <div className={`relative overflow-hidden bg-linear-to-br from-[#FFE2C7] to-[#FFC9B5] ${className}`}>
       {item.image
@@ -40,7 +48,7 @@ function Photo({ item, className = '' }: { item: any; className?: string }) {
 }
 
 // Signature piece: dishes around a plate, the chosen one served in the middle
-function Thali({ items, active, onPick }: { items: any[]; active: number; onPick: (i: number) => void }) {
+function Thali({ items, active, onPick }: { items: MenuItemWithCategory[]; active: number; onPick: (i: number) => void }) {
   const dish = items[active];
   if (!dish) return null;
 
@@ -74,12 +82,15 @@ function Thali({ items, active, onPick }: { items: any[]; active: number; onPick
 }
 
 export default function Home() {
-  const { data: menuItems = [], isLoading } = useMenuItems({ isAvailable: true });
+  const { data: menuItems = [], isLoading } = useMenuItems({ isAvailable: true }) as {
+    data: MenuItemWithCategory[];
+    isLoading: boolean;
+  };
   const { addToCart } = useCart();
   const [hour, setHour] = useState(nepalHour);
   const { t } = useLang();
   const [active, setActive] = useState(0);
-  const [addedDishId, setAddedDishId] = useState<string | number | null>(null);
+  const [addedDishId, setAddedDishId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
 
@@ -94,10 +105,13 @@ export default function Home() {
   const plate = menuItems.slice(0, 6);
   const picked = plate[active] ? active : 0;
   const dish = plate[picked];
+  const dishVariant = firstAvailableVariant(dish);
+  const dishHasVariants = (dish?.variants?.length ?? 0) > 0;
+  const dishSoldOut = dishHasVariants && !dishVariant;
 
   const handleOrderDish = () => {
-    if (!dish) return;
-    addToCart(dish, 1);
+    if (!dish || dishSoldOut) return;
+    addToCart(dish, 1, dishVariant);
     setAddedDishId(dish.id);
     window.setTimeout(() => {
       setAddedDishId((current) => (current === dish.id ? null : current));
@@ -152,14 +166,18 @@ export default function Home() {
               <div className="min-w-0">
                 <Link to={dish.id ? `/item/${dish.id}` : '/menu'} className="block truncate text-xl font-semibold hover:underline">
                   {dish.name}
+                  {dishVariant ? ` (${dishVariant.name})` : ''}
                 </Link>
-                <p className="text-3xl font-extrabold text-[#FFB15C]">रु {toNumber(dish.price)}</p>
+                <p className="text-3xl font-extrabold text-[#FFB15C]">
+                  रु {toNumber(dishVariant?.price ?? dish.price)}
+                </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
+                  disabled={dishSoldOut}
                   onClick={handleOrderDish}
-                  className={`flex items-center gap-2 rounded-2xl px-5 py-4 font-semibold transition hover:brightness-110 ${
+                  className={`flex items-center gap-2 rounded-2xl px-5 py-4 font-semibold transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed ${
                     addedDishId === dish.id ? 'bg-emerald-600 text-white' : 'bg-[#D81E3F] text-white'
                   }`}
                 >
@@ -168,6 +186,8 @@ export default function Home() {
                       <Check className="h-5 w-5" />
                       {t('थपियो', 'Added')}
                     </>
+                  ) : dishSoldOut ? (
+                    t('उपलब्ध छैन', 'Unavailable')
                   ) : (
                     <>
                       {t('अर्डर गर्ने', 'Order')} <ArrowRight className="h-5 w-5" />
@@ -213,7 +233,7 @@ export default function Home() {
                   <FeaturedProductCard
                     key={item.id}
                     id={item.id}
-                    image={item.image}
+                    image={item.image ?? ''}
                     name={item.name}
                     price={formatPrice(item.price)}
                     description={item.description || ''}
