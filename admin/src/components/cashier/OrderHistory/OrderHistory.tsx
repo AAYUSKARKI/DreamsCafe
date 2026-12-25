@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { DateFilter, Order } from "../../../types/order";
+import { toDashboardOrder, type DateFilter } from "../../../types/order";
 import { api } from "../../../services/api";
 import { queryKeys } from "../../../lib/queryClient";
 import { isSameDay } from "../../../utils";
@@ -18,12 +18,6 @@ export default function OrderHistory() {
   const [page, setPage] = useState(1);
   const { user } = useAuth();
 
-  const menuItemsQuery = useQuery({
-    queryKey: queryKeys.menuItems.list(),
-    queryFn: () => api.menuItems.list(),
-    staleTime: 5 * 60 * 1000,
-  });
-
   const ordersQuery = useQuery<ApiOrder[]>({
     queryKey:
       user?.role === "cashier"
@@ -31,7 +25,7 @@ export default function OrderHistory() {
         : queryKeys.orders.myOrders(),
     queryFn: async () => {
       if (user?.role === "cashier") {
-        const response = await api.orders.list({ limit: 20, page: 1 });
+        const response = await api.orders.list({ limit: 100, page: 1 });
         return response.data;
       }
 
@@ -41,35 +35,13 @@ export default function OrderHistory() {
     staleTime: 30_000,
   });
 
-  const orders = useMemo<Order[]>(() => {
-    const menuLookup = new Map(
-      (menuItemsQuery.data ?? []).map((item) => [item.id, item.name])
-    );
+  const orders = useMemo(
+    () => (ordersQuery.data ?? []).map(toDashboardOrder),
+    [ordersQuery.data]
+  );
 
-    return (ordersQuery.data ?? []).map((order) => ({
-      id: order.id,
-      shortId: order.shortId,
-      status: order.status,
-      createdAt: order.createdAt,
-      total: Number(order.grandTotal),
-      source: order.source,
-      items: order.items.map((item) => ({
-        name:
-          item.name ??
-          item.menuItem?.name ??
-          menuLookup.get(item.menuItemId) ??
-          "Menu Item",
-        qty: item.quantity,
-      })),
-    }));
-  }, [menuItemsQuery.data, ordersQuery.data]);
-
-  const isLoading = menuItemsQuery.isLoading || ordersQuery.isLoading;
-  const error = ordersQuery.error
-    ? getErrorMessage(ordersQuery.error)
-    : menuItemsQuery.error
-      ? getErrorMessage(menuItemsQuery.error)
-      : null;
+  const isLoading = ordersQuery.isLoading;
+  const error = ordersQuery.error ? getErrorMessage(ordersQuery.error) : null;
 
   const filteredOrders = useMemo(() => {
     const today = new Date();
@@ -77,6 +49,7 @@ export default function OrderHistory() {
     yesterday.setDate(today.getDate() - 1);
     const weekAgo = new Date();
     weekAgo.setDate(today.getDate() - 6);
+    weekAgo.setHours(0, 0, 0, 0);
 
     return orders.filter((order) => {
       const orderDate = new Date(order.createdAt);
