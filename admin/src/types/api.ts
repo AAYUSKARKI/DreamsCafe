@@ -9,7 +9,7 @@ export type OrderStatus =
   | "COMPLETED"
   | "CANCELLED";
 export type PaymentStatus = "UNPAID" | "PAID" | "REFUNDED";
-export type PaymentMethod = "CASH" | "KHALTI" | "ESEWA" | "FONEPAY";
+export type PaymentMethod = "CASH" | "QR";
 export type OrderSource = "POS" | "DELIVERY";
 
 export interface ApiUser {
@@ -64,33 +64,34 @@ export interface OrderItem {
   id: string;
   orderId: string;
   menuItemId: string;
-  name?: string;
-  menuItem?: {
-    name?: string;
-    image?: string;
-  };
+  variantId: string | null;
+  /** Snapshots taken when the order was placed */
+  itemName: string;
+  variantName: string | null;
   quantity: number;
-  notes?: string;
   price: string;
+  notes: string | null;
+  createdAt: string;
 }
 
 export interface OrderItemInput {
   menuItemId: string;
-  quantity: number;
-  notes?: string;
+  variantId?: string | null;
+  quantity: number; // 1-50
+  notes?: string | null; // max 200
 }
 
 export interface PosOrderCreateInput {
   items: OrderItemInput[];
-  paymentMethod: PaymentMethod;
+  paymentMethod?: PaymentMethod; // server default: CASH
 }
 
 export interface DeliveryOrderCreateInput {
   phone: string;
   address: string;
   items: OrderItemInput[];
-  orderNote?: string;
-  paymentMethod: PaymentMethod;
+  orderNote?: string | null;
+  paymentMethod?: PaymentMethod;
 }
 
 export interface OrderDiscountInput {
@@ -99,7 +100,11 @@ export interface OrderDiscountInput {
 }
 
 export interface OrderCancelInput {
-  reason?: string;
+  reason: string; // 3-300
+}
+
+export interface OrderRefundInput {
+  reason: string; // 5-300
 }
 
 export interface Order {
@@ -109,11 +114,11 @@ export interface Order {
   source: OrderSource;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
-  userId: string;
-  phone: string;
-  address: string;
-  orderNote?: string;
-  processedById?: string | null;
+  userId: string | null;
+  phone: string | null;
+  address: string | null;
+  orderNote: string | null;
+  processedById: string | null;
   items: OrderItem[];
   createdAt: string;
   updatedAt: string;
@@ -204,50 +209,57 @@ export interface MenuItemFilters {
   categoryId?: string;
   isVeg?: boolean;
   isAvailable?: boolean;
+  isActive?: boolean;
   search?: string;
-  sortBy?: "price" | "createdAt" | "name";
+  sortBy?: "name" | "price" | "createdAt" | "displayOrder";
   sortOrder?: "asc" | "desc";
+  page?: number;
+  limit?: number; // max 100, server default 10
 }
 
 export interface MenuItemCreateInput {
   name: string;
-  description: string;
-  price: number;
+  description?: string | null;
+  price: number | string;
   categoryId: string;
-  image?: string;
+  image?: string | null;
   isVeg?: boolean;
   isAvailable?: boolean;
+  isActive?: boolean;
+  displayOrder?: number;
+  sku?: string | null;
+  preparationTime?: number | null;
+  /** On update, the full list: variants left out are deleted */
+  variants?: MenuItemVariantInput[];
 }
 
 export type MenuItemCreatePayload = MenuItemCreateInput | FormData;
 
-export interface MenuItemUpdateInput {
-  name?: string;
-  description?: string;
-  price?: number;
-  categoryId?: string;
-  image?: string;
-  isVeg?: boolean;
-  isAvailable?: boolean;
-}
+export type MenuItemUpdateInput = Partial<MenuItemCreateInput>;
 
 export type MenuItemUpdatePayload = MenuItemUpdateInput | FormData;
 
-export interface CategoryCreateInput {
+/** Sent inside the menu item create/update request */
+export interface MenuItemVariantInput {
+  id?: string; // omit for a new variant
   name: string;
-  order?: number;
+  price: number;
+  isAvailable: boolean;
+  displayOrder: number;
+}
+
+export interface CategoryCreateInput {
+  name: string; // max 50
+  description?: string | null;
+  displayOrder?: number;
   isActive?: boolean;
 }
 
-export interface CategoryUpdateInput {
-  name?: string;
-  order?: number;
-  isActive?: boolean;
-}
+export type CategoryUpdateInput = Partial<CategoryCreateInput>;
 
 export interface CategoryReorderInput {
   id: string;
-  order: number;
+  displayOrder: number;
 }
 
 export interface Paginated<T> {
