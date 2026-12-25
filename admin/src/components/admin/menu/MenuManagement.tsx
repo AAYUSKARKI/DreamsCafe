@@ -7,6 +7,12 @@ import { api } from "../../../services/api";
 import useDebouncedValue from "../../../hooks/useDebouncedValue";
 import { usePagination } from "../../../hooks/usePagination";
 import type { Category, MenuItem } from "../../../types";
+import {
+  toVariantDrafts,
+  toVariantPayload,
+  validateVariants,
+  type VariantDraft,
+} from "../../../lib/variants";
 import { handleError } from "../../../utils/errorHandler";
 import { notifyOperation } from "../../../utils/notificationHandler";
 import PageHeader from "../../common/PageHeader";
@@ -25,6 +31,7 @@ interface ItemFormState {
   imageFile: File | null;
   isVeg: boolean;
   isAvailable: boolean;
+  variants: VariantDraft[];
 }
 
 interface CategoryFormState {
@@ -50,8 +57,22 @@ export default function MenuManagement() {
     queryFn: async () => {
       const [categories, menuItems] = await Promise.all([
         api.categories.listAll(),
-        api.menuItems.list(),
+        api.menuItems.list({ limit: 100 }), // server default is 10
       ]);
+      const beveragesCat = categories.find(
+  (c) => c.name.trim().toUpperCase() === "BEVERAGES"
+);
+
+console.log({
+  fetchedTotal: menuItems.length,
+  beveragesCategoryIds: categories
+    .filter((c) => c.name.trim().toUpperCase() === "BEVERAGES")
+    .map((c) => c.id),
+  beveragesInFirst100: menuItems.filter(
+    (i) => i.categoryId === beveragesCat?.id
+  ).length,
+  sampleItemKeys: menuItems[0] ? Object.keys(menuItems[0]) : [],
+});
       return { categories, menuItems };
     },
     staleTime: 60_000,
@@ -73,12 +94,14 @@ export default function MenuManagement() {
     imageFile: null,
     isVeg: false,
     isAvailable: true,
+    variants: [],
   });
   const [errors, setErrors] = useState<{
     name?: string;
     price?: string;
     categoryId?: string;
     imageFile?: string;
+    variants?: string;
   }>({});
   const [categoryForm, setCategoryForm] = useState<CategoryFormState>({
     name: "",
@@ -95,7 +118,7 @@ export default function MenuManagement() {
       : categories[0]?.id ?? "";
 
   const sortCategoriesByOrder = (items: Category[]) =>
-    [...items].sort((left, right) => left.order - right.order);
+    [...items].sort((left, right) => left.displayOrder - right.displayOrder);
 
   const updateAdminCategoriesCache = (
     updater: (current: Category[]) => Category[]
@@ -358,8 +381,11 @@ export default function MenuManagement() {
 
   const paginatedItems = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
-    return filteredItems.slice(start, start + pageSize);
-  }, [currentPage, filteredItems]);
+    return filteredItems.slice(start, start + pageSize).map((item) => ({
+      ...item,
+      category: categories.find((category) => category.id === item.categoryId),
+    }));
+  }, [currentPage, filteredItems, categories]);
 
   const toggleAvailability = async (item: MenuItem) => {
     try {
@@ -390,6 +416,7 @@ export default function MenuManagement() {
       imageFile: null,
       isVeg: false,
       isAvailable: true,
+      variants: [],
     });
     setErrors({});
     setEditingItem(null);
@@ -437,12 +464,13 @@ export default function MenuManagement() {
   const openEditModal = (item: MenuItem) => {
     setForm({
       name: item.name,
-      description: item.description,
+      description: item.description ?? '',
       price: String(item.price),
       categoryId: item.categoryId,
       imageFile: null,
       isVeg: item.isVeg,
       isAvailable: item.isAvailable,
+      variants: toVariantDrafts(item.variants),
     });
     setErrors({});
     setEditingItem(item);
@@ -525,6 +553,7 @@ export default function MenuManagement() {
       price?: string;
       categoryId?: string;
       imageFile?: string;
+      variants?: string;
     } = {};
     if (!form.name.trim()) nextErrors.name = "Item name is required.";
     if (!form.categoryId) nextErrors.categoryId = "Select a category.";
@@ -535,6 +564,8 @@ export default function MenuManagement() {
     if (!editingItem && !form.imageFile) {
       nextErrors.imageFile = "Image is required for new items.";
     }
+    const variantError = validateVariants(form.variants);
+    if (variantError) nextErrors.variants = variantError;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -546,6 +577,7 @@ export default function MenuManagement() {
       formData.append("categoryId", form.categoryId);
       formData.append("isVeg", String(form.isVeg));
       formData.append("isAvailable", String(form.isAvailable));
+      formData.append("variants", JSON.stringify(toVariantPayload(form.variants)));
       if (form.imageFile) {
         formData.append("image", form.imageFile);
       }
