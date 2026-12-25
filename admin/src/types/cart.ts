@@ -1,12 +1,15 @@
+export type { PaymentMethod } from "./api";
+
 export interface CartItem {
-  // use string ids to match menu items (UUID); allow number for legacy or external sources
-  id: string | number;
+  /** menuItemId + variantId, so each variant gets its own cart line */
+  key: string;
+  menuItemId: string;
+  variantId: string | null;
   name: string;
+  variantName: string | null;
   category: string;
-  price: number | string;
+  price: string;
   quantity: number;
+  notes?: string;
   emoji?: string;
 }
-
-// standardized payment method used across POS
-export type PaymentMethod = "cash" | "card" | "qr";
