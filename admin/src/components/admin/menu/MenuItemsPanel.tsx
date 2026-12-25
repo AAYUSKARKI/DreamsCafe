@@ -81,7 +81,7 @@ export default function MenuItemsPanel({
               >
                 <div className="relative">
                   <img
-                    src={item.image}
+                    src={item.image ?? ''}
                     alt={item.name}
                     className="w-full h-40 object-cover"
                   />
@@ -121,6 +121,26 @@ export default function MenuItemsPanel({
                   </div>
 
                   <p className="text-xs text-slate-600">{item.description}</p>
+
+                  {(item.variants?.length ?? 0) > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {[...item.variants]
+                        .sort((a, b) => a.displayOrder - b.displayOrder)
+                        .map((variant) => (
+                          <span
+                            key={variant.id}
+                            title={variant.isAvailable ? undefined : "Out of stock"}
+                            className={`text-xs px-2 py-1 rounded-full bg-slate-100 ${
+                              variant.isAvailable
+                                ? "text-slate-700"
+                                : "text-slate-400 line-through"
+                            }`}
+                          >
+                            {variant.name} · NPR {Number(variant.price).toFixed(2)}
+                          </span>
+                        ))}
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-slate-400">
