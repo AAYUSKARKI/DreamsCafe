@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import type { MenuItem } from "../types";
 import { api } from "../services/api";
 import { queryKeys } from "../lib/queryClient";
 
@@ -44,24 +43,19 @@ const getErrorMessage = (errorType: ErrorType): string => {
 
 export function useCategoryMenuItems(categoryId: string) {
   const query = useQuery({
-    queryKey: queryKeys.menuItems.list({
+  queryKey: queryKeys.menuItems.list({
+    categoryId,
+    isAvailable: true,
+  }),
+  queryFn: () =>
+    api.menuItems.list({
       categoryId,
       isAvailable: true,
+      limit: 100, // server default is only 10
     }),
-    queryFn: async () => {
-      const data = await api.menuItems.list({
-        categoryId,
-        isAvailable: true,
-      });
-
-      return data.map((item) => ({
-        ...item,
-        price: Number(item.price),
-      })) as MenuItem[];
-    },
-    enabled: Boolean(categoryId),
-    staleTime: 30_000,
-  });
+  enabled: Boolean(categoryId),
+  staleTime: 30_000,
+});
 
   const errorType = query.error ? getErrorType(query.error) : null;
 
