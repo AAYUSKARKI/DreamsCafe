@@ -51,10 +51,10 @@ export default function OrderHistory() {
   console.log("Orders:", orders, "Loading:", isLoading, "Error:", error);
 
   const formatItems = (items: Order["items"]) => {
-    const labels = items.map(
-      (item) =>
-        `${item.name ?? item.menuItem?.name ?? "Item"} x${item.quantity}`
-    );
+   const labels = items.map(
+  (item) =>
+    `${item.itemName}${item.variantName ? ` (${item.variantName})` : ""} x${item.quantity}`
+);
     const preview = labels.slice(0, 3).join(", ");
     if (!preview) {
       return `${items.length} items`;
