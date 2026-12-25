@@ -1,6 +1,8 @@
 import type { FormEvent } from "react";
 import type { Category, MenuItem } from "../../../types";
 import { X } from "lucide-react";
+import type { VariantDraft } from "../../../lib/variants";
+import VariantEditor from "./VariantEditor";
 
 interface ItemFormState {
   name: string;
@@ -10,6 +12,7 @@ interface ItemFormState {
   imageFile: File | null;
   isVeg: boolean;
   isAvailable: boolean;
+  variants: VariantDraft[];
 }
 
 interface Props {
@@ -21,6 +24,7 @@ interface Props {
     price?: string;
     categoryId?: string;
     imageFile?: string;
+    variants?: string;
   };
   categories: Category[];
   editingItem: MenuItem | null;
@@ -102,7 +106,7 @@ export default function MenuItemModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1">
-                Price (NPR)
+                Base Price (NPR)
               </label>
               <input
                 type="number"
@@ -143,6 +147,12 @@ export default function MenuItemModal({
               )}
             </div>
           </div>
+
+          <VariantEditor
+            variants={form.variants}
+            error={errors.variants}
+            onChange={(variants) => onChange({ variants })}
+          />
 
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1">
