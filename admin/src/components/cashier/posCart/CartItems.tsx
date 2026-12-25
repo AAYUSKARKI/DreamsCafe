@@ -1,10 +1,10 @@
-import type{ CartItem } from "../../../types/cart";
+import type { CartItem } from "../../../types/cart";
 import CartItemCard from "./CartItemCard";
 
 interface Props {
   items: CartItem[];
-  updateQty: (id: string | number, delta: number) => void;
-  removeItem: (id: string | number) => void;
+  updateQty: (key: string, delta: number) => void;
+  removeItem: (key: string) => void;
 }
 
 export default function CartItems({ items, updateQty, removeItem }: Props) {
@@ -12,7 +12,7 @@ export default function CartItems({ items, updateQty, removeItem }: Props) {
     <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
       {items.map((item) => (
         <CartItemCard
-          key={item.id}
+          key={item.key}
           item={item}
           updateQty={updateQty}
           removeItem={removeItem}
