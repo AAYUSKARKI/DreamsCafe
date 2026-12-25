@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import type { MenuItem } from "../types";
 import { api } from "../services/api";
 import { queryKeys } from "../lib/queryClient";
 import useDebouncedValue from "./useDebouncedValue";
@@ -55,10 +54,7 @@ export function useGlobalSearch(searchQuery: string, enabled: boolean = true) {
         isAvailable: true,
       });
 
-      return data.map((item) => ({
-        ...item,
-        price: Number(item.price),
-      })) as MenuItem[];
+      return data
     },
     enabled: isEnabled,
     staleTime: 30_000,
