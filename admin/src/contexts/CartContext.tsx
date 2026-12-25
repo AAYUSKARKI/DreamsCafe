@@ -9,10 +9,12 @@ import {
 } from "react";
 import type { CartItem } from "../types/cart";
 
+const MAX_QTY = 50; // server limit per line
+
 interface CartActions {
   addItem: (item: Omit<CartItem, "quantity">) => void;
-  updateQty: (id: string | number, delta: number) => void;
-  removeItem: (id: string | number) => void;
+  updateQty: (key: string, delta: number) => void;
+  removeItem: (key: string) => void;
   clearCart: () => void;
 }
 
@@ -24,28 +26,30 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
 
   const addItem = useCallback((item: Omit<CartItem, "quantity">) => {
     setItems((prev) => {
-      const existing = prev.find((i) => i.id === item.id);
+      const existing = prev.find((i) => i.key === item.key);
       if (existing) {
         return prev.map((i) =>
-          i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
+          i.key === item.key ? { ...i, quantity: Math.min(i.quantity + 1, MAX_QTY) } : i
         );
       }
       return [...prev, { ...item, quantity: 1 }];
     });
   }, []);
 
-  const updateQty = useCallback((id: string | number, delta: number) => {
+  const updateQty = useCallback((key: string, delta: number) => {
     setItems((prev) =>
       prev
         .map((item) =>
-          item.id === id ? { ...item, quantity: item.quantity + delta } : item
+          item.key === key
+            ? { ...item, quantity: Math.min(item.quantity + delta, MAX_QTY) }
+            : item
         )
         .filter((item) => item.quantity > 0)
     );
   }, []);
 
-  const removeItem = useCallback((id: string | number) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
+  const removeItem = useCallback((key: string) => {
+    setItems((prev) => prev.filter((i) => i.key !== key));
   }, []);
 
   const clearCart = useCallback(() => {
