@@ -32,15 +32,14 @@ export default function CheckoutModal({
 
   const quickAmounts = [100, 500, 1000, 2000];
   const paymentLabels: Record<PaymentMethod, string> = {
-    cash: "Cash",
-    qr: "QR",
-    card: "Card",
+    CASH: "Cash",
+    QR: "QR",
   };
 
   if (!isOpen) return null;
 
   const change =
-    paymentMethod === "cash"
+    paymentMethod === "CASH"
       ? parseFloat(receivedAmount || "0") - total
       : 0;
 
@@ -49,7 +48,7 @@ export default function CheckoutModal({
     setProcessingError(null);
 
     // Validation
-    if (paymentMethod === "cash") {
+    if (paymentMethod === "CASH") {
       const received = parseFloat(receivedAmount || "0");
       if (!receivedAmount || received === 0) {
         notifyWarning("Please enter received amount");
@@ -129,9 +128,10 @@ export default function CheckoutModal({
             </h3>
             <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
               {items.map((item) => (
-                <div key={item.id} className="flex justify-between text-sm">
+                <div key={item.key} className="flex justify-between text-sm">
                   <span className="text-slate-600">
-                    {item.name} x{item.quantity}
+                    {item.name}
+                    {item.variantName ? ` (${item.variantName})` : ""} x{item.quantity}
                   </span>
                   <span className="text-slate-800 font-semibold">
                     NPR {(Number(item.price) * item.quantity).toFixed(2)}
@@ -147,7 +147,7 @@ export default function CheckoutModal({
             </div>
           </div>
 
-          {paymentMethod === "cash" && (
+          {paymentMethod === "CASH" && (
             <div className="space-y-3">
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">
