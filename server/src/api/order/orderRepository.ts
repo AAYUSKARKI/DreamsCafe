@@ -149,12 +149,12 @@ export class OrderRepository {
 
             ...(item.variantId
               ? {
-                  variant: {
-                    connect: {
-                      id: item.variantId,
-                    },
+                variant: {
+                  connect: {
+                    id: item.variantId,
                   },
-                }
+                },
+              }
               : {}),
           })),
         },
@@ -284,15 +284,15 @@ export class OrderRepository {
 
       ...(from || to
         ? {
-            createdAt: {
-              ...(from && {
-                gte: new Date(from),
-              }),
-              ...(to && {
-                lte: new Date(to),
-              }),
-            },
-          }
+          createdAt: {
+            ...(from && {
+              gte: new Date(from),
+            }),
+            ...(to && {
+              lte: new Date(to),
+            }),
+          },
+        }
         : {}),
 
       ...(search && {
@@ -307,12 +307,12 @@ export class OrderRepository {
           // shortId is a 32-bit Int: a phone number would overflow it
           ...(/^\d+$/.test(search.trim()) && Number(search) <= 2_147_483_647
             ? [
-                {
-                  shortId: {
-                    equals: Number(search),
-                  },
+              {
+                shortId: {
+                  equals: Number(search),
                 },
-              ]
+              },
+            ]
             : []),
         ],
       }),
@@ -376,6 +376,17 @@ export class OrderRepository {
         where: { ...sold, ...(since && { createdAt: { gte: since } }) },
       });
 
+    const revenueBetween = (start: Date, end: Date) =>
+      prisma.order.aggregate({
+        _sum: { grandTotal: true },
+        where: {
+          ...sold,
+          createdAt: { gte: start, lt: end },
+        },
+      });
+
+    const prevTrendStart = startOfDay(d - trendDays * 2 + 1);
+
     const ordersSince = (since?: Date) =>
       prisma.order.count({
         where: since ? { createdAt: { gte: since } } : {},
@@ -386,6 +397,7 @@ export class OrderRepository {
       revenueToday,
       revenueWeek,
       revenueMonth,
+      prevTrendRevenue,
       totalOrders,
       ordersToday,
       ordersWeek,
@@ -401,7 +413,7 @@ export class OrderRepository {
       revenueSince(startOfToday),
       revenueSince(startOfWeek),
       revenueSince(startOfMonth),
-
+      revenueBetween(prevTrendStart, trendStart),
       ordersSince(),
       ordersSince(startOfToday),
       ordersSince(startOfWeek),
@@ -479,12 +491,28 @@ export class OrderRepository {
       };
     });
 
+    const currentPeriodTotal = revenueTrend.reduce(
+      (sum, point) => sum + Number(point.revenue),
+      0,
+    );
+    const previousPeriodTotal = Number(prevTrendRevenue._sum.grandTotal ?? 0);
+
+    const trendChangePercent =
+      previousPeriodTotal > 0
+        ? Number(
+          (
+            ((currentPeriodTotal - previousPeriodTotal) / previousPeriodTotal) *
+            100
+          ).toFixed(1),
+        )
+        : null;
+
     return {
       totalRevenue: totalRevenue._sum.grandTotal?.toString() ?? "0.00",
       revenueToday: revenueToday._sum.grandTotal?.toString() ?? "0.00",
       revenueThisWeek: revenueWeek._sum.grandTotal?.toString() ?? "0.00",
       revenueThisMonth: revenueMonth._sum.grandTotal?.toString() ?? "0.00",
-
+      trendChangePercent,
       totalOrders,
       ordersToday,
       ordersThisWeek: ordersWeek,

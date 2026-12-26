@@ -1,4 +1,3 @@
-
 import { extendZodWithOpenApi } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
 import {
@@ -165,6 +164,13 @@ export const CreateDeliveryOrderSchema = z
 export const CreatePosOrderSchema = z
   .object({
     paymentMethod: PaymentMethodEnum.default("CASH"),
+
+    discount: z
+      .number()
+      .finite()
+      .min(0, "Discount cannot be negative")
+      .default(0)
+      .openapi({ example: 50 }),
 
     items: BaseOrderItems,
   })
@@ -450,6 +456,9 @@ export const OrderStatsSchema = z
         orders: z.number().int(),
       }),
     ),
+
+    //trend change percent
+    trendChangePercent:z.number().nullable(),
 
     // Top selling items
     topItems: z.array(
