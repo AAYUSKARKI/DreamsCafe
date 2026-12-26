@@ -62,7 +62,7 @@ export default function MenuItemsPanel({
               : `Browsing ${activeCategoryName ?? "all categories"}`}
           </p>
         </div>
-        <span className="text-xs text-slate-500">{items.length} items</span>
+        <span className="text-xs text-slate-500">{totalItems} items</span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4">
