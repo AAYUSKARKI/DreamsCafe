@@ -29,7 +29,7 @@ export default function RevenueTrendCard({
           <p className="text-xs text-slate-500">Last {trendDays} days performance</p>
         </div>
 
-        {trendChangePercent === null ? (
+        {trendChangePercent === null || undefined ? (
           <div className="flex items-center gap-1.5 text-xs text-slate-400">
             <Minus size={14} />
             <span>No prior period data</span>
