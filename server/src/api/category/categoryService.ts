@@ -181,6 +181,14 @@ export class CategoryService {
 				);
 			}
 
+			if (!existing.isActive) {
+				return ServiceResponse.failure(
+					"Category is already inactive",
+					null,
+					StatusCodes.CONFLICT,
+				);
+			}
+
 			// Guard: block deletion if any menu items belong to this category
 			const hasItems = await this.categoryRepository.hasMenuItems(id);
 			if (hasItems) {
@@ -254,8 +262,8 @@ export class CategoryService {
 	// ─────────────────────────────────────────────
 
 	async reorder(
-	data: { id: string; displayOrder: number }[],
-): Promise<ServiceResponse<Category[] | null>> {
+		data: { id: string; displayOrder: number }[],
+	): Promise<ServiceResponse<Category[] | null>> {
 		try {
 			const ids = data.map((item) => item.id);
 			const existingCount = await this.categoryRepository.countByIds(ids);

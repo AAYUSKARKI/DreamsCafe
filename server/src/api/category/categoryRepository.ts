@@ -60,8 +60,11 @@ export class CategoryRepository {
 	}
 
 	async delete(id: string): Promise<Category> {
-		return prisma.category.delete({
+		return prisma.category.update({
 			where: { id },
+			data:{
+			isActive:false
+			}
 		});
 	}
 
@@ -97,7 +100,7 @@ export class CategoryRepository {
 
 	async hasMenuItems(id: string): Promise<boolean> {
 		const count = await prisma.menuItem.count({
-			where: { categoryId: id },
+			where: { categoryId: id, isActive: true },
 		});
 
 		return count > 0;
