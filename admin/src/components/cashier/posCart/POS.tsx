@@ -12,7 +12,6 @@ import { toOrderItems } from "../../../lib/cart";
 import { api } from "../../../services/api";
 import { queryKeys } from "../../../lib/queryClient";
 import { invalidateAndBroadcast } from "../../../lib/queryBroadcast";
-import { handleError } from "../../../utils/errorHandler";
 import { notifyOrder } from "../../../utils/notificationHandler";
 
 export default function POS() {
@@ -20,19 +19,21 @@ export default function POS() {
   const { updateQty, removeItem, clearCart } = useCartActions();
   const queryClient = useQueryClient();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
+  const [discountInput, setDiscountInput] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Display only: the server should price the order from its own records
-  const total = items.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0);
+  // Display only: the server prices the order from its own records
+  const subTotal = items.reduce((sum, i) => sum + Number(i.price) * i.quantity, 0);
   const totalQty = items.reduce((s, i) => s + i.quantity, 0);
+  const discount =
+    Math.round(Math.min(Math.max(Number(discountInput) || 0, 0), subTotal) * 100) / 100;
+  const total = Math.round((subTotal - discount) * 100) / 100;
 
   const createPosOrderMutation = useMutation({
     mutationFn: api.orders.createPos,
-    onSuccess: async () => {
-      clearCart();
-      notifyOrder.created();
-
-      await Promise.all([
+    onSuccess: () => {
+      // Not awaited: a slow refetch should not hold the checkout open
+      void Promise.all([
         invalidateAndBroadcast(queryClient, queryKeys.orders.all),
         invalidateAndBroadcast(queryClient, queryKeys.orderStats.all),
         invalidateAndBroadcast(queryClient, queryKeys.reports.all),
@@ -40,27 +41,25 @@ export default function POS() {
     },
   });
 
-  const handleConfirmPayment = async () => {
-    try {
-      await createPosOrderMutation.mutateAsync({
-        items: toOrderItems(items),
-        paymentMethod,
-      });
-      return true;
-    } catch (error) {
-      const errorMsg = handleError("POS order creation", error);
-      notifyOrder.error(errorMsg);
-      return false;
-    }
+  const resetCart = () => {
+    clearCart();
+    setDiscountInput("");
   };
 
   return (
     <div className="flex flex-col h-full w-full">
-      <CartHeader clearall={clearCart} />
+      <CartHeader clearall={resetCart} />
 
       <CartItems items={items} updateQty={updateQty} removeItem={removeItem} />
 
-      <CartSummary totalQty={totalQty} totalItems={items.length} total={total} />
+      <CartSummary
+        totalQty={totalQty}
+        totalItems={items.length}
+        subTotal={subTotal}
+        discountInput={discountInput}
+        onDiscountChange={setDiscountInput}
+        total={total}
+      />
 
       <PaymentMethodSelector method={paymentMethod} onChange={setPaymentMethod} />
 
@@ -71,14 +70,28 @@ export default function POS() {
         onCheckout={() => setIsModalOpen(true)}
       />
 
-      <CheckoutModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        items={items}
-        total={total}
-        paymentMethod={paymentMethod}
-        onConfirm={handleConfirmPayment}
-      />
+      {isModalOpen && (
+        <CheckoutModal
+          onClose={() => setIsModalOpen(false)}
+          onPaid={() => {
+            setIsModalOpen(false);
+            resetCart();
+            notifyOrder.created();
+          }}
+          items={items}
+          subTotal={subTotal}
+          discount={discount}
+          total={total}
+          paymentMethod={paymentMethod}
+          onConfirm={() =>
+            createPosOrderMutation.mutateAsync({
+              items: toOrderItems(items),
+              paymentMethod,
+              discount,
+            })
+          }
+        />
+      )}
     </div>
   );
 }
