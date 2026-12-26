@@ -84,6 +84,7 @@ export default function DashboardOverview() {
 
       <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
         <RevenueTrendCard
+          trendChangePercent={stats.trendChangePercent}
           trendPoints={trendPoints}
           revenueToday={stats.revenueToday}
           revenueThisMonth={stats.revenueThisMonth}
