@@ -1,4 +1,3 @@
-
 import { StatusCodes } from "http-status-codes";
 import {
 	deleteFromCloudinary,
@@ -41,6 +40,18 @@ export class MenuItemService {
 				price: variant.price.toString(),
 			})),
 		};
+	}
+
+	/** Best-effort Cloudinary cleanup: never throws */
+	private async removeImage(url: string | null | undefined): Promise<void> {
+		const publicId = extractCloudinaryPublicId(url);
+		if (!publicId) return;
+
+		try {
+			await deleteFromCloudinary(publicId);
+		} catch (error) {
+			logger.warn("Could not delete Cloudinary image:", error);
+		}
 	}
 
 	// ─────────────────────────────────────────────
@@ -127,6 +138,8 @@ export class MenuItemService {
 		data: CreateMenuItem,
 		menuImage: Express.Multer.File,
 	): Promise<ServiceResponse<MenuItemResponse | null>> {
+		let uploadedUrl: string | undefined;
+
 		try {
 			const uploadResult = await uploadOnCloudinary(menuImage.path);
 
@@ -137,6 +150,8 @@ export class MenuItemService {
 					StatusCodes.INTERNAL_SERVER_ERROR,
 				);
 			}
+
+			uploadedUrl = uploadResult.secure_url;
 
 			const item = await this.menuItemRepository.create(
 				data,
@@ -150,6 +165,11 @@ export class MenuItemService {
 			);
 		} catch (error) {
 			logger.error("Error creating menu item:", error);
+			await this.removeImage(uploadedUrl);
+
+			const conflict = toClientError(error);
+			if (conflict) return conflict;
+
 			return ServiceResponse.failure(
 				"Error creating menu item",
 				null,
@@ -167,6 +187,9 @@ export class MenuItemService {
 		data: UpdateMenuItem,
 		menuImage?: Express.Multer.File,
 	): Promise<ServiceResponse<MenuItemResponse | null>> {
+		let newImageUrl: string | undefined;
+		let saved = false;
+
 		try {
 			const existing = await this.menuItemRepository.findById(id);
 
@@ -177,8 +200,6 @@ export class MenuItemService {
 					StatusCodes.NOT_FOUND,
 				);
 			}
-
-			let newImageUrl: string | undefined;
 
 			if (menuImage) {
 				const uploadResult = await uploadOnCloudinary(menuImage.path);
@@ -192,22 +213,6 @@ export class MenuItemService {
 				}
 
 				newImageUrl = uploadResult.secure_url;
-
-				// Best-effort cleanup of the previous image.
-				try {
-					const oldPublicId = extractCloudinaryPublicId(
-						existing.image,
-					);
-
-					if (oldPublicId) {
-						await deleteFromCloudinary(oldPublicId);
-					}
-				} catch (error) {
-					logger.warn(
-						"Could not delete old Cloudinary image:",
-						error,
-					);
-				}
 			}
 
 			const item = await this.menuItemRepository.update(
@@ -215,6 +220,12 @@ export class MenuItemService {
 				data,
 				newImageUrl,
 			);
+			saved = true;
+
+			// Delete the old image only after the database write succeeds
+			if (newImageUrl) {
+				await this.removeImage(existing.image);
+			}
 
 			return ServiceResponse.success(
 				"Menu item updated",
@@ -223,6 +234,13 @@ export class MenuItemService {
 			);
 		} catch (error) {
 			logger.error("Error updating menu item:", error);
+
+			// The write failed, so the new upload is unused
+			if (!saved) await this.removeImage(newImageUrl);
+
+			const conflict = toClientError(error);
+			if (conflict) return conflict;
+
 			return ServiceResponse.failure(
 				"Error updating menu item",
 				null,
@@ -321,6 +339,26 @@ export class MenuItemService {
 // ─────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────
+
+/**
+ * Turn expected database errors into 409 responses.
+ */
+function toClientError(error: unknown): ServiceResponse<null> | null {
+	const messages: Record<string, string> = {
+		// Foreign key: a removed variant is referenced by an order
+		P2003: "This change refers to a missing category or removes an ordered variant. Mark ordered variants unavailable instead.",
+		// Unique constraint
+		P2002: "A variant name or SKU is already in use",
+		// Variant id not found on this item
+		P2025: "This item's variants have changed. Reload and try again.",
+	};
+
+	const message = messages[(error as { code?: string }).code ?? ""];
+
+	return message
+		? ServiceResponse.failure(message, null, StatusCodes.CONFLICT)
+		: null;
+}
 
 /**
  * Extract Cloudinary public_id from a secure URL.

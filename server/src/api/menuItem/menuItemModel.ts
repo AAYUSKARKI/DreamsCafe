@@ -141,6 +141,27 @@ export const MenuItemResponseSchema = z
 // CREATE MENU ITEM
 // ─────────────────────────────────────────────
 
+const variantsSchema = z
+  .preprocess(
+    // multipart/form-data delivers the array as a JSON string
+    (value) => {
+      if (typeof value !== "string") return value;
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value;
+      }
+    },
+    z
+      .array(CreateMenuItemVariantSchema.extend({ id: uuidSchema.optional() }))
+      .refine(
+        (list) => new Set(list.map((v) => v.name.toLowerCase())).size === list.length,
+        { message: "Variant names must be unique" },
+      ),
+  )
+  .openapi({ type: "array", items: { type: "object" } });
+
+
 export const CreateMenuItemSchema = z
   .object({
     name: nameSchema.openapi({
@@ -193,6 +214,7 @@ export const CreateMenuItemSchema = z
     categoryId: uuidSchema.openapi({
       example: "7f3e2a1b-4c5d-6e7f-8a9b-0c1d2e3f4a5b",
     }),
+    variants: variantsSchema.optional()
   })
   .openapi("CreateMenuItem");
 
@@ -231,6 +253,7 @@ export const UpdateMenuItemSchema = z
       .optional(),
 
     categoryId: uuidSchema.optional(),
+    variants: variantsSchema.optional()
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided for update",

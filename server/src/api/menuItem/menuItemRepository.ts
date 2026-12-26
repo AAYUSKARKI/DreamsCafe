@@ -1,4 +1,3 @@
-
 import { prisma } from "@/common/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -32,50 +31,42 @@ export type MenuItemRecord = Prisma.MenuItemGetPayload<{
 export class MenuItemRepository {
   // GET ALL MENU ITEMS
   async findAll(query?: MenuItemQuery): Promise<MenuItemRecord[]> {
-  const where: Prisma.MenuItemWhereInput = {
-    isActive: query?.isActive ?? true,
-    isAvailable: query?.isAvailable ?? true,
-  };
+    const where: Prisma.MenuItemWhereInput = {
+      // delete() is a soft delete, so hide inactive items by default
+      isActive: query?.isActive ?? true,
+    };
 
-  if (query?.categoryId) {
-    where.categoryId = query.categoryId;
+    // No default: the admin needs to see out-of-stock items too
+    if (query?.isAvailable !== undefined) {
+      where.isAvailable = query.isAvailable;
+    }
+
+    if (query?.categoryId) {
+      where.categoryId = query.categoryId;
+    }
+
+    if (query?.isVeg !== undefined) {
+      where.isVeg = query.isVeg;
+    }
+
+    if (query?.search) {
+      where.OR = [
+        { name: { contains: query.search, mode: "insensitive" } },
+        { description: { contains: query.search, mode: "insensitive" } },
+      ];
+    }
+
+    return prisma.menuItem.findMany({
+      where,
+      include: menuItemInclude,
+      orderBy: [
+        query ? { [query.sortBy]: query.sortOrder } : { displayOrder: "asc" },
+        { id: "asc" }, // tie-breaker: keeps pages from repeating or skipping rows
+      ],
+      skip: query ? (query.page - 1) * query.limit : undefined,
+      take: query?.limit,
+    });
   }
-
-  if (query?.isVeg !== undefined) {
-    where.isVeg = query.isVeg;
-  }
-
-  if (query?.search) {
-    where.OR = [
-      {
-        name: {
-          contains: query.search,
-          mode: "insensitive",
-        },
-      },
-      {
-        description: {
-          contains: query.search,
-          mode: "insensitive",
-        },
-      },
-    ];
-  }
-
-  return prisma.menuItem.findMany({
-    where,
-    include: menuItemInclude,
-    orderBy: query
-      ? {
-          [query.sortBy]: query.sortOrder,
-        }
-      : {
-          displayOrder: "asc",
-        },
-    skip: query ? (query.page - 1) * query.limit : undefined,
-    take: query?.limit,
-  });
-}
 
   // GET MENU ITEM BY ID
   async findById(id: string): Promise<MenuItemRecord | null> {
@@ -126,12 +117,14 @@ export class MenuItemRepository {
     data: CreateMenuItem,
     imageUrl?: string | null,
   ): Promise<MenuItemRecord> {
+    const { variants = [], ...fields } = data;
     return prisma.menuItem.create({
       data: {
-        ...data,
+        ...fields,
         ...(imageUrl !== undefined
           ? { image: imageUrl }
           : {}),
+          variants: { create: variants.map(({ id, ...variant }) => variant) }
       },
       include: menuItemInclude,
     });
@@ -143,15 +136,50 @@ export class MenuItemRepository {
     data: UpdateMenuItem,
     imageUrl?: string | null,
   ): Promise<MenuItemRecord> {
-    return prisma.menuItem.update({
-      where: { id },
-      data: {
-        ...data,
-        ...(imageUrl !== undefined
-          ? { image: imageUrl }
-          : {}),
-      },
-      include: menuItemInclude,
+    const { variants, ...fields } = data;
+
+    return prisma.$transaction(async (tx) => {
+      // undefined = leave variants alone, [] = remove all
+      if (variants) {
+        const keptIds = variants.flatMap((v) => (v.id ? [v.id] : []));
+
+        // Delete first so a removed name can be reused
+        await tx.menuItemVariant.deleteMany({
+          where: { menuItemId: id, id: { notIn: keptIds } },
+        });
+
+        // Park kept variants on temporary names so two can swap names
+        // without hitting @@unique([menuItemId, name]). An id belonging to
+        // another item throws P2025 and rolls everything back.
+        for (const variantId of keptIds) {
+          await tx.menuItemVariant.update({
+            where: { id: variantId, menuItemId: id },
+            data: { name: `__tmp__${variantId}` },
+          });
+        }
+
+        for (const { id: variantId, ...variant } of variants) {
+          if (variantId) {
+            await tx.menuItemVariant.update({
+              where: { id: variantId, menuItemId: id },
+              data: variant,
+            });
+          } else {
+            await tx.menuItemVariant.create({
+              data: { ...variant, menuItemId: id },
+            });
+          }
+        }
+      }
+
+      return tx.menuItem.update({
+        where: { id },
+        data: {
+          ...fields,
+          ...(imageUrl !== undefined ? { image: imageUrl } : {}),
+        },
+        include: menuItemInclude,
+      });
     });
   }
 
