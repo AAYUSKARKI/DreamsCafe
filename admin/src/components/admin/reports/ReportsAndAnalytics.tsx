@@ -47,30 +47,30 @@ export default function ReportsAndAnalytics() {
     queryKey: queryKeys.reports.sourceSummary(periodMap[period].days),
     staleTime: 60_000,
     queryFn: async () => {
-      const now = new Date();
+      const to = new Date();
       const from = new Date();
-      from.setDate(now.getDate() - (periodMap[period].days - 1));
+      from.setDate(from.getDate() - (periodMap[period].days - 1));
+      from.setHours(0, 0, 0, 0); // include the whole first day
 
-      const response = await api.orders.list({
-        from: from.toISOString(),
-        to: now.toISOString(),
-        limit: 200,
-        page: 1,
-      });
+      // Only the totals are needed, so fetch one row per source
+      const countBySource = async (source: OrderSource) => {
+        const { meta } = await api.orders.list({
+          from: from.toISOString(),
+          to: to.toISOString(),
+          source,
+          paymentStatus: "PAID", // same orders the revenue figures count
+          page: 1,
+          limit: 1,
+        });
+        return meta.total;
+      };
 
-      const counts = { pos: 0, delivery: 0 };
-      response.data.forEach((order) => {
-        const source =
-          order.source ??
-          (order.address ? ("DELIVERY" as OrderSource) : "POS");
-        if (source === "POS") {
-          counts.pos += 1;
-        } else {
-          counts.delivery += 1;
-        }
-      });
+      const [pos, delivery] = await Promise.all([
+        countBySource("POS"),
+        countBySource("DELIVERY"),
+      ]);
 
-      return counts;
+      return { pos, delivery };
     },
   });
 
@@ -147,9 +147,15 @@ export default function ReportsAndAnalytics() {
     });
     addRow([]);
 
-    addRow(["Daily Trend (Last 7 Days)"]);
+    addRow(["Top Products", "Quantity", "Revenue"]);
+    stats.topItems.forEach((item) => {
+      addRow([item.name, item.totalQuantity, item.totalRevenue]);
+    });
+    addRow([]);
+
+    addRow([`Daily Trend (Last ${periodMap[period].days} Days)`]);
     addRow(["Date", "Orders", "Revenue"]);
-    weekTrend.forEach((point) => {
+    stats.revenueTrend.forEach((point) => {
       addRow([point.date, point.orders, point.revenue]);
     });
 
