@@ -45,6 +45,18 @@ interface MenuCatalogData {
 
 const pageSize = 9;
 
+// The server returns at most 100 items per request, so keep asking for the
+// next page until one comes back incomplete.
+async function listAllMenuItems() {
+  const limit = 100;
+  const all: MenuItem[] = [];
+  for (let page = 1; ; page++) {
+    const batch = await api.menuItems.list({ page, limit });
+    all.push(...batch);
+    if (batch.length < limit) return all;
+  }
+}
+
 export default function MenuManagement() {
   const queryClient = useQueryClient();
   const {
@@ -57,22 +69,8 @@ export default function MenuManagement() {
     queryFn: async () => {
       const [categories, menuItems] = await Promise.all([
         api.categories.listAll(),
-        api.menuItems.list({ limit: 100 }), // server default is 10
+        listAllMenuItems(),
       ]);
-      const beveragesCat = categories.find(
-  (c) => c.name.trim().toUpperCase() === "BEVERAGES"
-);
-
-console.log({
-  fetchedTotal: menuItems.length,
-  beveragesCategoryIds: categories
-    .filter((c) => c.name.trim().toUpperCase() === "BEVERAGES")
-    .map((c) => c.id),
-  beveragesInFirst100: menuItems.filter(
-    (i) => i.categoryId === beveragesCat?.id
-  ).length,
-  sampleItemKeys: menuItems[0] ? Object.keys(menuItems[0]) : [],
-});
       return { categories, menuItems };
     },
     staleTime: 60_000,
