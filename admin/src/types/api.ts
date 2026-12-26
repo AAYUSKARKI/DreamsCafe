@@ -83,6 +83,7 @@ export interface OrderItemInput {
 
 export interface PosOrderCreateInput {
   items: OrderItemInput[];
+  discount?: number;
   paymentMethod?: PaymentMethod; // server default: CASH
 }
 
@@ -145,6 +146,7 @@ export interface OrderStats {
   revenueToday: string;
   revenueThisWeek: string;
   revenueThisMonth: string;
+  trendChangePercent: number | null;
   totalOrders: number;
   ordersToday: number;
   ordersThisWeek: number;
