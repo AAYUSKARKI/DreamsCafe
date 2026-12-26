@@ -1,6 +1,8 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 
 interface RevenueTrendCardProps {
+  trendDays?: number;
+  trendChangePercent: number | null;
   trendPoints: string[];
   revenueToday: string;
   revenueThisMonth: string;
@@ -9,23 +11,46 @@ interface RevenueTrendCardProps {
 }
 
 export default function RevenueTrendCard({
+  trendDays = 14,
+  trendChangePercent,
   trendPoints,
   revenueToday,
   revenueThisMonth,
   revenueThisWeek,
   formatMoney,
 }: RevenueTrendCardProps) {
+  const isPositive = trendChangePercent !== null && trendChangePercent > 0;
+  const isNegative = trendChangePercent !== null && trendChangePercent < 0;
+  console.log(trendChangePercent)
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <div>
           <p className="text-sm font-semibold text-slate-900">Revenue Trend</p>
-          <p className="text-xs text-slate-500">Last 14 days performance</p>
+          <p className="text-xs text-slate-500">Last {trendDays} days performance</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-emerald-600">
-          <ArrowUpRight size={14} />
-          <span>+12.4% vs previous period</span>
-        </div>
+
+        {trendChangePercent === null ? (
+          <div className="flex items-center gap-1.5 text-xs text-slate-400">
+            <Minus size={14} />
+            <span>No prior period data</span>
+          </div>
+        ) : (
+          <div
+            className={`flex items-center gap-1.5 text-xs ${isPositive
+                ? "text-emerald-600"
+                : isNegative
+                  ? "text-rose-600"
+                  : "text-slate-500"
+              }`}
+          >
+            {isNegative ? <ArrowDownRight size={14} /> : <ArrowUpRight size={14} />}
+            <span>
+              {isPositive ? "+" : ""}
+              {trendChangePercent.toFixed(1)}% vs previous period
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="flex items-center justify-between gap-6">
