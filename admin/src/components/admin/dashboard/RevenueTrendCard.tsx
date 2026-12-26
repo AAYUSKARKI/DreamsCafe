@@ -21,7 +21,6 @@ export default function RevenueTrendCard({
 }: RevenueTrendCardProps) {
   const isPositive = trendChangePercent !== null && trendChangePercent > 0;
   const isNegative = trendChangePercent !== null && trendChangePercent < 0;
-  console.log(trendChangePercent)
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
       <div className="flex items-center justify-between mb-4">
