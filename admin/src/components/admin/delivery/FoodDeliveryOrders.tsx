@@ -63,6 +63,7 @@ export default function FoodDeliveryOrders() {
     to,
     page,
     limit: pageSize,
+    refetchInterval: 15_000,
   });
 
   const updateStatusMutation = useMutation({
