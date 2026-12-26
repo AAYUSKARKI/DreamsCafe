@@ -24,6 +24,7 @@ interface UsePaginatedOrdersOptions {
   limit: number;
   enabled?: boolean;
   refreshToken?: number;
+  refetchInterval?: number;
   transform?: (response: Paginated<Order>) => Paginated<Order>;
 }
 
@@ -49,6 +50,7 @@ export function usePaginatedOrders({
   enabled = true,
   refreshToken = 0,
   transform,
+   refetchInterval,
 }: UsePaginatedOrdersOptions) {
   const requestParams = useMemo(
     () => ({
@@ -75,6 +77,7 @@ export function usePaginatedOrders({
     enabled,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    refetchInterval
   });
 
   if (query.error) {
