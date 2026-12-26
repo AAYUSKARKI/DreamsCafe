@@ -20,6 +20,14 @@ import { OrderRepository } from "./orderRepository";
 
 type OrderStatusValue = NonNullable<UpdateOrderStatus["status"]>;
 
+/** The only forward step allowed from each status */
+const NEXT_STATUS: Partial<Record<OrderStatusValue, OrderStatusValue>> = {
+	PENDING: "CONFIRMED",
+	CONFIRMED: "PREPARING",
+	PREPARING: "ON_THE_WAY",
+	ON_THE_WAY: "COMPLETED",
+};
+
 /** Order fields the service decides before totals are calculated */
 type OrderDraft = Omit<
 	OrderMetadataInput,
@@ -92,7 +100,7 @@ export class OrderService {
 		staffId: string,
 		data: CreatePosOrder,
 	): Promise<ServiceResponse<Order | null>> {
-		return this.processOrderCreation(null, data.items, {
+		const draft: OrderDraft = {
 			source: "POS",
 			phone: null,
 			address: null,
@@ -101,7 +109,9 @@ export class OrderService {
 			status: "COMPLETED", // served immediately
 			paymentStatus: "PAID", // paid at counter
 			processedById: staffId,
-		});
+		};
+
+		return this.processOrderCreation(null, data.items, draft, data.discount);
 	}
 
 	// ─────────────────────────────────────────────
@@ -112,6 +122,7 @@ export class OrderService {
 		userId: string | null,
 		items: OrderItemRequest[],
 		draft: OrderDraft,
+		discountInput = 0,
 	): Promise<ServiceResponse<Order | null>> {
 		try {
 			// The same menu item can appear twice with different variants
@@ -166,13 +177,22 @@ export class OrderService {
 				});
 			}
 
+			const discount = new Prisma.Decimal(discountInput).toDecimalPlaces(2);
+			if (discount.greaterThan(subTotal)) {
+				return ServiceResponse.failure(
+					"Discount cannot exceed order subtotal",
+					null,
+					StatusCodes.BAD_REQUEST,
+				);
+			}
+
 			const order = await this.orderRepository.createOrder(
 				userId,
 				{
 					...draft,
 					subTotal: subTotal.toFixed(2),
-					discount: "0.00",
-					grandTotal: subTotal.toFixed(2),
+					discount: discount.toFixed(2),
+					grandTotal: subTotal.sub(discount).toFixed(2),
 				},
 				orderItemsData,
 			);
@@ -325,6 +345,12 @@ export class OrderService {
 
 			if (status === "CANCELLED" && existing.paymentStatus === "PAID") {
 				return this.conflict("Paid orders must be refunded instead");
+			}
+
+			if (status !== "CANCELLED" && status !== NEXT_STATUS[existing.status]) {
+				return this.conflict(
+					`Cannot move an order from ${existing.status} to ${status}`,
+				);
 			}
 
 			const updated = await this.orderRepository.updateStatus(orderId, {
