@@ -119,7 +119,10 @@ export class OrderService {
 			const menuItems =
 				await this.menuItemRepository.findAvailableByIds(menuItemIds);
 
-			if (menuItems.length !== menuItemIds.length) {
+			if (
+				menuItems.length !== menuItemIds.length ||
+				menuItems.some((m) => !m.category.isActive) // hidden category
+			) {
 				return ServiceResponse.failure(
 					"One or more items are unavailable",
 					null,
@@ -364,8 +367,8 @@ export class OrderService {
 			}
 
 			const updated = await this.orderRepository.updateStatus(orderId, {
+				// Payment only: a prepaid delivery still has to be prepared
 				paymentStatus: "PAID",
-				status: "COMPLETED",
 				processedById: cashierId,
 			});
 

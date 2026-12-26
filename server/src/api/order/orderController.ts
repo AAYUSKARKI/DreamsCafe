@@ -13,6 +13,7 @@ import {
 	UpdateOrderStatusSchema,
 } from "./orderModel";
 import { orderService } from "./orderService";
+import z from "zod";
 
 class OrderController {
 	// ─────────────────────────────────────────────
@@ -100,7 +101,7 @@ class OrderController {
 
 	/** GET /orders/stats — Admin dashboard stats */
 	public getStats: RequestHandler = async (req: Request, res: Response) => {
-		const days = req.query.days ? Number(req.query.days) : 30;
+		const days = z.coerce.number().int().min(1).max(365).catch(30).parse(req.query.days);
 		const serviceResponse = await orderService.getDashboardStats(days);
 		return handleServiceResponse(serviceResponse, res);
 	};

@@ -1,4 +1,3 @@
-
 import { prisma } from "@/common/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import type {
@@ -305,8 +304,8 @@ export class OrderRepository {
             },
           },
 
-          ...(Number.isInteger(Number(search)) &&
-          search.trim() !== ""
+          // shortId is a 32-bit Int: a phone number would overflow it
+          ...(/^\d+$/.test(search.trim()) && Number(search) <= 2_147_483_647
             ? [
                 {
                   shortId: {
@@ -325,9 +324,8 @@ export class OrderRepository {
         skip,
         take: limit,
 
-        orderBy: {
-          [sortBy]: sortOrder,
-        },
+        // id is a tie-breaker so pages don't repeat or skip rows
+        orderBy: [{ [sortBy]: sortOrder }, { id: "asc" }],
 
         include: adminOrderInclude,
       }),
@@ -353,32 +351,41 @@ export class OrderRepository {
   // ─────────────────────────────────────────────
 
   async getStats(trendDays = 30): Promise<OrderStats> {
-    const now = new Date();
+    // Day boundaries follow Nepal time (UTC+05:45, no DST), whatever the server's zone
+    const NPT_OFFSET = (5 * 60 + 45) * 60_000;
+    const local = new Date(Date.now() + NPT_OFFSET);
+    const y = local.getUTCFullYear();
+    const m = local.getUTCMonth();
+    const d = local.getUTCDate();
+    const startOfDay = (day: number) => new Date(Date.UTC(y, m, day) - NPT_OFFSET);
 
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = startOfDay(d);
+    const startOfWeek = startOfDay(d - 6); // last 7 days, including today
+    const startOfMonth = startOfDay(1);
+    const trendStart = startOfDay(d - (trendDays - 1));
 
-    const startOfWeek = new Date(now);
-    startOfWeek.setDate(now.getDate() - 7);
-    startOfWeek.setHours(0, 0, 0, 0);
+    // What counts as revenue
+    const sold = {
+      paymentStatus: "PAID" as const,
+      status: { not: "CANCELLED" as const },
+    };
 
-    const startOfMonth = new Date(now);
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
+    const revenueSince = (since?: Date) =>
+      prisma.order.aggregate({
+        _sum: { grandTotal: true },
+        where: { ...sold, ...(since && { createdAt: { gte: since } }) },
+      });
 
-    const trendStart = new Date(now);
-    trendStart.setDate(now.getDate() - trendDays);
-    trendStart.setHours(0, 0, 0, 0);
-
-    // ─────────────────────────────────────────
-    // AGGREGATE QUERIES
-    // ─────────────────────────────────────────
+    const ordersSince = (since?: Date) =>
+      prisma.order.count({
+        where: since ? { createdAt: { gte: since } } : {},
+      });
 
     const [
-      totalRevenueResult,
-      revenueTodayResult,
-      revenueWeekResult,
-      revenueMonthResult,
+      totalRevenue,
+      revenueToday,
+      revenueWeek,
+      revenueMonth,
       totalOrders,
       ordersToday,
       ordersWeek,
@@ -387,293 +394,132 @@ export class OrderRepository {
       paymentStatusGroups,
       paymentMethodGroups,
       avgOrderValue,
-      cancelledCount,
       rawTrend,
       topItems,
     ] = await Promise.all([
-      // Total revenue from paid orders
-      prisma.order.aggregate({
-        _sum: {
-          grandTotal: true,
-        },
-        where: {
-          paymentStatus: "PAID",
-        },
-      }),
+      revenueSince(),
+      revenueSince(startOfToday),
+      revenueSince(startOfWeek),
+      revenueSince(startOfMonth),
 
-      // Revenue today
-      prisma.order.aggregate({
-        _sum: {
-          grandTotal: true,
-        },
-        where: {
-          paymentStatus: "PAID",
-          createdAt: {
-            gte: startOfToday,
-          },
-        },
-      }),
+      ordersSince(),
+      ordersSince(startOfToday),
+      ordersSince(startOfWeek),
+      ordersSince(startOfMonth),
 
-      // Revenue this week
-      prisma.order.aggregate({
-        _sum: {
-          grandTotal: true,
-        },
-        where: {
-          paymentStatus: "PAID",
-          createdAt: {
-            gte: startOfWeek,
-          },
-        },
-      }),
-
-      // Revenue this month
-      prisma.order.aggregate({
-        _sum: {
-          grandTotal: true,
-        },
-        where: {
-          paymentStatus: "PAID",
-          createdAt: {
-            gte: startOfMonth,
-          },
-        },
-      }),
-
-      // Order counts
-      prisma.order.count(),
-
-      prisma.order.count({
-        where: {
-          createdAt: {
-            gte: startOfToday,
-          },
-        },
-      }),
-
-      prisma.order.count({
-        where: {
-          createdAt: {
-            gte: startOfWeek,
-          },
-        },
-      }),
-
-      prisma.order.count({
-        where: {
-          createdAt: {
-            gte: startOfMonth,
-          },
-        },
-      }),
-
-      // Status breakdown
-      prisma.order.groupBy({
-        by: ["status"],
-        _count: {
-          _all: true,
-        },
-      }),
-
-      // Payment status breakdown
-      prisma.order.groupBy({
-        by: ["paymentStatus"],
-        _count: {
-          _all: true,
-        },
-      }),
-
-      // Payment method breakdown
+      prisma.order.groupBy({ by: ["status"], _count: { _all: true } }),
+      prisma.order.groupBy({ by: ["paymentStatus"], _count: { _all: true } }),
+      // Payment mix and top items cover the selected period only
       prisma.order.groupBy({
         by: ["paymentMethod"],
-        _count: {
-          _all: true,
-        },
+        _count: { _all: true },
+        where: { ...sold, createdAt: { gte: trendStart } },
       }),
 
-      // Average order value
-      prisma.order.aggregate({
-        _avg: {
-          grandTotal: true,
-        },
-        where: {
-          paymentStatus: "PAID",
-        },
-      }),
+      prisma.order.aggregate({ _avg: { grandTotal: true }, where: sold }),
 
-      // Cancelled orders
-      prisma.order.count({
-        where: {
-          status: "CANCELLED",
-        },
-      }),
-
-      // Daily revenue trend — PostgreSQL
-      prisma.$queryRaw<
-        {
-          date: string;
-          revenue: string;
-          orders: bigint;
-        }[]
-      >`
+      // createdAt is stored as UTC; shift to Nepal time before taking the date
+      prisma.$queryRaw<{ date: string; revenue: string; orders: bigint }[]>`
         SELECT
-          TO_CHAR(DATE("createdAt"), 'YYYY-MM-DD') AS date,
-          COALESCE(SUM("grandTotal"), 0)::text AS revenue,
+          TO_CHAR("createdAt" + INTERVAL '5 hours 45 minutes', 'YYYY-MM-DD') AS date,
+          SUM("grandTotal")::text AS revenue,
           COUNT(*) AS orders
         FROM "Order"
         WHERE "createdAt" >= ${trendStart}
           AND "paymentStatus" = 'PAID'
-        GROUP BY DATE("createdAt")
-        ORDER BY DATE("createdAt") ASC
+          AND "status" <> 'CANCELLED'
+        GROUP BY 1
       `,
 
-      // Top 10 selling items by quantity
-      prisma.orderItem.groupBy({
-        by: ["menuItemId"],
-        _sum: {
-          quantity: true,
-        },
-        orderBy: {
-          _sum: {
-            quantity: "desc",
-          },
-        },
-        take: 10,
-      }),
+      // Top 10 by quantity, all variants of an item combined.
+      // Revenue is before order-level discounts.
+      prisma.$queryRaw<
+        { menuItemId: string; name: string; quantity: bigint; revenue: string }[]
+      >`
+        SELECT
+          oi."menuItemId",
+          mi."name",
+          SUM(oi."quantity") AS quantity,
+          SUM(oi."price" * oi."quantity")::text AS revenue
+        FROM "OrderItem" oi
+        JOIN "Order" o ON o."id" = oi."orderId"
+        JOIN "MenuItem" mi ON mi."id" = oi."menuItemId"
+        WHERE o."paymentStatus" = 'PAID'
+          AND o."status" <> 'CANCELLED'
+          AND o."createdAt" >= ${trendStart}
+        GROUP BY oi."menuItemId", mi."name"
+        ORDER BY quantity DESC
+        LIMIT 10
+      `,
     ]);
 
-    // ─────────────────────────────────────────
-    // BUILD LOOKUP MAPS
-    // ─────────────────────────────────────────
-
-    const statusMap = Object.fromEntries(
-      statusGroups.map((group) => [
-        group.status,
-        group._count._all,
-      ]),
-    ) as Record<string, number>;
-
-    const paymentStatusMap = Object.fromEntries(
-      paymentStatusGroups.map((group) => [
-        group.paymentStatus,
-        group._count._all,
-      ]),
-    ) as Record<string, number>;
-
-    const paymentMethodMap = Object.fromEntries(
-      paymentMethodGroups.map((group) => [
-        group.paymentMethod,
-        group._count._all,
-      ]),
-    ) as Record<string, number>;
-
-    // ─────────────────────────────────────────
-    // TOP ITEM DETAILS
-    // ─────────────────────────────────────────
-
-    const topItemIds = topItems.map(
-      (item) => item.menuItemId,
+    const statusMap: Record<string, number> = Object.fromEntries(
+      statusGroups.map((g) => [g.status, g._count._all]),
+    );
+    const paymentStatusMap: Record<string, number> = Object.fromEntries(
+      paymentStatusGroups.map((g) => [g.paymentStatus, g._count._all]),
+    );
+    const paymentMethodMap: Record<string, number> = Object.fromEntries(
+      paymentMethodGroups.map((g) => [g.paymentMethod, g._count._all]),
     );
 
-    const menuItems = await prisma.menuItem.findMany({
-      where: {
-        id: {
-          in: topItemIds,
-        },
-      },
-      select: {
-        id: true,
-        name: true,
-      },
+    const cancelledCount = statusMap.CANCELLED ?? 0;
+
+    // One point per day, including days with no sales
+    const trendMap = new Map(rawTrend.map((row) => [row.date, row]));
+    const revenueTrend = Array.from({ length: trendDays }, (_, i) => {
+      const date = new Date(Date.UTC(y, m, d - (trendDays - 1) + i))
+        .toISOString()
+        .slice(0, 10);
+      const row = trendMap.get(date);
+      return {
+        date,
+        revenue: row?.revenue ?? "0.00",
+        orders: Number(row?.orders ?? 0),
+      };
     });
 
-    const menuItemNameMap = new Map(
-      menuItems.map((item) => [
-        item.id,
-        item.name,
-      ]),
-    );
-
-    // ─────────────────────────────────────────
-    // CANCELLATION RATE
-    // ─────────────────────────────────────────
-
-    const cancellationRate =
-      totalOrders > 0
-        ? Number(
-            ((cancelledCount / totalOrders) * 100).toFixed(2),
-          )
-        : 0;
-
-    // ─────────────────────────────────────────
-    // RETURN STATS
-    // ─────────────────────────────────────────
-
     return {
-      // Revenue
-      totalRevenue:
-        totalRevenueResult._sum.grandTotal?.toString() ?? "0.00",
+      totalRevenue: totalRevenue._sum.grandTotal?.toString() ?? "0.00",
+      revenueToday: revenueToday._sum.grandTotal?.toString() ?? "0.00",
+      revenueThisWeek: revenueWeek._sum.grandTotal?.toString() ?? "0.00",
+      revenueThisMonth: revenueMonth._sum.grandTotal?.toString() ?? "0.00",
 
-      revenueToday:
-        revenueTodayResult._sum.grandTotal?.toString() ?? "0.00",
-
-      revenueThisWeek:
-        revenueWeekResult._sum.grandTotal?.toString() ?? "0.00",
-
-      revenueThisMonth:
-        revenueMonthResult._sum.grandTotal?.toString() ?? "0.00",
-
-      // Counts
       totalOrders,
       ordersToday,
       ordersThisWeek: ordersWeek,
       ordersThisMonth: ordersMonth,
 
-      // Status breakdown
       byStatus: {
-        PENDING: statusMap["PENDING"] ?? 0,
-        CONFIRMED: statusMap["CONFIRMED"] ?? 0,
-        PREPARING: statusMap["PREPARING"] ?? 0,
-        ON_THE_WAY: statusMap["ON_THE_WAY"] ?? 0,
-        COMPLETED: statusMap["COMPLETED"] ?? 0,
-        CANCELLED: statusMap["CANCELLED"] ?? 0,
+        PENDING: statusMap.PENDING ?? 0,
+        CONFIRMED: statusMap.CONFIRMED ?? 0,
+        PREPARING: statusMap.PREPARING ?? 0,
+        ON_THE_WAY: statusMap.ON_THE_WAY ?? 0,
+        COMPLETED: statusMap.COMPLETED ?? 0,
+        CANCELLED: cancelledCount,
       },
-
-      // Payment status breakdown
       byPaymentStatus: {
-        UNPAID: paymentStatusMap["UNPAID"] ?? 0,
-        PAID: paymentStatusMap["PAID"] ?? 0,
-        REFUNDED: paymentStatusMap["REFUNDED"] ?? 0,
+        UNPAID: paymentStatusMap.UNPAID ?? 0,
+        PAID: paymentStatusMap.PAID ?? 0,
+        REFUNDED: paymentStatusMap.REFUNDED ?? 0,
       },
-
-      // Payment method breakdown — matches Prisma enum
       byPaymentMethod: {
-        CASH: paymentMethodMap["CASH"] ?? 0,
-        QR: paymentMethodMap["QR"] ?? 0,
+        CASH: paymentMethodMap.CASH ?? 0,
+        QR: paymentMethodMap.QR ?? 0,
       },
 
-      // Averages
-      averageOrderValue:
-        avgOrderValue._avg.grandTotal?.toString() ?? "0.00",
+      averageOrderValue: avgOrderValue._avg.grandTotal?.toFixed(2) ?? "0.00",
+      cancellationRate:
+        totalOrders > 0
+          ? Number(((cancelledCount / totalOrders) * 100).toFixed(2))
+          : 0,
 
-      cancellationRate,
-
-      // Revenue trend
-      revenueTrend: rawTrend.map((row) => ({
-        date: row.date,
-        revenue: row.revenue,
-        orders: Number(row.orders),
-      })),
-
-      // Top selling items
+      revenueTrend,
       topItems: topItems.map((item) => ({
         menuItemId: item.menuItemId,
-        name:
-          menuItemNameMap.get(item.menuItemId) ?? "Unknown",
-        totalQuantity: item._sum.quantity ?? 0,
-
-        // Revenue is calculated separately below if needed.
-        totalRevenue: "0.00",
+        name: item.name,
+        totalQuantity: Number(item.quantity),
+        totalRevenue: item.revenue,
       })),
     };
   }
