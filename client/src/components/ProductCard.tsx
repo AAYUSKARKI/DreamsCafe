@@ -22,6 +22,7 @@ function CardImage({ image, name }: { image?: string; name: string }) {
       src={image}
       alt={name}
       loading="lazy"
+      decoding="async"
       className="absolute inset-0 h-full w-full object-cover group-hover:scale-110 transition-transform duration-500"
     />
   );
@@ -87,7 +88,6 @@ export default function ProductCard({
   rating: _rating,
   showAddToCart = true,
   id,
-  // veg,
   menuItemData,
 }: ProductCardProps) {
   const { addToCart } = useCart();
@@ -105,42 +105,60 @@ export default function ProductCard({
     }
   };
 
-  return (
-    <div className="group relative flex flex-col bg-white dark:bg-slate-800/50 rounded-2xl overflow-hidden border border-primary/10 hover:shadow-xl hover:shadow-primary/5 transition-all">
-      <Link to={id ? `/item/${id}` : '#'} className="block">
-        <div className="relative h-56 w-full overflow-hidden">
-          <CardImage image={image} name={name} />
-          {/* {veg !== undefined && (
-            <div className={`absolute top-3 left-3 w-6 h-6 rounded-full flex items-center justify-center ${veg ? 'bg-green-600' : 'bg-red-600'}`}>
-              <span className="text-white text-xs font-bold">{veg ? '✓' : '✗'}</span>
-            </div>
-          )} */}
-          {badge && (
-            <div className="absolute top-4 right-4 bg-white px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest text-background-dark">
-              {badge}
-            </div>
-          )}
-        </div>
-        <div className="p-5 flex flex-col flex-1">
-          <div className="flex justify-between items-start mb-2">
-            <h4 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors">{name}</h4>
-            <span className="text-primary font-bold text-lg">{formatPrice(variant?.price ?? price)}</span>
+  const cardBody = (
+    <>
+      <div className="relative h-56 w-full overflow-hidden">
+        <CardImage image={image} name={name} />
+        {badge && (
+          <div className="absolute top-4 right-4 bg-white px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest text-background-dark">
+            {badge}
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 flex-1">{description}</p>
+        )}
+      </div>
+      <div className="p-5 flex flex-col flex-1">
+        <div className="flex justify-between items-start mb-2">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors">
+            {name}
+          </h3>
+          <span className="text-primary font-bold text-lg">
+            {formatPrice(variant?.price ?? price)}
+          </span>
         </div>
-      </Link>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 flex-1">
+          {description}
+        </p>
+      </div>
+    </>
+  );
+
+  return (
+    <article className="group relative flex flex-col bg-white dark:bg-slate-800/50 rounded-2xl overflow-hidden border border-primary/10 hover:shadow-xl hover:shadow-primary/5 transition-all">
+      {id ? (
+        <Link to={`/item/${id}`} className="block">
+          {cardBody}
+        </Link>
+      ) : (
+        <div className="block">{cardBody}</div>
+      )}
       {showAddToCart && (
         <div className="px-5 pb-5 flex flex-col gap-3">
           {variant && (
-            <VariantSelect name={name} options={options} value={variant.id} onChange={setSelectedId} />
+            <VariantSelect
+              name={name}
+              options={options}
+              value={variant.id}
+              onChange={setSelectedId}
+            />
           )}
           <button
+            type="button"
             onClick={handleAddToCart}
             disabled={!menuItemData || soldOut}
-            className={`w-full py-3 rounded-xl flex items-center justify-center gap-2 transition-colors ${added
-              ? 'bg-green-600 text-white'
-              : 'bg-primary hover:bg-primary/90 text-background-dark'
-              } disabled:opacity-50 disabled:cursor-not-allowed`}
+            className={`w-full py-3 rounded-xl flex items-center justify-center gap-2 transition-colors ${
+              added
+                ? 'bg-green-600 text-white'
+                : 'bg-primary hover:bg-primary/90 text-background-dark'
+            } disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             {added ? (
               <>
@@ -156,7 +174,7 @@ export default function ProductCard({
           </button>
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
@@ -171,31 +189,59 @@ interface FeaturedProductCardProps {
   menuItemData?: MenuItem;
 }
 
-export function FeaturedProductCard({ image, name, price, description, badge, id, menuItemData }: FeaturedProductCardProps) {
+export function FeaturedProductCard({
+  image,
+  name,
+  price,
+  description,
+  badge,
+  id,
+  menuItemData,
+}: FeaturedProductCardProps) {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
   const { options, variant, soldOut, setSelectedId } = useVariant(menuItemData);
-  return (
-    <div className="group flex flex-col gap-4">
-      <Link to={id ? `/item/${id}` : '#'} className="block">
-        <div className="relative aspect-square overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
-          <CardImage image={image} name={name} />
-          {badge && (
-            <div className="absolute top-4 right-4 bg-white px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest text-background-dark">
-              {badge}
-            </div>
-          )}
-        </div>
-        <div className="flex flex-col gap-1 px-1">
-          <div className="flex justify-between items-center">
-            <h4 className="text-xl font-bold text-slate-900 dark:text-white">{name}</h4>
-            <p className="text-lg font-black text-primary">{formatPrice(variant?.price ?? price)}</p>
+
+  const cardBody = (
+    <>
+      <div className="relative aspect-square overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800">
+        <CardImage image={image} name={name} />
+        {badge && (
+          <div className="absolute top-4 right-4 bg-white px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest text-background-dark">
+            {badge}
           </div>
-          <p className="text-slate-500 dark:text-slate-400">{description}</p>
+        )}
+      </div>
+      <div className="flex flex-col gap-1 px-1">
+        <div className="flex justify-between items-center">
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white">{name}</h3>
+          <p className="text-lg font-black text-primary">
+            {formatPrice(variant?.price ?? price)}
+          </p>
         </div>
-      </Link>
+        {description && (
+          <p className="text-slate-500 dark:text-slate-400">{description}</p>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <article className="group flex flex-col gap-4">
+      {id ? (
+        <Link to={`/item/${id}`} className="block">
+          {cardBody}
+        </Link>
+      ) : (
+        <div className="block">{cardBody}</div>
+      )}
       {variant && (
-        <VariantSelect name={name} options={options} value={variant.id} onChange={setSelectedId} />
+        <VariantSelect
+          name={name}
+          options={options}
+          value={variant.id}
+          onChange={setSelectedId}
+        />
       )}
       <button
         type="button"
@@ -210,6 +256,6 @@ export function FeaturedProductCard({ image, name, price, description, badge, id
       >
         {added ? 'Added ✓' : soldOut ? 'Unavailable' : 'Add to Cart'}
       </button>
-    </div>
+    </article>
   );
 }
