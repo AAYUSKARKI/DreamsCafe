@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowRight, Check, Phone, Search, Utensils } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, MapPin, Phone, Search, Utensils } from 'lucide-react';
 import { Header, Footer, CartStatusBar } from '../components';
 import MenuItemRow from '../components/MenuItemRow';
 import MenuBook, { CategoryLoader, type ItemsByCategory } from '../components/MenuBook';
 import { SeoHead } from '../components/SeoHead';
 import { useCategories, useMenuItems } from '../hooks';
 import { useLang } from '../hooks/useLang';
+import { useTopItemIds } from '../hooks/useTopItems';
 import { useCart } from '../context/CartContext';
 import { toNumber } from '../lib';
 import type { Category, MenuItem } from '../types';
@@ -20,6 +21,13 @@ const MOMENTS = [
   { from: 11, line: ['खाना खाने बेला भयो।', 'Time for lunch.'] },
   { from: 15, line: ['खाजा टाइम भयो!', 'It’s khaja time!'] },
   { from: 18, line: ['आज बेलुका पकाउनु पर्दैन।', 'No cooking tonight.'] },
+];
+
+// [icon number, Nepali title, English title, Nepali detail, English detail]
+const STEPS = [
+  ['1', 'रोज्नुहोस्', 'Pick your food', 'मेनु पल्टाउनुहोस् वा खोज्नुहोस्।', 'Flip through the menu or search.'],
+  ['2', 'थप्नुहोस्', 'Add to order', '+ थिचेर अर्डरमा थप्नुहोस्।', 'Tap + on anything you fancy.'],
+  ['3', 'मगाउनुहोस्', 'Get it delivered', 'विराटचोकभित्र। नगद वा QR।', 'Inside Biratchowk. Pay by cash or QR.'],
 ];
 
 const tel = (n: string) => `tel:+977${n}`;
@@ -139,16 +147,6 @@ export default function Home() {
   const [added, setAdded] = useState('');
   const [query, setQuery] = useState('');
 
-  // Dishes with photos look best on the plate, so they go first
-  const plate = useMemo(
-    () => [...menuItems].sort((a, b) => Number(!!b.image) - Number(!!a.image)).slice(0, 6),
-    [menuItems],
-  );
-  const picked = plate[active] ? active : 0;
-  const dish: MenuItem | undefined = plate[picked];
-  const variant = dish?.variants?.find((v) => v.isAvailable);
-  const soldOut = !!dish?.variants?.length && !variant;
-
   const tabs = useMemo(() => categories.filter((c: Category) => c.isActive), [categories]);
 
   // Every category's items, shared by the search and the book
@@ -158,6 +156,20 @@ export default function Home() {
       JSON.stringify(old[id]) === JSON.stringify(items) ? old : { ...old, [id]: items },
     );
   }, []);
+
+  // Real best sellers go on the plate; until there are enough, dishes with photos do
+  const { data: topIds } = useTopItemIds();
+  const { plate, isTop } = useMemo(() => {
+    const byId = new Map(Object.values(byCategory).flat().map((i) => [i.id, i]));
+    const top = (topIds ?? []).flatMap((id) => byId.get(id) ?? []);
+    if (top.length >= 4) return { plate: top.slice(0, 6), isTop: true };
+    const withPhotosFirst = [...menuItems].sort((a, b) => Number(!!b.image) - Number(!!a.image));
+    return { plate: withPhotosFirst.slice(0, 6), isTop: false };
+  }, [topIds, byCategory, menuItems]);
+  const picked = plate[active] ? active : 0;
+  const dish: MenuItem | undefined = plate[picked];
+  const variant = dish?.variants?.find((v) => v.isAvailable);
+  const soldOut = !!dish?.variants?.length && !variant;
 
   const term = query.trim().toLowerCase();
   const matches = term
@@ -200,7 +212,7 @@ export default function Home() {
       <div className="min-h-screen overflow-x-clip bg-[#e9dfcc] pb-24 font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100 md:pb-0">
         <SeoHead
           title="Dreams Cafe — Coffee & Delivery in Biratchowk"
-          description="Dreams Cafe in Koshi Haraicha (Biratchowk), Morang: fresh coffee, snacks, mains, desserts, and beverages daily 8 AM–9 PM for dine-in and delivery."
+          description="Dreams Cafe in Koshi Haraicha (Biratchowk), Morang: coffee, snacks, mains and desserts daily 8 AM–9 PM. Dine in, or get delivery inside Biratchowk."
           canonicalPath="/"
           ogType="website"
           image="/Logo.png"
@@ -215,6 +227,13 @@ export default function Home() {
                 {isOpen
                   ? t('खुला छ · राति ९ सम्म', 'Open · till 9 PM')
                   : t('बन्द छ · बिहान ८ बजे खुल्छ', 'Closed · opens 8 AM')}
+              </motion.p>
+              <motion.p
+                variants={rise}
+                className="mt-3 flex w-fit items-center gap-2 rounded-full border border-[#8a6a3b]/40 px-4 py-1.5 text-sm font-semibold"
+              >
+                <MapPin className="size-4 text-[#8a6a3b] dark:text-[#f3cd86]" />
+                {t('डेलिभरी विराटचोकभित्र मात्र', 'Delivery inside Biratchowk only')}
               </motion.p>
               <motion.h1 variants={rise} className="mt-4 font-serif text-6xl font-bold leading-tight lg:text-8xl">
                 {t('भोक', 'Feeling')} <br />
@@ -243,7 +262,7 @@ export default function Home() {
                 <button
                   type="submit"
                   aria-label={t('खोज्नुहोस्', 'Search')}
-                  className="flex size-10 items-center justify-center rounded-full bg-[#3b2a1c] text-[#f6ecd9]"
+                  className="flex size-10 items-center justify-center rounded-full bg-[#8a6a3b] text-white"
                 >
                   <ArrowRight className="size-5" />
                 </button>
@@ -270,12 +289,29 @@ export default function Home() {
                 </motion.div>
               )}
               </div>
+
+              <motion.div variants={rise} className="mt-5 flex flex-wrap gap-3">
+                <motion.a
+                  href="#full-menu"
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="flex items-center gap-2 rounded-full bg-[#8a6a3b] px-7 py-3.5 font-bold text-white shadow-lg"
+                >
+                  {t('अहिले अर्डर गर्नुहोस्', 'Order now')} <ArrowRight className="size-4" />
+                </motion.a>
+                <a
+                  href={tel(CAFE.deliveryPhones[0])}
+                  className="flex items-center gap-2 rounded-full border border-[#8a6a3b]/50 px-6 py-3.5 font-semibold"
+                >
+                  <Phone className="size-4" /> {t('फोन गर्नुहोस्', 'Call to order')}
+                </a>
+              </motion.div>
             </motion.div>
 
             {dish ? (
               <div onPointerDown={() => setAutoPlay(false)} onFocus={() => setAutoPlay(false)}>
                 <Plate items={plate} active={picked} onPick={setActive} />
-                <div className="mx-auto mt-4 flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#3b2a1c] p-3 pl-5 text-[#f6ecd9]">
+                <div className="mx-auto mt-4 flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[#8a6a3b]/20 bg-[#fdf8ec] p-3 pl-5 shadow-lg dark:bg-[#3b2a1c] dark:text-[#f6ecd9]">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={dish.id}
@@ -285,11 +321,16 @@ export default function Home() {
                       transition={{ duration: 0.18 }}
                       className="min-w-0"
                     >
+                      {isTop && (
+                        <p className="text-xs uppercase tracking-widest text-[#8a6a3b] dark:text-[#f3cd86]">
+                          {t('धेरै अर्डर हुने', 'Most ordered')}
+                        </p>
+                      )}
                       <p className="truncate font-serif text-lg">
                         {dish.name}
                         {variant ? ` (${variant.name})` : ''}
                       </p>
-                      <p className="text-2xl font-bold text-[#f3cd86]">
+                      <p className="text-2xl font-bold text-[#8a6a3b] dark:text-[#f3cd86]">
                         रु {toNumber(variant?.price ?? dish.price)}
                       </p>
                     </motion.div>
@@ -302,7 +343,7 @@ export default function Home() {
                       addToCart(dish, 1, variant);
                       setAdded(dish.id);
                     }}
-                    className="flex shrink-0 items-center gap-2 rounded-xl bg-[#f3cd86] px-5 py-3 font-bold text-[#3b2a1c] disabled:opacity-50"
+                    className="flex shrink-0 items-center gap-2 rounded-xl bg-[#8a6a3b] px-5 py-3 font-bold text-white dark:bg-[#f3cd86] dark:text-[#3b2a1c] disabled:opacity-50"
                   >
                     {added === dish.id && <Check className="size-5" />}
                     {soldOut
@@ -322,20 +363,52 @@ export default function Home() {
             <CategoryLoader key={c.id} id={c.id} onLoad={onLoad} />
           ))}
 
+          <motion.ol
+            variants={stagger}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, amount: 0.3 }}
+            className="mx-auto grid max-w-5xl gap-3 px-4 pb-14 sm:grid-cols-3"
+          >
+            {STEPS.map(([n, neTitle, enTitle, neText, enText]) => (
+              <motion.li
+                key={n}
+                variants={rise}
+                className="flex items-center gap-4 rounded-2xl bg-[#fdf8ec] p-4 shadow-sm dark:bg-slate-900"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#8a6a3b] font-serif text-xl font-bold text-white">
+                  {n}
+                </span>
+                <div>
+                  <p className="font-serif text-lg font-bold">{t(neTitle, enTitle)}</p>
+                  <p className="text-sm opacity-70">{t(neText, enText)}</p>
+                </div>
+              </motion.li>
+            ))}
+          </motion.ol>
+
           <section ref={bookRef} id="full-menu" className="mx-auto max-w-5xl scroll-mt-20 px-2 pb-20 sm:px-4">
             <Reveal className="mb-4 text-center">
               <h2 className="font-serif text-3xl font-bold">{t('आज के खाने?', 'What’s it today?')}</h2>
             </Reveal>
             <MenuBook categories={tabs} byCategory={byCategory} />
+            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }} className="mx-auto mt-6 w-fit">
+              <Link
+                to="/menu"
+                className="flex items-center gap-2 rounded-full bg-[#8a6a3b] px-8 py-3.5 font-bold text-white shadow-lg"
+              >
+                <BookOpen className="size-5" /> {t('पूरा मेनु', 'Full menu')}
+              </Link>
+            </motion.div>
           </section>
 
-          <section className="bg-[#3b2a1c] px-5 py-16 text-[#f6ecd9]">
+          <section className="bg-[#f3e9d2] px-5 py-16 dark:bg-[#3b2a1c] dark:text-[#f6ecd9]">
             <Reveal className="mx-auto max-w-3xl text-center">
               <h2 className="font-serif text-4xl font-bold">
-                {t('आउनुहोस् वा घरमै मगाउनुहोस्', 'Dine in or order home')}
+                {t('विराटचोकमा घरमै मगाउनुहोस्', 'Home delivery in Biratchowk')}
               </h2>
               <p className="mt-3 opacity-80">
-                {t('कोशी हरैंचा · विराटचोक · हरेक दिन बिहान ८ – राति ९', 'Koshi Haraicha · Biratchowk · Daily 8 AM – 9 PM')}
+                {t('विराटचोकभित्र मात्र डेलिभरी · हरेक दिन बिहान ८ – राति ९', 'We deliver inside Biratchowk only · Daily 8 AM – 9 PM')}
               </p>
               <div className="mt-8 grid gap-3 sm:grid-cols-2">
                 {CAFE.deliveryPhones.map((n) => (
@@ -344,9 +417,9 @@ export default function Home() {
                     href={tel(n)}
                     whileHover={{ y: -4 }}
                     whileTap={{ scale: 0.97 }}
-                    className="flex items-center justify-center gap-3 rounded-2xl border border-[#f3cd86]/40 py-4 text-2xl font-semibold hover:bg-white/5"
+                    className="flex items-center justify-center gap-3 rounded-2xl border border-[#8a6a3b]/40 bg-[#fdf8ec] py-4 text-2xl font-semibold dark:bg-transparent"
                   >
-                    <Phone className="size-5 text-[#f3cd86]" /> {n}
+                    <Phone className="size-5 text-[#8a6a3b] dark:text-[#f3cd86]" /> {n}
                   </motion.a>
                 ))}
               </div>
@@ -361,20 +434,20 @@ export default function Home() {
         {itemCount === 0 && scrolled && !readingBook && (
           <nav
             aria-label={t('छिटो कार्य', 'Quick actions')}
-            className="fixed inset-x-4 bottom-4 z-50 flex gap-2 rounded-full bg-[#3b2a1c] p-2 shadow-2xl md:hidden"
+            className="fixed inset-x-4 bottom-4 z-50 flex gap-2 rounded-full border border-[#8a6a3b]/20 bg-[#fdf8ec] p-2 shadow-2xl dark:bg-[#3b2a1c] md:hidden"
           >
             <a
               href={tel(CAFE.deliveryPhones[0])}
               aria-label={t('फोन', 'Call')}
-              className="flex size-12 items-center justify-center rounded-full bg-white/10 text-white"
+              className="flex size-12 items-center justify-center rounded-full bg-[#8a6a3b]/15 dark:text-white"
             >
               <Phone className="size-5" />
             </a>
             <Link
               to="/menu"
-              className="flex flex-1 items-center justify-center rounded-full bg-[#f3cd86] font-bold text-[#3b2a1c]"
+              className="flex flex-1 items-center justify-center rounded-full bg-[#8a6a3b] font-bold text-white"
             >
-              {t('मेनु हेर्नुहोस्', 'Open menu')}
+              {t('अर्डर गर्ने', 'Order now')}
             </Link>
           </nav>
         )}
