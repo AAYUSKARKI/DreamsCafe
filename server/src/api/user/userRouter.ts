@@ -3,7 +3,7 @@ import { Router } from "express";
 import { StatusCodes } from "http-status-codes";
 import { z } from "zod";
 import { createApiResponse } from "@/api-docs/openAPIResponseBuilders";
-import { authRateLimiter } from "@/common/middleware/authRateLimiter";
+// import { authRateLimiter } from "@/common/middleware/authRateLimiter";
 import { verifyJWT } from "@/common/middleware/verifyJWT";
 import { checkRole } from "@/common/middleware/verifyRole";
 import { validateRequest } from "@/common/utils/httpHandler";
@@ -92,7 +92,7 @@ userRegistry.registerPath({
 });
 userRouter.post(
 	"/login",
-	authRateLimiter,
+	// authRateLimiter,
 	validateRequest(LoginUserSchema),
 	userController.loginUser,
 );
@@ -117,7 +117,7 @@ userRegistry.registerPath({
 });
 userRouter.post(
 	"/refresh",
-	authRateLimiter,
+	// authRateLimiter,
 	validateRequest(RefreshTokenSchema),
 	userController.refreshSession,
 );
@@ -143,7 +143,7 @@ userRegistry.registerPath({
 });
 userRouter.post(
 	"/logout",
-	authRateLimiter,
+	// authRateLimiter,
 	verifyJWT,
 	validateRequest(RefreshTokenSchema),
 	userController.logoutUser,
@@ -169,7 +169,7 @@ userRegistry.registerPath({
 });
 userRouter.post(
 	"/forgot-password",
-	authRateLimiter,
+	// authRateLimiter,
 	validateRequest(ForgotPasswordSchema),
 	userController.forgotPassword,
 );
@@ -204,7 +204,7 @@ userRegistry.registerPath({
 // Express verb matches OpenAPI: PATCH
 userRouter.patch(
 	"/reset-password/:token",
-	authRateLimiter,
+	// authRateLimiter,
 	validateRequest(ResetPasswordSchema),
 	userController.resetPassword,
 );
@@ -245,7 +245,7 @@ userRegistry.registerPath({
 });
 userRouter.patch(
 	"/me/change-password",
-	authRateLimiter,
+	// authRateLimiter,
 	verifyJWT,
 	validateRequest(ChangePasswordSchema),
 	userController.changePassword,
