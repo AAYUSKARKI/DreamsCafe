@@ -4,6 +4,7 @@ import { useNavigate, useLocation, Link, Navigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import type { RegisterFormData } from "../types";
 import { useRegister, useIsAuthenticated, getErrorMessage } from "../hooks";
+import { SeoHead } from "../components/SeoHead";
 
 const inputClass =
   "w-full pl-12 pr-4 py-3.5 rounded-lg border border-primary/20 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all";
@@ -35,7 +36,12 @@ const Register = () => {
 
   return (
     <>
-      <title>Create Account | Dreams Cafe</title>
+      <SeoHead
+        title="Create Account — Dreams Cafe"
+        description="Create a Dreams Cafe account to order food and coffee online in Biratchowk & Koshi Haraicha."
+        canonicalPath="/register"
+        noindex
+      />
 
       <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
         <header className="flex items-center justify-between border-b border-primary/10 px-6 py-4 md:px-10">
@@ -47,7 +53,11 @@ const Register = () => {
             />
             <span className="text-xl font-bold tracking-tight">Dreams Cafe</span>
           </Link>
-          <Link to="/login" state={{ from }} className="rounded-lg border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-bold text-primary hover:bg-primary/20">
+          <Link
+            to="/login"
+            state={{ from }}
+            className="rounded-lg border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-bold text-primary hover:bg-primary/20"
+          >
             Log In
           </Link>
         </header>
@@ -61,18 +71,29 @@ const Register = () => {
 
             <div className="text-center space-y-2">
               <h1 className="text-3xl font-black tracking-tight">Create Account</h1>
-              <p className="text-slate-500 dark:text-slate-400">Sign up to order from Dreams Cafe.</p>
+              <p className="text-slate-500 dark:text-slate-400">
+                Sign up to order from Dreams Cafe.
+              </p>
             </div>
 
-            <form noValidate onSubmit={handleSubmit((data) => registerMutation.mutate(data))} className="space-y-4">
+            <form
+              noValidate
+              onSubmit={handleSubmit((data) => registerMutation.mutate(data))}
+              className="space-y-4"
+            >
               {registerMutation.isError && (
-                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+                <div
+                  role="alert"
+                  className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-600 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"
+                >
                   {getErrorMessage(registerMutation.error)}
                 </div>
               )}
 
               <div className="flex flex-col gap-2">
-                <label htmlFor="name" className="text-sm font-semibold">Full Name</label>
+                <label htmlFor="name" className="text-sm font-semibold">
+                  Full Name
+                </label>
                 <div className="relative">
                   <User className={iconClass} />
                   <input
@@ -86,11 +107,17 @@ const Register = () => {
                     })}
                   />
                 </div>
-                {errors.name && <p role="alert" className="text-sm text-red-500">{errors.name.message}</p>}
+                {errors.name && (
+                  <p role="alert" className="text-sm text-red-500">
+                    {errors.name.message}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-2">
-                <label htmlFor="email" className="text-sm font-semibold">Email Address</label>
+                <label htmlFor="email" className="text-sm font-semibold">
+                  Email Address
+                </label>
                 <div className="relative">
                   <Mail className={iconClass} />
                   <input
@@ -108,11 +135,17 @@ const Register = () => {
                     })}
                   />
                 </div>
-                {errors.email && <p role="alert" className="text-sm text-red-500">{errors.email.message}</p>}
+                {errors.email && (
+                  <p role="alert" className="text-sm text-red-500">
+                    {errors.email.message}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col gap-2">
-                <label htmlFor="password" className="text-sm font-semibold">Password</label>
+                <label htmlFor="password" className="text-sm font-semibold">
+                  Password
+                </label>
                 <div className="relative">
                   <Lock className={iconClass} />
                   <input
@@ -140,7 +173,8 @@ const Register = () => {
                   </button>
                 </div>
                 <p className={`text-sm ${errors.password ? "text-red-500" : "text-slate-500"}`}>
-                  {errors.password?.message || "8+ characters with uppercase, lowercase and a number"}
+                  {errors.password?.message ||
+                    "8+ characters with uppercase, lowercase and a number"}
                 </p>
               </div>
 
@@ -152,7 +186,9 @@ const Register = () => {
                 {registerMutation.isPending ? (
                   "Creating account..."
                 ) : (
-                  <>Sign Up <ArrowRight className="w-5 h-5" /></>
+                  <>
+                    Sign Up <ArrowRight className="w-5 h-5" />
+                  </>
                 )}
               </button>
             </form>
