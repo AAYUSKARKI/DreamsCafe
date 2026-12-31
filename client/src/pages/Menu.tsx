@@ -146,7 +146,7 @@ export default function Menu() {
         <nav
           aria-label="Menu categories"
           style={{ top: HEADER_OFFSET }}
-          className="sticky z-40 bg-[#3b2a1c] text-[#f6ecd9] shadow-md"
+          className="sticky z-40 shadow-md bg-[#f3e9d2] text-[#33261a] dark:bg-[#3b2a1c] dark:text-[#f6ecd9]"
         >
           <div ref={tabsRef} className="no-scrollbar relative mx-auto flex max-w-5xl overflow-x-auto px-2">
             {ids.map((id) => {
@@ -158,14 +158,14 @@ export default function Menu() {
                   aria-current={isOpen}
                   onClick={() => open(id)}
                   className={`relative whitespace-nowrap px-4 py-3.5 font-serif text-sm uppercase tracking-widest ${
-                    isOpen ? 'text-[#f3cd86]' : 'opacity-70 hover:opacity-100'
+                    isOpen ? 'font-bold text-[#8a6a3b] dark:text-[#f3cd86]' : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   {id ? active.find((c: Category) => c.id === id)?.name : 'Full menu'}
                   {isOpen && (
                     <motion.span
                       layoutId="bookmark"
-                      className="absolute inset-x-3 bottom-0 h-0.75 rounded-t bg-[#f3cd86]"
+                      className="absolute inset-x-3 bottom-0 h-0.75 rounded-t bg-[#8a6a3b] dark:bg-[#f3cd86]"
                     />
                   )}
                 </button>
