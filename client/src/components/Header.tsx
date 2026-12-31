@@ -67,7 +67,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
               <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-4 mr-2">
                 <Link
                   to="/menu"
-                  className="text-sm font-semibold hover:text-[#D81E3F] transition-colors"
+                  className="text-sm font-semibold hover:text-[#8a6a3b] transition-colors"
                 >
                   {t('मेनु', 'Menu')}
                 </Link>
@@ -90,13 +90,13 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
               </button>
               <a
                 href="tel:+9779707201255"
-                className="hidden md:flex h-10 items-center gap-2 px-3 text-sm font-semibold hover:text-[#D81E3F]"
+                className="hidden md:flex h-10 items-center gap-2 px-3 text-sm font-semibold hover:text-[#8a6a3b]"
               >
                 <Phone className="w-4 h-4" /> 9707201255
               </a>
               <Link
                 to="/menu"
-                className="hidden md:flex h-10 items-center rounded-full bg-[#D81E3F] px-6 text-sm font-bold text-white hover:brightness-110"
+                className="hidden md:flex h-10 items-center rounded-full bg-[#8a6a3b] px-6 text-sm font-bold text-white hover:brightness-110"
               >
                 {t('अर्डर गर्ने', 'Order Now')}
               </Link>
