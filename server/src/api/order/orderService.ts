@@ -149,8 +149,8 @@ export class OrderService {
 				const menuItem = menuItemMap.get(item.menuItemId)!;
 				const variant = item.variantId
 					? menuItem.variants.find(
-							(v) => v.id === item.variantId && v.isAvailable,
-						)
+						(v) => v.id === item.variantId && v.isAvailable,
+					)
 					: undefined;
 
 				// Rejects unknown variants and variants of another menu item
@@ -273,6 +273,20 @@ export class OrderService {
 			logger.error("Error retrieving order history:", error);
 			return ServiceResponse.failure(
 				"Error retrieving order history",
+				null,
+				StatusCodes.INTERNAL_SERVER_ERROR,
+			);
+		}
+	}
+
+	async getTopItemIds(): Promise<ServiceResponse<string[] | null>> {
+		try {
+			const ids = await this.orderRepository.findTopItemIds();
+			return ServiceResponse.success("Top items retrieved", ids, StatusCodes.OK);
+		} catch (error) {
+			logger.error("Error retrieving top items:", error);
+			return ServiceResponse.failure(
+				"Error retrieving top items",
 				null,
 				StatusCodes.INTERNAL_SERVER_ERROR,
 			);

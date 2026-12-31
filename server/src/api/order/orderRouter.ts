@@ -7,6 +7,7 @@ import { checkRole } from "@/common/middleware/verifyRole";
 import { validateRequest } from "@/common/utils/httpHandler";
 import { Role } from "@/generated/prisma/enums";
 import { orderController } from "./orderController";
+import { z } from "zod";
 import {
 	ApplyDiscountSchema,
 	CancelOrderSchema,
@@ -172,6 +173,15 @@ orderRegistry.registerPath({
 	),
 });
 orderRouter.get("/my-orders", verifyJWT, orderController.getMyOrders);
+
+orderRegistry.registerPath({
+	method: "get",
+	path: "/orders/top-items",
+	summary: "Most ordered menu item IDs (public)",
+	tags: ["Order"],
+	responses: createApiResponse(z.array(z.uuid()), "Top item IDs", StatusCodes.OK),
+});
+orderRouter.get("/top-items", orderController.getTopItems);
 
 // GET /orders/:id — get single order
 orderRegistry.registerPath({

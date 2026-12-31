@@ -346,6 +346,24 @@ export class OrderRepository {
     };
   }
 
+  /** IDs of the most ordered available dishes */
+  async findTopItemIds(limit = 6, days = 90): Promise<string[]> {
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    const ranked = await prisma.orderItem.groupBy({
+      by: ["menuItemId"],
+      where: {
+        order: { status: "COMPLETED", createdAt: { gte: since } },
+        menuItem: { isAvailable: true, category: { isActive: true } },
+      },
+      _sum: { quantity: true },
+      orderBy: { _sum: { quantity: "desc" } },
+      take: limit,
+    });
+
+    return ranked.map((row) => row.menuItemId);
+  }
+
   // ─────────────────────────────────────────────
   // STATS — ADMIN DASHBOARD
   // ─────────────────────────────────────────────

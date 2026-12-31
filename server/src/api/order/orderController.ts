@@ -63,6 +63,12 @@ class OrderController {
 		return handleServiceResponse(serviceResponse, res);
 	};
 
+	/** GET /orders/top-items (public) */
+	public getTopItems: RequestHandler = async (_req: Request, res: Response) => {
+		const serviceResponse = await orderService.getTopItemIds();
+		return handleServiceResponse(serviceResponse, res);
+	};
+
 	// ─────────────────────────────────────────────
 	// STAFF / POS ENDPOINTS
 	// ─────────────────────────────────────────────
