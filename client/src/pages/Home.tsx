@@ -1,22 +1,18 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Header, Footer, FeaturedProductCard, CartStatusBar } from '../components';
-import { useMenuItems } from '../hooks';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { ArrowRight, Check, Phone, Search, Utensils } from 'lucide-react';
+import { Header, Footer, CartStatusBar } from '../components';
+import MenuItemRow from '../components/MenuItemRow';
+import MenuBook, { CategoryLoader, type ItemsByCategory } from '../components/MenuBook';
+import { SeoHead } from '../components/SeoHead';
+import { useCategories, useMenuItems } from '../hooks';
 import { useLang } from '../hooks/useLang';
 import { useCart } from '../context/CartContext';
-import { ArrowRight, Check, Loader2, Phone, Search, ShoppingBag, Utensils } from 'lucide-react';
-import { formatPrice, toNumber } from '../lib';
-import type { MenuItem, MenuItemVariant } from '../types';
+import { toNumber } from '../lib';
+import type { Category, MenuItem } from '../types';
 
-type MenuItemWithCategory = MenuItem & {
-  category?: string | { name?: string | null } | null;
-};
-
-const CAFE = {
-  deliveryPhones: ['9707201255', '9815356356'],
-  open: 8,
-  close: 22,
-};
+const CAFE = { deliveryPhones: ['9707201255', '9815356356'], open: 8, close: 21 };
 
 // [Nepali, English]
 const MOMENTS = [
@@ -29,52 +25,96 @@ const MOMENTS = [
 const tel = (n: string) => `tel:+977${n}`;
 
 const nepalHour = () =>
-  Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+  Number(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kathmandu',
+      hour: 'numeric',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
 
-const categoryOf = (item: MenuItemWithCategory): string | undefined =>
-  typeof item.category === 'string' ? item.category : item.category?.name ?? undefined;
+const rise = {
+  hidden: { opacity: 0, y: 32 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' as const } },
+};
+const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.12 } } };
 
-const firstAvailableVariant = (item?: MenuItem): MenuItemVariant | undefined =>
-  item?.variants?.find((v) => v.isAvailable);
-
-function Photo({ item, className = '' }: { item: MenuItemWithCategory; className?: string }) {
+function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative overflow-hidden bg-linear-to-br from-[#FFE2C7] to-[#FFC9B5] ${className}`}>
-      {item.image
-        ? <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
-        : <Utensils className="absolute inset-0 m-auto h-1/3 w-1/3 text-[#D81E3F]/60" />}
+    <motion.div
+      variants={rise}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, amount: 0.2 }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function Photo({ item, className = '' }: { item: MenuItem; className?: string }) {
+  return (
+    <div className={`relative overflow-hidden bg-[#ead9b8] ${className}`}>
+      {item.image ? (
+        <img src={item.image} alt="" className="h-full w-full object-cover" />
+      ) : (
+        <Utensils className="absolute inset-0 m-auto h-1/3 w-1/3 text-[#8a6a3b]" />
+      )}
     </div>
   );
 }
 
-// Signature piece: dishes around a plate, the chosen one served in the middle
-function Thali({ items, active, onPick }: { items: MenuItemWithCategory[]; active: number; onPick: (i: number) => void }) {
+// Dishes around a plate, the chosen one served in the middle
+function Plate({ items, active, onPick }: { items: MenuItem[]; active: number; onPick: (i: number) => void }) {
   const dish = items[active];
-  if (!dish) return null;
+  const { scrollY } = useScroll();
+  const turn = useTransform(scrollY, [0, 600], [0, 40]);
 
   return (
     <div className="relative mx-auto aspect-square w-full max-w-130">
-      <div className="absolute inset-[4%] rounded-full bg-linear-to-br from-white to-[#E9E7E3] dark:from-[#2B2731] dark:to-[#1E1B23] shadow-[0_40px_80px_-30px_rgba(22,19,26,0.35)]" />
-      <div className="absolute inset-[18%] rounded-full border border-dashed border-[#16131A]/15 dark:border-white/15" />
+      <div className="absolute inset-[4%] rounded-full bg-[#fdf8ec] shadow-[0_40px_80px_-30px_rgba(59,42,28,0.45)] dark:bg-slate-800" />
+      <motion.div
+        style={{ rotate: turn }}
+        className="absolute inset-[18%] rounded-full border-2 border-dashed border-[#8a6a3b]/40"
+      />
 
-      <Link to={dish.id ? `/item/${dish.id}` : '/menu'} aria-label={dish.name} className="absolute inset-[27%]">
-        <Photo key={dish.id} item={dish} className="dc-serve h-full w-full rounded-full ring-8 ring-white shadow-xl" />
+      <Link to={`/item/${dish.id}`} aria-label={dish.name} className="absolute inset-[27%]">
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={dish.id}
+            initial={{ opacity: 0, scale: 0.6, rotate: -60 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, scale: 1.1 }}
+            transition={{ type: 'spring', stiffness: 160, damping: 20 }}
+            className="absolute inset-0"
+          >
+            <Photo item={dish} className="h-full w-full rounded-full shadow-xl ring-8 ring-white" />
+          </motion.div>
+        </AnimatePresence>
       </Link>
 
       {items.map((item, i) => {
         const angle = (i / items.length) * 2 * Math.PI - Math.PI / 2;
         return (
-          <button
+          <motion.button
             key={item.id}
             type="button"
             aria-label={item.name}
             aria-pressed={i === active}
             onClick={() => onPick(i)}
-            className={`absolute h-[19%] w-[19%] -translate-x-1/2 -translate-y-1/2 rounded-full p-1 transition-all duration-300 ${i === active ? 'scale-110 bg-[#D81E3F]' : 'bg-white shadow-lg hover:scale-105'}`}
+            initial={{ opacity: 0, scale: 0 }}
+            animate={{ opacity: 1, scale: i === active ? 1.15 : 1 }}
+            whileHover={{ scale: 1.15 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+            // Centre with margins so motion's scale does not override the position
+            className={`absolute -ml-[9.5%] -mt-[9.5%] aspect-square w-[19%] rounded-full p-1 shadow-lg ${
+              i === active ? 'bg-[#8a6a3b]' : 'bg-white'
+            }`}
             style={{ left: `${50 + 40 * Math.cos(angle)}%`, top: `${50 + 40 * Math.sin(angle)}%` }}
           >
             <Photo item={item} className="h-full w-full rounded-full" />
-          </button>
+          </motion.button>
         );
       })}
     </div>
@@ -82,202 +122,263 @@ function Thali({ items, active, onPick }: { items: MenuItemWithCategory[]; activ
 }
 
 export default function Home() {
-  const { data: menuItems = [], isLoading } = useMenuItems({ isAvailable: true }) as {
-    data: MenuItemWithCategory[];
-    isLoading: boolean;
-  };
-  const { addToCart } = useCart();
-  const [hour, setHour] = useState(nepalHour);
+  const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
   const { t } = useLang();
-  const [active, setActive] = useState(0);
-  const [addedDishId, setAddedDishId] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<string | null>(null);
+  const { addToCart, itemCount } = useCart();
+  const { data: menuItems = [] } = useMenuItems({ isAvailable: true });
+  const { data: categories = [] } = useCategories();
 
-  useEffect(() => {
-    const timer = setInterval(() => setHour(nepalHour()), 60000);
-    return () => clearInterval(timer);
+  const [hour, setHour] = useState(nepalHour);
+  // The phone shortcuts would cover the first dish, so they wait for a scroll
+  const { scrollY } = useScroll();
+  const [scrolled, setScrolled] = useState(false);
+  useMotionValueEvent(scrollY, 'change', (y) => setScrolled(y > 500));
+  const [active, setActive] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const [added, setAdded] = useState('');
+  const [query, setQuery] = useState('');
+
+  // Dishes with photos look best on the plate, so they go first
+  const plate = useMemo(
+    () => [...menuItems].sort((a, b) => Number(!!b.image) - Number(!!a.image)).slice(0, 6),
+    [menuItems],
+  );
+  const picked = plate[active] ? active : 0;
+  const dish: MenuItem | undefined = plate[picked];
+  const variant = dish?.variants?.find((v) => v.isAvailable);
+  const soldOut = !!dish?.variants?.length && !variant;
+
+  const tabs = useMemo(() => categories.filter((c: Category) => c.isActive), [categories]);
+
+  // Every category's items, shared by the search and the book
+  const [byCategory, setByCategory] = useState<ItemsByCategory>({});
+  const onLoad = useCallback((id: string, items: MenuItem[]) => {
+    setByCategory((old) =>
+      JSON.stringify(old[id]) === JSON.stringify(items) ? old : { ...old, [id]: items },
+    );
   }, []);
+
+  const term = query.trim().toLowerCase();
+  const matches = term
+    ? tabs.flatMap((c: Category) =>
+        (byCategory[c.id] ?? []).filter((i) => `${i.name} ${c.name}`.toLowerCase().includes(term)),
+      )
+    : [];
+  const stillLoading = tabs.some((c: Category) => !byCategory[c.id]);
+
+  const bookRef = useRef<HTMLElement>(null);
+  const readingBook = useInView(bookRef);
 
   const isOpen = hour >= CAFE.open && hour < CAFE.close;
   const moment = isOpen ? [...MOMENTS].reverse().find((m) => hour >= m.from) : null;
 
-  const plate = menuItems.slice(0, 6);
-  const picked = plate[active] ? active : 0;
-  const dish = plate[picked];
-  const dishVariant = firstAvailableVariant(dish);
-  const dishHasVariants = (dish?.variants?.length ?? 0) > 0;
-  const dishSoldOut = dishHasVariants && !dishVariant;
+  useEffect(() => {
+    const timer = window.setInterval(() => setHour(nepalHour()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  const handleOrderDish = () => {
-    if (!dish || dishSoldOut) return;
-    addToCart(dish, 1, dishVariant);
-    setAddedDishId(dish.id);
-    window.setTimeout(() => {
-      setAddedDishId((current) => (current === dish.id ? null : current));
-    }, 2000);
+  useEffect(() => {
+    if (!autoPlay || reduceMotion || plate.length < 2) return;
+    const timer = window.setInterval(() => setActive((i) => (i + 1) % plate.length), 3500);
+    return () => window.clearInterval(timer);
+  }, [autoPlay, reduceMotion, plate.length]);
+
+  useEffect(() => {
+    if (!added) return;
+    const timer = window.setTimeout(() => setAdded(''), 1500);
+    return () => window.clearTimeout(timer);
+  }, [added]);
+
+  const search = (e: FormEvent) => {
+    e.preventDefault();
+    navigate(query.trim() ? `/menu?search=${encodeURIComponent(query.trim())}` : '/menu');
   };
 
-  const categories = Array.from(new Set(menuItems.map(categoryOf).filter(Boolean))) as string[];
-  const shown = menuItems
-    .filter((i) => (!category || categoryOf(i) === category) && i.name.toLowerCase().includes(query.trim().toLowerCase()))
-    .slice(0, 6);
-
   return (
-    <div className="dc-root min-h-screen overflow-x-clip bg-[#F7F6F3] pb-24 text-[#16131A] dark:bg-[#131117] dark:text-slate-100 md:pb-0">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;500;600;800&display=swap');
-        .dc-root { font-family: 'Anek Devanagari', sans-serif; }
-        @keyframes dc-serve { from { opacity: 0; transform: scale(.7) rotate(-40deg); } to { opacity: 1; transform: none; } }
-        @media (prefers-reduced-motion: no-preference) { .dc-serve { animation: dc-serve .45s cubic-bezier(.2,.9,.3,1.2); } }
-      `}</style>
-      <Header variant="home" />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen overflow-x-clip bg-[#e9dfcc] pb-24 font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100 md:pb-0">
+        <SeoHead
+          title="Dreams Cafe — Coffee & Delivery in Biratchowk"
+          description="Dreams Cafe in Koshi Haraicha (Biratchowk), Morang: fresh coffee, snacks, mains, desserts, and beverages daily 8 AM–9 PM for dine-in and delivery."
+          canonicalPath="/"
+          ogType="website"
+          image="/Logo.png"
+        />
+        <Header variant="home" />
 
-      <main>
-        {/* Hero */}
-        <section className="mx-auto grid max-w-7xl items-center gap-6 px-5 pb-10 pt-5 lg:grid-cols-2 lg:gap-x-10 lg:pt-10">
-          <div className="lg:self-end">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-sm font-semibold shadow-sm dark:bg-white/10">
-                <span className={`h-2 w-2 rounded-full ${isOpen ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                {isOpen ? t('खुला छ · राति १० सम्म', 'Open · till 10 PM') : t('बन्द छ · बिहान ८ बजे खुल्छ', 'Closed · opens 8 AM')}
-              </span>
-            </div>
+        <main>
+          <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-8 lg:min-h-[80vh] lg:grid-cols-2">
+            <motion.div variants={stagger} initial="hidden" animate="show" className="relative z-30">
+              <motion.p variants={rise} className="flex items-center gap-2 text-sm font-semibold">
+                <span className={`size-2 rounded-full ${isOpen ? 'bg-emerald-600' : 'bg-amber-600'}`} />
+                {isOpen
+                  ? t('खुला छ · राति ९ सम्म', 'Open · till 9 PM')
+                  : t('बन्द छ · बिहान ८ बजे खुल्छ', 'Closed · opens 8 AM')}
+              </motion.p>
+              <motion.h1 variants={rise} className="mt-4 font-serif text-6xl font-bold leading-tight lg:text-8xl">
+                {t('भोक', 'Feeling')} <br />
+                <span className="text-[#8a6a3b] dark:text-[#d9b77c]">{t('लाग्यो?', 'hungry?')}</span>
+              </motion.h1>
+              <motion.p variants={rise} className="mt-2 font-serif text-xl italic opacity-75">
+                {moment ? t(moment.line[0], moment.line[1]) : t('भोलि भेटौँला!', 'See you tomorrow!')}
+              </motion.p>
 
-            <h1 className="mt-4 text-5xl font-extrabold leading-[1.2] lg:text-[104px] lg:leading-[1.1]">
-              {t('भोक', 'Feeling')} <br className="hidden lg:block" />
-              <span className="bg-linear-to-r from-[#D81E3F] to-[#FF7A1A] bg-clip-text text-transparent">{t('लाग्यो?', 'hungry?')}</span>
-            </h1>
-            <p className="mt-1 text-xl opacity-65 lg:mt-3 lg:text-2xl">
-              {moment ? t(moment.line[0], moment.line[1]) : t('भोलि भेटौँला!', 'See you tomorrow!')}
-            </p>
-          </div>
-
-          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            {dish ? (
-              <Thali items={plate} active={picked} onPick={setActive} />
-            ) : (
-              <div className={`mx-auto aspect-square w-full max-w-110 rounded-full bg-white ${isLoading ? 'animate-pulse' : ''}`} />
-            )}
-          </div>
-
-          {dish && (
-            <div aria-live="polite" className="lg:col-start-1 lg:self-start flex items-center justify-between gap-4 rounded-[28px] bg-[#16131A] p-4 dark:ring-1 dark:ring-white/10 pl-6 text-white">
-              <div className="min-w-0">
-                <Link to={dish.id ? `/item/${dish.id}` : '/menu'} className="block truncate text-xl font-semibold hover:underline">
-                  {dish.name}
-                  {dishVariant ? ` (${dishVariant.name})` : ''}
-                </Link>
-                <p className="text-3xl font-extrabold text-[#FFB15C]">
-                  रु {toNumber(dishVariant?.price ?? dish.price)}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="relative max-w-md">
+              <motion.form
+                variants={rise}
+                onSubmit={search}
+                role="search"
+                className="mt-7 flex items-center gap-2 rounded-full bg-[#fdf8ec] p-1.5 pl-5 shadow-md focus-within:ring-2 focus-within:ring-[#8a6a3b] dark:bg-slate-800"
+              >
+                <Search className="size-5 opacity-50" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+                  aria-label={t('खाना खोज्नुहोस्', 'Search food')}
+                  placeholder={t('खाना खोज्नुहोस्…', 'Search food…')}
+                  className="min-w-0 flex-1 border-0 bg-transparent py-2 outline-none focus:ring-0"
+                />
                 <button
-                  type="button"
-                  disabled={dishSoldOut}
-                  onClick={handleOrderDish}
-                  className={`flex items-center gap-2 rounded-2xl px-5 py-4 font-semibold transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed ${
-                    addedDishId === dish.id ? 'bg-emerald-600 text-white' : 'bg-[#D81E3F] text-white'
-                  }`}
+                  type="submit"
+                  aria-label={t('खोज्नुहोस्', 'Search')}
+                  className="flex size-10 items-center justify-center rounded-full bg-[#3b2a1c] text-[#f6ecd9]"
                 >
-                  {addedDishId === dish.id ? (
-                    <>
-                      <Check className="h-5 w-5" />
-                      {t('थपियो', 'Added')}
-                    </>
-                  ) : dishSoldOut ? (
-                    t('उपलब्ध छैन', 'Unavailable')
-                  ) : (
-                    <>
-                      {t('अर्डर गर्ने', 'Order')} <ArrowRight className="h-5 w-5" />
-                    </>
-                  )}
+                  <ArrowRight className="size-5" />
                 </button>
+              </motion.form>
+
+              {term && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="absolute inset-x-0 top-full z-30 mt-2 max-h-[45vh] overflow-y-auto rounded-2xl border border-[#8a6a3b]/30 bg-[#fdf8ec] px-4 py-2 shadow-2xl dark:bg-slate-900"
+                >
+                  <p role="status" className="py-1 text-xs italic opacity-60">
+                    {matches.length
+                      ? `${matches.length} ${t('भेटियो', matches.length === 1 ? 'match' : 'matches')}`
+                      : stillLoading
+                        ? t('खोज्दै…', 'Searching…')
+                        : t('यो भेटिएन। अर्को नाम खोज्नुहोस्।', 'Not found. Try another name.')}
+                  </p>
+                  <ul>
+                    {matches.map((item) => (
+                      <MenuItemRow key={item.id} item={item} />
+                    ))}
+                  </ul>
+                </motion.div>
+              )}
               </div>
-            </div>
-          )}
-        </section>
+            </motion.div>
 
-        {/* Menu */}
-        <section id="blends" className="scroll-mt-24 rounded-t-[44px] bg-white dark:bg-[#1E1B23]">
-          <div className="mx-auto max-w-7xl px-5 py-12">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <h2 className="text-4xl font-extrabold">{t('आज के खाने?', 'What’s it today?')}</h2>
-              <label className="flex items-center gap-3 rounded-full bg-[#F7F6F3] px-5 dark:bg-white/10 focus-within:ring-2 focus-within:ring-[#D81E3F] md:w-96">
-                <Search className="h-5 w-5 opacity-50" />
-                <input value={query} onChange={(e) => setQuery(e.target.value)}
-                  aria-label={t('खाना खोज्नुहोस्', 'Search food')} placeholder={t('खाना खोज्नुहोस्…', 'Search food…')}
-                  className="min-w-0 flex-1 border-0 bg-transparent py-3.5 outline-none focus:ring-0" />
-              </label>
-            </div>
-
-            {categories.length > 0 && (
-              <div className="mt-6 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                {[null, ...categories].map((c) => (
-                  <button key={c ?? 'all'} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}
-                    className={`shrink-0 rounded-full px-5 py-2 font-semibold transition ${category === c ? 'bg-[#16131A] text-white dark:bg-white dark:text-[#16131A]' : 'bg-[#F7F6F3] dark:bg-white/10'}`}>
-                    {c ?? t('सबै', 'All')}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {isLoading ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-[#D81E3F]" />
+            {dish ? (
+              <div onPointerDown={() => setAutoPlay(false)} onFocus={() => setAutoPlay(false)}>
+                <Plate items={plate} active={picked} onPick={setActive} />
+                <div className="mx-auto mt-4 flex max-w-md items-center justify-between gap-3 rounded-2xl bg-[#3b2a1c] p-3 pl-5 text-[#f6ecd9]">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={dish.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.18 }}
+                      className="min-w-0"
+                    >
+                      <p className="truncate font-serif text-lg">
+                        {dish.name}
+                        {variant ? ` (${variant.name})` : ''}
+                      </p>
+                      <p className="text-2xl font-bold text-[#f3cd86]">
+                        रु {toNumber(variant?.price ?? dish.price)}
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.92 }}
+                    disabled={soldOut}
+                    onClick={() => {
+                      addToCart(dish, 1, variant);
+                      setAdded(dish.id);
+                    }}
+                    className="flex shrink-0 items-center gap-2 rounded-xl bg-[#f3cd86] px-5 py-3 font-bold text-[#3b2a1c] disabled:opacity-50"
+                  >
+                    {added === dish.id && <Check className="size-5" />}
+                    {soldOut
+                      ? t('उपलब्ध छैन', 'Unavailable')
+                      : added === dish.id
+                        ? t('थपियो', 'Added')
+                        : t('अर्डर गर्ने', 'Order')}
+                  </motion.button>
+                </div>
               </div>
             ) : (
-              <div className="mt-8 grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3">
-                {shown.map((item) => (
-                  <FeaturedProductCard
-                    key={item.id}
-                    id={item.id}
-                    image={item.image ?? ''}
-                    name={item.name}
-                    price={formatPrice(item.price)}
-                    description={item.description || ''}
-                    badge={item.isVeg ? 'Vegetarian' : undefined}
-                    menuItemData={item}
-                  />
+              <div className="mx-auto aspect-square w-full max-w-110 animate-pulse rounded-full bg-[#fdf8ec]/60" />
+            )}
+          </section>
+
+          {tabs.map((c: Category) => (
+            <CategoryLoader key={c.id} id={c.id} onLoad={onLoad} />
+          ))}
+
+          <section ref={bookRef} id="full-menu" className="mx-auto max-w-5xl scroll-mt-20 px-2 pb-20 sm:px-4">
+            <Reveal className="mb-4 text-center">
+              <h2 className="font-serif text-3xl font-bold">{t('आज के खाने?', 'What’s it today?')}</h2>
+            </Reveal>
+            <MenuBook categories={tabs} byCategory={byCategory} />
+          </section>
+
+          <section className="bg-[#3b2a1c] px-5 py-16 text-[#f6ecd9]">
+            <Reveal className="mx-auto max-w-3xl text-center">
+              <h2 className="font-serif text-4xl font-bold">
+                {t('आउनुहोस् वा घरमै मगाउनुहोस्', 'Dine in or order home')}
+              </h2>
+              <p className="mt-3 opacity-80">
+                {t('कोशी हरैंचा · विराटचोक · हरेक दिन बिहान ८ – राति ९', 'Koshi Haraicha · Biratchowk · Daily 8 AM – 9 PM')}
+              </p>
+              <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                {CAFE.deliveryPhones.map((n) => (
+                  <motion.a
+                    key={n}
+                    href={tel(n)}
+                    whileHover={{ y: -4 }}
+                    whileTap={{ scale: 0.97 }}
+                    className="flex items-center justify-center gap-3 rounded-2xl border border-[#f3cd86]/40 py-4 text-2xl font-semibold hover:bg-white/5"
+                  >
+                    <Phone className="size-5 text-[#f3cd86]" /> {n}
+                  </motion.a>
                 ))}
               </div>
-            )}
-            {!isLoading && shown.length === 0 && (
-              <p className="py-10 text-center text-lg">{t('यो भेटिएन। अर्को नाम खोज्नुहोस्।', 'Not found. Try another name.')}</p>
-            )}
-            <Link to="/menu" className="mx-auto mt-10 flex w-fit items-center gap-2 rounded-full border border-current px-7 py-3 font-semibold">
-              {t('पूरा मेनु', 'Full menu')} <ArrowRight className="h-4 w-4" />
+            </Reveal>
+          </section>
+        </main>
+
+        <CartStatusBar />
+        <Footer />
+
+        {/* Phone shortcuts make way for the order bar once something is added */}
+        {itemCount === 0 && scrolled && !readingBook && (
+          <nav
+            aria-label={t('छिटो कार्य', 'Quick actions')}
+            className="fixed inset-x-4 bottom-4 z-50 flex gap-2 rounded-full bg-[#3b2a1c] p-2 shadow-2xl md:hidden"
+          >
+            <a
+              href={tel(CAFE.deliveryPhones[0])}
+              aria-label={t('फोन', 'Call')}
+              className="flex size-12 items-center justify-center rounded-full bg-white/10 text-white"
+            >
+              <Phone className="size-5" />
+            </a>
+            <Link
+              to="/menu"
+              className="flex flex-1 items-center justify-center rounded-full bg-[#f3cd86] font-bold text-[#3b2a1c]"
+            >
+              {t('मेनु हेर्नुहोस्', 'Open menu')}
             </Link>
-          </div>
-        </section>
-
-        {/* Order by phone */}
-        <section className="bg-white px-5 pb-14 dark:bg-[#1E1B23]">
-          <div className="mx-auto flex max-w-7xl flex-col gap-5 rounded-[36px] bg-linear-to-br from-[#D81E3F] to-[#FF7A1A] p-7 text-white md:p-10 lg:flex-row lg:items-center lg:justify-between">
-            <h2 className="text-3xl font-extrabold">{t('फोनमै अर्डर गर्नुहोस्', 'Order by phone')}</h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {CAFE.deliveryPhones.map((n) => (
-                <a key={n} href={tel(n)} className="flex items-center justify-between gap-8 rounded-2xl bg-white/15 px-6 py-4 text-2xl font-semibold hover:bg-white/25">
-                  {n} <Phone className="h-5 w-5" />
-                </a>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-      <CartStatusBar />
-      <Footer />
-
-      {/* Floating dock on phones */}
-      <nav className="fixed inset-x-4 bottom-4 z-50 flex gap-2 rounded-full bg-[#16131A]/90 p-2 shadow-2xl backdrop-blur-lg md:hidden">
-        <a href={tel(CAFE.deliveryPhones[0])} aria-label={t('फोन', 'Call')} className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white">
-          <Phone className="h-5 w-5" />
-        </a>
-        <Link to="/menu" className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#D81E3F] font-semibold text-white">
-          <ShoppingBag className="h-5 w-5" /> {t('अर्डर गर्ने', 'Order now')}
-        </Link>
-      </nav>
-    </div>
+          </nav>
+        )}
+      </div>
+    </MotionConfig>
   );
 }
