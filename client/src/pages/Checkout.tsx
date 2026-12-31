@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, Minus, Plus, CreditCard, QrCode, Loader2, Trash2, AlertCircle } from 'lucide-react';
 import { Header, CartStatusBar } from '../components';
+import { SeoHead } from '../components/SeoHead';
 import { useCreateOrder, useIsAuthenticated } from '../hooks';
 import { useCart } from '../context/CartContext';
 import type { PaymentMethod } from '../types';
@@ -90,9 +91,19 @@ export default function Checkout() {
     }
   };
 
+  const seoMeta = (
+    <SeoHead
+      title="Checkout — Dreams Cafe"
+      description="Complete your order and delivery details at Dreams Cafe."
+      canonicalPath="/checkout"
+      noindex
+    />
+  );
+
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
+        {seoMeta}
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -100,6 +111,7 @@ export default function Checkout() {
 
   return (
     <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
+      {seoMeta}
       <Header variant="checkout" />
 
       <main className="max-w-3xl mx-auto px-4 py-8 pb-32 space-y-8">
@@ -109,7 +121,15 @@ export default function Checkout() {
           <h2 className="text-lg font-bold">Order Items</h2>
           {items.map((item) => (
             <div key={item.id} className="flex gap-4 bg-white dark:bg-slate-800 rounded-2xl p-4 border border-primary/10">
-              <div className="w-20 h-20 rounded-xl bg-center bg-cover shrink-0" style={{ backgroundImage: `url("${item.image}")` }} />
+              {item.image ? (
+                <img
+                  src={item.image}
+                  alt={item.name}
+                  className="w-20 h-20 rounded-xl object-cover shrink-0"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-xl bg-slate-100 dark:bg-slate-700 shrink-0" />
+              )}
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold">{item.name}</h3>
                 <div className="mt-2 flex items-center gap-3">
@@ -240,7 +260,7 @@ export default function Checkout() {
         <div>
           {submitError && (
             <div role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
-              <p className="font-bold">We couldn't confirm your order.</p>
+              <p className="font-bold">We couldn&apos;t confirm your order.</p>
               {isQr && <p className="font-bold">If you already paid, do not pay again.</p>}
               <p>
                 Check <Link to="/orders" className="underline">My Orders</Link> before trying again,
