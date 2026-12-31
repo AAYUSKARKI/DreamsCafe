@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMyOrders, useIsAuthenticated } from '../hooks';
 import { Header } from '../components';
+import { SeoHead } from '../components/SeoHead';
 import { Package, Clock, ChevronRight, Loader2, ShoppingBag } from 'lucide-react';
 import type { OrderStatus } from '../types';
 
@@ -42,10 +43,20 @@ export default function Orders() {
     }
   }, [isAuthenticated, navigate]);
 
+  const seoMeta = (
+    <SeoHead
+      title="My Orders — Dreams Cafe"
+      description="View and track your Dreams Cafe orders."
+      canonicalPath="/orders"
+      noindex
+    />
+  );
+
   // Don't render anything while checking auth or loading
   if (!isAuthenticated || isLoading) {
     return (
       <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex items-center justify-center">
+        {seoMeta}
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -53,8 +64,9 @@ export default function Orders() {
 
   return (
     <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
+      {seoMeta}
       <Header variant="menu" />
-      
+
       <main className="max-w-2xl mx-auto px-4 py-8">
         <h1 className="text-2xl font-black mb-6">My Orders</h1>
 
@@ -68,9 +80,9 @@ export default function Orders() {
               <ShoppingBag className="w-8 h-8 text-slate-400" />
             </div>
             <h2 className="text-xl font-bold mb-2">No orders yet</h2>
-            <p className="text-slate-500 dark:text-slate-400 mb-6">You haven't placed any orders yet.</p>
-            <Link 
-              to="/menu" 
+            <p className="text-slate-500 dark:text-slate-400 mb-6">You haven&apos;t placed any orders yet.</p>
+            <Link
+              to="/menu"
               className="inline-block bg-primary text-background-dark font-bold px-6 py-3 rounded-full hover:opacity-90 transition-opacity"
             >
               Browse Menu
@@ -103,7 +115,7 @@ export default function Orders() {
                       <ChevronRight className="w-5 h-5" />
                     </div>
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Package className="w-4 h-4 text-slate-400" />
@@ -111,7 +123,9 @@ export default function Orders() {
                         {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
                       </span>
                     </div>
-                    <span className="font-bold text-primary">Rs {parseFloat(order.grandTotal).toFixed(2)}</span>
+                    <span className="font-bold text-primary">
+                      Rs {parseFloat(order.grandTotal).toFixed(2)}
+                    </span>
                   </div>
                 </Link>
               );
