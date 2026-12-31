@@ -1,5 +1,6 @@
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { useTrackOrder, useCancelOrder } from '../hooks';
+import { SeoHead } from '../components/SeoHead';
 import { X, Check, User, MessageCircle, Phone, Loader2, PartyPopper, AlertTriangle, Ban } from 'lucide-react';
 import { useState } from 'react';
 import type { OrderItem as OrderItemType, OrderStatusLegacy as OrderStatusType } from '../types';
@@ -81,9 +82,20 @@ export default function TrackOrder() {
     ? new Date(new Date(order.createdAt).getTime() + 45 * 60000).toISOString()
     : null;
 
+  const orderLabel = order?.shortId || id || 'Order';
+  const seoMeta = (
+    <SeoHead
+      title={`Track Order #${orderLabel} — Dreams Cafe`}
+      description="Live order status and delivery tracking for Dreams Cafe."
+      canonicalPath={id ? `/track/${id}` : '/track'}
+      noindex
+    />
+  );
+
   if (isLoading) {
     return (
       <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex items-center justify-center">
+        {seoMeta}
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -92,12 +104,13 @@ export default function TrackOrder() {
   if (!displayOrder) {
     return (
       <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col items-center justify-center px-4">
+        {seoMeta}
         <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mb-4">
           <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
         </div>
         <h2 className="text-xl font-bold mb-2">Order Not Found</h2>
         <p className="text-slate-500 dark:text-slate-400 text-center mb-6">
-          We couldn't find an order with ID "{id}". Please check your order ID and try again.
+          We couldn&apos;t find an order with ID &ldquo;{id}&rdquo;. Please check your order ID and try again.
         </p>
         <Link
           to="/orders"
@@ -111,11 +124,13 @@ export default function TrackOrder() {
 
   return (
     <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
+      {seoMeta}
       {/* Header */}
       <header className="absolute top-0 left-0 w-full z-10 px-4 py-4">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <Link
             to="/menu"
+            aria-label="Close order tracking"
             className="size-10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md flex items-center justify-center rounded-full shadow-sm hover:bg-white dark:hover:bg-slate-800 transition-colors border border-slate-200 dark:border-slate-700"
           >
             <X className="w-5 h-5" />
@@ -184,7 +199,7 @@ export default function TrackOrder() {
               <div
                 className="absolute top-5 left-0 h-0.5 bg-primary transition-all duration-500"
                 style={{
-                  width: `${Math.max(0, currentStepIndex) / (statusSteps.length - 1) * 100}%`,
+                  width: `${(Math.max(0, currentStepIndex) / (statusSteps.length - 1)) * 100}%`,
                 }}
               />
               <div className="relative flex justify-between">
