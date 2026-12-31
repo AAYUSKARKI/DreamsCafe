@@ -71,5 +71,10 @@ export {
   useMarkOrderPaid,
 } from './useOrders';
 
+//top items hooks
+export {
+  useTopItemIds
+} from './useTopItems'
+
 // Re-export query hooks
 export { useQuery, useMutation, useQueryClient, useInfiniteQuery, useQueries } from '@tanstack/react-query';
