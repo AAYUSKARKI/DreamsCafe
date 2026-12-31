@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { motion, useReducedMotion, type PanInfo } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { MoveHorizontal } from 'lucide-react';
 import MenuItemRow from './MenuItemRow';
 import { useMenuItems } from '../hooks';
 import type { Category, MenuItem } from '../types';
@@ -162,7 +162,7 @@ export default function MenuBook({
     <div>
       <nav
         aria-label="Menu categories"
-        className="no-scrollbar flex overflow-x-auto rounded-t-2xl bg-[#3b2a1c] px-2 text-[#f6ecd9]"
+        className="no-scrollbar flex overflow-x-auto rounded-t-2xl border-b border-[#8a6a3b]/20 px-2 bg-[#f3e9d2] text-[#33261a] dark:bg-[#3b2a1c] dark:text-[#f6ecd9]"
       >
         {categories.map((c) => {
           const first = pages.findIndex((p) => p.category.id === c.id);
@@ -174,7 +174,7 @@ export default function MenuBook({
               aria-current={onScreen.includes(c.id)}
               onClick={() => goTo(first)}
               className={`whitespace-nowrap px-4 py-3.5 font-serif text-sm uppercase tracking-widest first:ml-auto last:mr-auto ${
-                onScreen.includes(c.id) ? 'text-[#f3cd86]' : 'opacity-70 hover:opacity-100'
+                onScreen.includes(c.id) ? 'font-bold text-[#8a6a3b] dark:text-[#f3cd86]' : 'opacity-70 hover:opacity-100'
               }`}
             >
               {c.name}
@@ -190,7 +190,7 @@ export default function MenuBook({
         onPanEnd={onPanEnd}
         onKeyDown={onKeyDown}
         style={{ perspective: 2000, touchAction: 'pan-y' }}
-        className="relative shadow-2xl"
+        className="relative cursor-grab select-none shadow-2xl active:cursor-grabbing"
       >
         {spread ? (
           <div className="grid grid-cols-2">
@@ -230,25 +230,30 @@ export default function MenuBook({
         )}
       </motion.div>
 
-      <div className="flex items-center justify-between rounded-b-2xl bg-[#3b2a1c] px-2 py-1.5 text-[#f6ecd9]">
-        <button
-          type="button"
-          onClick={() => goTo(index - step)}
-          disabled={index === 0}
-          className="flex items-center gap-1 px-3 py-2 text-sm font-semibold disabled:opacity-30"
-        >
-          <ChevronLeft className="size-4" /> Previous
+      <div className="rounded-b-2xl px-4 py-3 bg-[#f3e9d2] text-[#33261a] dark:bg-[#3b2a1c] dark:text-[#f6ecd9]">
+        <div className="h-1 overflow-hidden rounded-full bg-[#8a6a3b]/20">
+          <motion.div
+            className="h-full rounded-full bg-[#8a6a3b] dark:bg-[#f3cd86]"
+            animate={{ width: `${((index / step + 1) / (last / step + 1)) * 100}%` }}
+          />
+        </div>
+        <div className="mt-2 flex items-center justify-between font-serif text-sm italic">
+          <span className="flex items-center gap-2 opacity-70">
+            <motion.span animate={{ x: [-3, 3, -3] }} transition={{ repeat: Infinity, duration: 1.6 }}>
+              <MoveHorizontal className="size-4" />
+            </motion.span>
+            {spread ? 'Drag or swipe to turn' : 'Swipe to turn'}
+          </span>
+          <span aria-live="polite">
+            {index / step + 1} / {last / step + 1}
+          </span>
+        </div>
+        {/* Hidden until focused, for keyboard and screen reader users */}
+        <button type="button" onClick={() => goTo(index - step)} className="sr-only focus:not-sr-only">
+          Previous page
         </button>
-        <span aria-live="polite" className="font-serif text-sm italic">
-          {index / step + 1} / {last / step + 1}
-        </span>
-        <button
-          type="button"
-          onClick={() => goTo(index + step)}
-          disabled={index >= last}
-          className="flex items-center gap-1 px-3 py-2 text-sm font-semibold disabled:opacity-30"
-        >
-          Next <ChevronRight className="size-4" />
+        <button type="button" onClick={() => goTo(index + step)} className="sr-only focus:not-sr-only focus:ml-4">
+          Next page
         </button>
       </div>
     </div>
