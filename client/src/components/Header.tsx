@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { useLang } from '../hooks/useLang';
 import { ArrowLeft, X, Search, Sun, Moon as MoonIcon, Phone } from 'lucide-react';
@@ -15,6 +16,34 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
   const isTrackPage = variant === 'track';
   const { theme, toggleTheme } = useTheme();
   const { t, toggleLang } = useLang();
+
+  const navigate = useNavigate();
+  const onMenu = useLocation().pathname === '/menu';
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get('search') ?? '';
+  const [query, setQuery] = useState(urlSearch);
+
+  // Stay in step when the search is cleared elsewhere
+  useEffect(() => setQuery(urlSearch), [urlSearch]);
+
+  const goToResults = (value: string) => {
+    const params = new URLSearchParams(onMenu ? searchParams : undefined);
+    if (value) params.set('search', value);
+    else params.delete('search');
+    const qs = params.toString();
+    navigate(qs ? `/menu?${qs}` : '/menu', { replace: onMenu });
+  };
+
+  // On the menu, results update while typing; elsewhere, Enter opens the menu
+  const handleChange = (value: string) => {
+    setQuery(value);
+    if (onMenu) goToResults(value);
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    goToResults(query.trim());
+  };
 
   // Home page header
   if (isHomePage) {
@@ -163,19 +192,22 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
           </nav>
         </div>
         <div className="flex flex-1 justify-end gap-4 items-center">
-          <label className="hidden sm:flex flex-col min-w-40 max-w-64 w-full">
+          <form role="search" onSubmit={handleSubmit} className="flex flex-col min-w-0 max-w-64 w-full">
             <div className="flex w-full items-stretch rounded-xl bg-primary/10 border border-primary/20 h-10 group focus-within:border-primary transition-all">
               <div className="flex items-center justify-center pl-3 text-slate-500">
                 <Search className="w-5 h-5" />
               </div>
               <input
                 type="search"
+                value={query}
+                onChange={(e) => handleChange(e.target.value)}
+                enterKeyHint="search"
                 aria-label="Search menu items"
-                className="w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm placeholder:text-slate-400 px-2"
-                placeholder="Search your favorite brew..."
+                className="min-w-0 w-full bg-transparent border-none focus:outline-none focus:ring-0 text-sm placeholder:text-slate-400 px-2"
+                placeholder="Search the menu..."
               />
             </div>
-          </label>
+          </form>
           <div className="flex items-center gap-2">
             <button
               type="button"
