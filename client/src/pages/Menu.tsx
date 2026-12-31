@@ -1,210 +1,252 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Header, ProductCard, CartStatusBar } from '../components';
+import { AnimatePresence, MotionConfig, motion, type PanInfo } from 'motion/react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Header, CartStatusBar, Footer } from '../components';
+import MenuChapter from '../components/MenuChapter';
+import { SeoHead } from '../components/SeoHead';
 import { useCategories, useMenuItems } from '../hooks';
-import { useDebounce, useLazyLoad } from '../hooks/usePerformance';
 import type { Category, MenuItem } from '../types';
+import type { VegFilter } from '../components/MenuChapter';
 
 
-const ITEMS_PER_PAGE = 12;
+
+// Height of the sticky menu Header in px
+const HEADER_OFFSET = 65;
+
+const FILTERS: { id: VegFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'veg', label: 'Veg' },
+  { id: 'nonveg', label: 'Non-veg' },
+];
+
+const SEO_QUERY = { isAvailable: true };
+
+const page = {
+  enter: (dir: number) => ({ opacity: 0, rotateY: dir * 28, x: dir * 40 }),
+  center: { opacity: 1, rotateY: 0, x: 0 },
+  exit: (dir: number) => ({ opacity: 0, rotateY: dir * -28, x: dir * -40 }),
+};
 
 export default function Menu() {
-  const [searchParams] = useSearchParams();
-  const urlSearchQuery = searchParams.get('search') || '';
-  
-  const [activeCategoryId, setActiveCategoryId] = useState<string>('');
-  const [vegFilter, setVegFilter] = useState<'all' | 'veg' | 'nonveg'>('all');
-  const [localSearchQuery, setLocalSearchQuery] = useState(urlSearchQuery);
-  
- 
-  const debouncedSearchQuery = useDebounce(localSearchQuery, 300);
-  useEffect(() => {
-    setLocalSearchQuery(urlSearchQuery);
-  }, [urlSearchQuery]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = (searchParams.get('search') || '').trim().toLowerCase();
 
+  const [veg, setVeg] = useState<VegFilter>('all');
+  const [[selectedId, direction], setView] = useState<[string, number]>([searchParams.get('category') ?? '', 1]);
+  const bookRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
-  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
-  
- 
-  const menuItemFilters = useMemo(() => ({
-    categoryId: activeCategoryId || undefined,
-    isAvailable: true,
-    isVeg: vegFilter === 'veg' ? true : vegFilter === 'nonveg' ? false : undefined,
-    search: debouncedSearchQuery || undefined,
-  }), [activeCategoryId, vegFilter, debouncedSearchQuery]);
+  const { data: categories = [], isLoading } = useCategories();
+  const { data: seoItems = [] } = useMenuItems(SEO_QUERY);
 
+  const active = useMemo(() => categories.filter((c: Category) => c.isActive), [categories]);
+  const ids = ['', ...active.map((c: Category) => c.id)];
+  const index = Math.max(0, ids.indexOf(selectedId));
+  const selected = active.find((c: Category) => c.id === selectedId);
+  // A search looks through the whole book
+  const chapters = selected && !search ? [selected] : active;
 
-  const { data: menuItems = [], isLoading: menuItemsLoading } = useMenuItems(menuItemFilters);
-
-  // Convert API categories to display format
-  const displayCategories = useMemo(() => {
-    const cats = categories
-      .filter((cat: Category) => cat.isActive) // hide disabled categories
-      .map((cat: Category) => ({ id: cat.id, label: cat.name }));
-    return [{ id: '', label: 'All' }, ...cats];
-  }, [categories]);
-
-  // Convert API menu items to display format
-  const products = useMemo(() => {
-    return menuItems.map((item: MenuItem) => ({
-      id: item.id,
-      image: item.image ?? '', // image can be null
-      name: item.name,
-      price: item.price, // the API sends a string
-      description: item.description ?? '',
-      veg: item.isVeg,
-      menuItemData: item,
-    }));
-  }, [menuItems]);
-
-
-  const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
-  
- 
-  useEffect(() => {
-    setDisplayCount(ITEMS_PER_PAGE);
-  }, [activeCategoryId, vegFilter, debouncedSearchQuery]);
-  
-  // Get visible products (virtualized)
-  const visibleProducts = useMemo(() => {
-    return products.slice(0, displayCount);
-  }, [products, displayCount]);
-  
-
-  const hasMoreProducts = displayCount < products.length;
-  
-  // Lazy load more products when scrolling
-  const [loadMoreRef, isInView] = useLazyLoad({ rootMargin: '200px' });
-  
-  // Load more when in view
-  useEffect(() => {
-    if (isInView && hasMoreProducts) {
-      setDisplayCount(prev => Math.min(prev + ITEMS_PER_PAGE, products.length));
+  const open = (id: string, dir?: number) => {
+    if (id === selectedId && !search) return;
+    if (search) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('search');
+      setSearchParams(next, { replace: true });
     }
-  }, [isInView, hasMoreProducts, products.length]);
+    setView([id, dir ?? (ids.indexOf(id) >= index ? 1 : -1)]);
+    const book = bookRef.current;
+    if (book && book.getBoundingClientRect().top < 0) {
+      book.scrollIntoView({ block: 'start' });
+    }
+  };
 
-  const isLoading = categoriesLoading || menuItemsLoading;
+  const turn = (step: number) => {
+    const next = ids[index + step];
+    if (next !== undefined) open(next, step);
+  };
 
-  if (isLoading) {
-    return (
-      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 transition-colors duration-300">
-        <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
-          <div className="layout-container flex h-full grow flex-col">
-            <Header variant="menu" />
-            <main className="flex-1 max-w-300 mx-auto w-full px-4 md:px-10 py-6 space-y-8 pb-32">
-              <div className="flex justify-center items-center py-20">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-              </div>
-            </main>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const onPanEnd = (event: PointerEvent, { offset }: PanInfo) => {
+    const swiped = Math.abs(offset.x) > 70 && Math.abs(offset.x) > Math.abs(offset.y) * 1.5;
+    if (event.pointerType === 'touch' && swiped && !search) turn(offset.x < 0 ? 1 : -1);
+  };
+
+  // Bring results into view when searching from further down the page
+  useEffect(() => {
+    const book = bookRef.current;
+    if (search && book && book.getBoundingClientRect().top < 0) {
+      book.scrollIntoView({ block: 'start' });
+    }
+  }, [search]);
+
+  // Arriving from the homepage should start at the top
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    const bar = tabsRef.current;
+    const tab = bar?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (bar && tab) {
+      bar.scrollTo({ left: tab.offsetLeft - (bar.clientWidth - tab.clientWidth) / 2, behavior: 'smooth' });
+    }
+  }, [selectedId]);
+
+  const menuJsonLd = useMemo(
+    () => [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://dreamscafe.com.np/' },
+          { '@type': 'ListItem', position: 2, name: 'Menu', item: 'https://dreamscafe.com.np/menu' },
+        ],
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Menu',
+        '@id': 'https://dreamscafe.com.np/menu#menu',
+        name: 'Dreams Cafe Menu',
+        provider: { '@id': 'https://dreamscafe.com.np/#cafe' },
+        hasMenuSection: {
+          '@type': 'MenuSection',
+          name: 'All',
+          hasMenuItem: seoItems.slice(0, 30).map((item: MenuItem) => ({
+            '@type': 'MenuItem',
+            name: item.name,
+            offers: { '@type': 'Offer', priceCurrency: 'NPR', price: Number(item.price) || undefined },
+          })),
+        },
+      },
+    ],
+    [seoItems]
+  );
+
+  const arrow =
+    'flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold disabled:invisible';
 
   return (
-    <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 transition-colors duration-300">
-      <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
-        <div className="layout-container flex h-full grow flex-col">
-          <Header variant="menu" />
-          <main className="flex-1 max-w-300 mx-auto w-full px-4 md:px-10 py-6 space-y-8 pb-32">
-            {/* Category Tabs - Text only, no icons */}
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-bold">Categories</h3>
-                <button className="text-primary text-sm font-semibold">View All</button>
-              </div>
-              <div className="flex no-scrollbar gap-4 overflow-x-auto pb-2 scrollbar-hide">
-                {displayCategories.map((category) => (
-                  <button 
-                    key={category.id || 'all'}
-                    onClick={() => setActiveCategoryId(category.id)}
-                    className={`px-4 py-2 rounded-full transition-all whitespace-nowrap ${category.id === activeCategoryId ? 'bg-primary text-background-dark font-bold' : 'bg-white dark:bg-slate-800 border border-primary/20 text-slate-600 dark:text-slate-300 hover:bg-primary/10'}`}
-                  >
-                    {category.label}
-                  </button>
-                ))}
-              </div>
-            </section>
+    <MotionConfig reducedMotion="user">
+      <SeoHead
+        title={
+          selected
+            ? `${selected.name} Menu — Dreams Cafe Biratchowk`
+            : 'Menu — Dreams Cafe Biratchowk & Koshi Haraicha'
+        }
+        description="Browse coffee, snacks, mains, desserts, and beverages at Dreams Cafe in Koshi Haraicha & Biratchowk, Morang. Dine-in and local delivery daily 8 AM–9 PM."
+        canonicalPath="/menu"
+        noindex={Boolean(search || veg !== 'all')}
+        jsonLd={menuJsonLd}
+      />
 
-            {/* Veg/Nonveg Filter */}
-            <section>
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">Filter:</span>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setVegFilter('all')}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${vegFilter === 'all' ? 'bg-primary text-background-dark' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-primary/10'}`}
-                  >
-                    All
-                  </button>
-                  <button
-                    onClick={() => setVegFilter('veg')}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-1 ${vegFilter === 'veg' ? 'bg-green-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-green-600/10'}`}
-                  >
-                    <span className="text-xs">●</span> Veg
-                  </button>
-                  <button
-                    onClick={() => setVegFilter('nonveg')}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-1 ${vegFilter === 'nonveg' ? 'bg-red-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-red-600/10'}`}
-                  >
-                    <span className="text-xs">●</span> Non-Veg
-                  </button>
-                </div>
-              </div>
-            </section>
+      <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-[#e9dfcc] font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100">
+        <Header variant="menu" />
+        <h1 className="sr-only">Dreams Cafe Menu</h1>
 
-            {/* Products Section */}
-            <section>
-              <h2 className="text-2xl font-bold mb-6">
-                {activeCategoryId 
-                  ? displayCategories.find(c => c.id === activeCategoryId)?.label || 'Products'
-                  : 'All Products'
-                }
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-4">
-                {visibleProducts.map((product) => (
-                  <div key={product.id}>
-                    <ProductCard
-                      id={product.id}
-                      image={product.image}
-                      name={product.name}
-                      price={product.price}
-                      description={product.description}
-                      veg={product.veg}
-                      menuItemData={product.menuItemData}
-                    />
-                  </div>
-                ))}
-              </div>
-              
-              {/* Load more trigger / pagination info */}
-              {hasMoreProducts && (
-                <div 
-                  ref={loadMoreRef as React.RefObject<HTMLDivElement>} 
-                  className="flex justify-center py-8"
+        <nav
+          aria-label="Menu categories"
+          style={{ top: HEADER_OFFSET }}
+          className="sticky z-40 bg-[#3b2a1c] text-[#f6ecd9] shadow-md"
+        >
+          <div ref={tabsRef} className="no-scrollbar relative mx-auto flex max-w-5xl overflow-x-auto px-2">
+            {ids.map((id) => {
+              const isOpen = id === (search ? '' : selectedId);
+              return (
+                <button
+                  type="button"
+                  key={id || 'all'}
+                  aria-current={isOpen}
+                  onClick={() => open(id)}
+                  className={`relative whitespace-nowrap px-4 py-3.5 font-serif text-sm uppercase tracking-widest ${
+                    isOpen ? 'text-[#f3cd86]' : 'opacity-70 hover:opacity-100'
+                  }`}
                 >
-                  <div className="text-slate-400 text-sm">
-                    Showing {visibleProducts.length} of {products.length} products
-                  </div>
+                  {id ? active.find((c: Category) => c.id === id)?.name : 'Full menu'}
+                  {isOpen && (
+                    <motion.span
+                      layoutId="bookmark"
+                      className="absolute inset-x-3 bottom-0 h-0.75 rounded-t bg-[#f3cd86]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        <main className="mx-auto w-full max-w-5xl flex-1 px-2 pb-32 pt-4 sm:px-4">
+          <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+            {FILTERS.map((f) => (
+              <button
+                type="button"
+                key={f.id}
+                aria-pressed={veg === f.id}
+                onClick={() => setVeg(f.id)}
+                className={`rounded-full px-4 py-1 text-xs font-semibold ${
+                  veg === f.id ? 'bg-[#3b2a1c] text-[#f6ecd9]' : 'border border-[#8a6a3b]/40'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+            {search && (
+              <button type="button" onClick={() => open('')} className="flex items-center gap-1 text-xs">
+                “{search}” <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div ref={bookRef} style={{ scrollMarginTop: HEADER_OFFSET + 56, perspective: 1800 }}>
+            <AnimatePresence mode="wait" initial={false} custom={direction}>
+              <motion.div
+                key={search ? 'search' : selectedId || 'all'}
+                custom={direction}
+                variants={page}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.28, ease: 'easeInOut' }}
+                onPanEnd={onPanEnd}
+                style={{ transformOrigin: 'left center', touchAction: 'pan-y' }}
+                className="rounded-r-2xl rounded-l-md border-l-10 border-[#3b2a1c] bg-[#fdf8ec] p-2 shadow-xl dark:bg-slate-900"
+              >
+                <div className="min-h-[60vh] rounded-r-xl border-4 border-double border-[#8a6a3b]/40 px-3 py-7 sm:px-8">
+                  {isLoading ? (
+                    <p role="status" className="py-20 text-center font-serif italic">Opening the menu…</p>
+                  ) : (
+                    <>
+                      {chapters.map((c: Category) => (
+                        <MenuChapter key={c.id} category={c} veg={veg} search={search} />
+                      ))}
+                      {/* Shows only when every chapter came up empty */}
+                      <p className="hidden py-20 text-center font-serif italic only:block">
+                        Nothing here matches.
+                      </p>
+                    </>
+                  )}
                 </div>
-              )}
-              
-              {!hasMoreProducts && products.length > 0 && (
-                <div className="text-center py-8 text-slate-400 text-sm">
-                  You've seen all {products.length} products
-                </div>
-              )}
-              {products.length === 0 && (
-                <div className="text-center py-10 text-slate-500">
-                  No products found in this category.
-                </div>
-              )}
-            </section>
-          </main>
-          <CartStatusBar />
-        </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {!search && (
+            <div className="mt-3 flex items-center justify-between">
+              <button type="button" className={arrow} disabled={index === 0} onClick={() => turn(-1)}>
+                <ChevronLeft className="size-4" /> Previous
+              </button>
+              <span className="font-serif text-sm italic opacity-70">
+                {index === 0 ? 'Full menu' : `Page ${index} of ${ids.length - 1}`}
+              </span>
+              <button type="button" className={arrow} disabled={index === ids.length - 1} onClick={() => turn(1)}>
+                Next <ChevronRight className="size-4" />
+              </button>
+            </div>
+          )}
+        </main>
+
+        <Footer />
+        <CartStatusBar />
       </div>
-    </div>
+    </MotionConfig>
   );
 }
