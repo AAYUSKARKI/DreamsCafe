@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Order, OrderStatus, PaymentStatus } from "../../../types/api";
+import type { OrderStatus, PaymentStatus } from "../../../types/api";
 import { api } from "../../../services/api";
 import useDebouncedValue from "../../../hooks/useDebouncedValue";
 import {
@@ -16,6 +16,7 @@ import { handleError } from "../../../utils/errorHandler";
 import { notifyOrder } from "../../../utils/notificationHandler";
 import DeliveryFiltersPanel from "./DeliveryFiltersPanel";
 import DeliveryOrdersGrid from "./DeliveryOrdersGrid";
+import type { AdminOrder } from "./OrderFlow";
 
 const statusFilters: Array<OrderStatus | "ALL"> = [
   "ALL",
@@ -25,22 +26,31 @@ const statusFilters: Array<OrderStatus | "ALL"> = [
   "ON_THE_WAY",
 ];
 
-const statusOptions: OrderStatus[] = [
-  "PENDING",
-  "CONFIRMED",
-  "PREPARING",
-  "ON_THE_WAY",
-  "COMPLETED",
-  "CANCELLED",
-];
-
 const paymentFilters: Array<PaymentStatus | "ALL"> = [
   "ALL",
   "PAID",
   "UNPAID",
   "REFUNDED",
 ];
-const pageSize = 8;
+const pageSize = 9;
+
+// A short chime; browsers allow it once the page has been clicked
+function chime() {
+  try {
+    const audio = new AudioContext();
+    const tone = audio.createOscillator();
+    const volume = audio.createGain();
+    tone.frequency.value = 880;
+    volume.gain.setValueAtTime(0.2, audio.currentTime);
+    volume.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6);
+    tone.connect(volume).connect(audio.destination);
+    tone.onended = () => audio.close();
+    tone.start();
+    tone.stop(audio.currentTime + 0.6);
+  } catch {
+    // No sound support; the red badge still shows
+  }
+}
 
 export default function FoodDeliveryOrders() {
   const queryClient = useQueryClient();
@@ -66,20 +76,43 @@ export default function FoodDeliveryOrders() {
     refetchInterval: 15_000,
   });
 
+  // Live totals for the tabs, whichever tab is open
+  const base = { source: "DELIVERY" as const, from, to, page: 1, limit: 1, refetchInterval: 15_000 };
+  const pending = usePaginatedOrders({ ...base, status: "PENDING" });
+  const confirmed = usePaginatedOrders({ ...base, status: "CONFIRMED" });
+  const preparing = usePaginatedOrders({ ...base, status: "PREPARING" });
+  const onTheWay = usePaginatedOrders({ ...base, status: "ON_THE_WAY" });
+  const counts = {
+    PENDING: pending.orders.meta.total,
+    CONFIRMED: confirmed.orders.meta.total,
+    PREPARING: preparing.orders.meta.total,
+    ON_THE_WAY: onTheWay.orders.meta.total,
+  };
+
+  // Ring when a new order arrives, not when the date filter changes
+  const lastPending = useRef<{ date: string; total: number } | null>(null);
+  useEffect(() => {
+    if (pending.isLoading) return;
+    const last = lastPending.current;
+    if (last && last.date === dateFilter && counts.PENDING > last.total) chime();
+    lastPending.current = { date: dateFilter, total: counts.PENDING };
+  }, [counts.PENDING, pending.isLoading, dateFilter]);
+
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: OrderStatus }) =>
       api.orders.updateStatus(id, status),
-    onSuccess: async (_updated, variables) => {
-      notifyOrder.statusChanged(variables.status.replace(/_/g, " "));
-      await Promise.all([
+    onSuccess: (_updated, variables) =>
+      notifyOrder.statusChanged(variables.status.replace(/_/g, " ")),
+    // Refresh after errors too: someone else may have changed the order
+    onSettled: () =>
+      Promise.all([
         invalidateAndBroadcast(queryClient, queryKeys.orders.all),
         invalidateAndBroadcast(queryClient, queryKeys.orderStats.all),
         invalidateAndBroadcast(queryClient, queryKeys.reports.all),
-      ]);
-    },
+      ]),
   });
 
-  const handleStatusChange = async (order: Order, nextStatus: OrderStatus) => {
+  const handleStatusChange = async (order: AdminOrder, nextStatus: OrderStatus) => {
     if (order.status === nextStatus) return;
     setUpdatingId(order.id);
     try {
@@ -103,7 +136,7 @@ export default function FoodDeliveryOrders() {
     <div className="space-y-6">
       <PageHeader
         title="Food Delivery Orders"
-        description="Monitor the delivery pipeline and keep status changes moving."
+        description="New orders ring and appear here. Tap a customer for full details."
         actions={
           <>
             <SearchField
@@ -112,12 +145,8 @@ export default function FoodDeliveryOrders() {
                 setSearch(value);
                 setPage(1);
               }}
-              placeholder="Search order, phone, address"
+              placeholder="Search order no. or phone"
             />
-            {/* <button className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white flex items-center gap-2 text-slate-600 hover:bg-slate-50">
-              <Filter size={14} />
-              Filters
-            </button> */}
           </>
         }
       />
@@ -131,6 +160,7 @@ export default function FoodDeliveryOrders() {
         }}
         statusFilters={statusFilters}
         status={status}
+        counts={counts}
         onStatusChange={(value) => {
           setStatus(value);
           setPage(1);
@@ -143,19 +173,16 @@ export default function FoodDeliveryOrders() {
         }}
       />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <DeliveryOrdersGrid
-          orders={orders.data}
-          meta={orders.meta}
-          currentPage={page}
-          isLoading={isLoading}
-          error={error}
-          updatingId={updatingId}
-          statusOptions={statusOptions}
-          onStatusChange={handleStatusChange}
-          onPageChange={setPage}
-        />
-      </div>
+      <DeliveryOrdersGrid
+        orders={orders.data}
+        meta={orders.meta}
+        currentPage={page}
+        isLoading={isLoading}
+        error={error}
+        updatingId={updatingId}
+        onStatusChange={handleStatusChange}
+        onPageChange={setPage}
+      />
     </div>
   );
 }
