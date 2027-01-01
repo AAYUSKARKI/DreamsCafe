@@ -1,17 +1,20 @@
-import type { Order, OrderStatus, Paginated } from "../../../types/api";
+import { useState } from "react";
+import { AnimatePresence } from "motion/react";
+import type { OrderStatus, Paginated } from "../../../types/api";
 import PaginationBar from "../../common/PaginationBar";
 import StatePanel from "../../common/StatePanel";
 import DeliveryOrderCard from "./DeliveryOrderCard";
+import OrderDrawer from "./OrderDrawer";
+import type { AdminOrder } from "./OrderFlow";
 
 interface DeliveryOrdersGridProps {
-  orders: Order[];
-  meta: Paginated<Order>["meta"];
+  orders: AdminOrder[];
+  meta: Paginated<AdminOrder>["meta"];
   currentPage: number;
   isLoading: boolean;
   error: string | null;
   updatingId: string | null;
-  statusOptions: OrderStatus[];
-  onStatusChange: (order: Order, nextStatus: OrderStatus) => void;
+  onStatusChange: (order: AdminOrder, nextStatus: OrderStatus) => void;
   onPageChange: (page: number) => void;
 }
 
@@ -22,47 +25,73 @@ export default function DeliveryOrdersGrid({
   isLoading,
   error,
   updatingId,
-  statusOptions,
   onStatusChange,
   onPageChange,
 }: DeliveryOrdersGridProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Closes by itself if the order leaves the current filter
+  const selected = orders.find((order) => order.id === openId);
+
   if (isLoading) {
-    return <StatePanel title="Loading delivery orders..." />;
+    return (
+      <div role="status" aria-label="Loading delivery orders" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-80 animate-pulse rounded-2xl bg-slate-100" />
+        ))}
+      </div>
+    );
   }
 
-  if (error) {
+  // A failed background refresh should not wipe the orders already on screen
+  if (error && orders.length === 0) {
     return <StatePanel title={error} tone="error" />;
   }
 
   if (orders.length === 0) {
-    return <StatePanel title="No delivery orders found for the selected filters." />;
+    return <StatePanel title="No delivery orders here right now." />;
   }
 
-  const startIndex =
-    meta.total === 0 ? 0 : (currentPage - 1) * meta.limit + 1;
-  const endIndex = Math.min(currentPage * meta.limit, meta.total);
-
   return (
-    <div className="col-span-full rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <div className="grid gap-4 p-4 lg:grid-cols-2">
-        {orders.map((order) => (
-          <DeliveryOrderCard
-            key={order.id}
-            order={order}
-            statusOptions={statusOptions}
-            updating={updatingId === order.id}
-            onStatusChange={onStatusChange}
-          />
-        ))}
+    <div className="space-y-4">
+      {error && (
+        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-800">
+          Can’t refresh. These orders may be out of date.
+        </p>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <AnimatePresence mode="popLayout">
+          {orders.map((order) => (
+            <DeliveryOrderCard
+              key={order.id}
+              order={order}
+              updating={updatingId === order.id}
+              onStatusChange={onStatusChange}
+              onOpen={setOpenId}
+            />
+          ))}
+        </AnimatePresence>
       </div>
+
       <PaginationBar
         currentPage={currentPage}
         totalPages={meta.totalPages}
-        startIndex={startIndex}
-        endIndex={endIndex}
+        startIndex={(currentPage - 1) * meta.limit + 1}
+        endIndex={Math.min(currentPage * meta.limit, meta.total)}
         totalItems={meta.total}
         onPageChange={onPageChange}
       />
+
+      <AnimatePresence>
+        {selected && (
+          <OrderDrawer
+            key={selected.id}
+            order={selected}
+            updating={updatingId === selected.id}
+            onStatusChange={onStatusChange}
+            onClose={() => setOpenId(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
