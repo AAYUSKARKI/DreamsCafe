@@ -111,7 +111,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
   // Checkout page header
   if (isCheckoutPage) {
     return (
-      <header className="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/20 px-4 py-4">
+      <header className="sticky top-0 z-50 bg-[#fdf8ec]/90 text-[#33261a] dark:bg-background-dark/80 dark:text-slate-100 backdrop-blur-md border-b border-[#8a6a3b]/20 px-4 py-4">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <Link
             to="/menu"
@@ -166,7 +166,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
 
   // Default menu page header
   return (
-    <header className="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/20 px-4 md:px-10 py-3">
+    <header className="sticky top-0 z-50 bg-[#fdf8ec]/90 text-[#33261a] dark:bg-background-dark/80 dark:text-slate-100 backdrop-blur-md border-b border-[#8a6a3b]/20 px-4 md:px-10 py-3">
       <div className="max-w-300 mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <Link to="/" className="flex items-center gap-3">
@@ -180,12 +180,12 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
             </span>
           </Link>
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8">
-            <Link to="/menu" className="text-sm font-semibold border-b-2 border-primary pb-1">
+            <Link to="/menu" className="text-sm font-semibold border-b-2 border-[#8a6a3b] pb-1">
               Menu
             </Link>
             <Link
-              to="/track"
-              className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-primary transition-colors"
+              to="/orders"
+              className="text-sm font-medium opacity-70 hover:text-[#8a6a3b] transition-colors"
             >
               Orders
             </Link>
@@ -193,7 +193,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
         </div>
         <div className="flex flex-1 justify-end gap-4 items-center">
           <form role="search" onSubmit={handleSubmit} className="flex flex-col min-w-0 max-w-64 w-full">
-            <div className="flex w-full items-stretch rounded-xl bg-primary/10 border border-primary/20 h-10 group focus-within:border-primary transition-all">
+            <div className="flex w-full items-stretch rounded-xl bg-[#8a6a3b]/10 border border-[#8a6a3b]/20 h-10 group focus-within:border-[#8a6a3b] transition-all">
               <div className="flex items-center justify-center pl-3 text-slate-500">
                 <Search className="w-5 h-5" />
               </div>
@@ -212,7 +212,7 @@ export default function Header({ variant = 'menu' }: HeaderProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex items-center justify-center rounded-xl h-10 w-10 bg-primary/10 text-slate-900 dark:text-slate-100 hover:bg-primary/20 transition-colors"
+              className="flex items-center justify-center rounded-xl h-10 w-10 bg-[#8a6a3b]/10 text-slate-900 dark:text-slate-100 hover:bg-[#8a6a3b]/20 transition-colors"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
