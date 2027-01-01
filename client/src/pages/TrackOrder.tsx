@@ -1,426 +1,334 @@
-import { Link, useParams, useLocation } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { ArrowLeft, Check, Loader2, MapPin, Phone, RotateCcw, WifiOff } from 'lucide-react';
 import { useTrackOrder, useCancelOrder } from '../hooks';
 import { SeoHead } from '../components/SeoHead';
-import { X, Check, User, MessageCircle, Phone, Loader2, PartyPopper, AlertTriangle, Ban } from 'lucide-react';
-import { useState } from 'react';
-import type { OrderItem as OrderItemType, OrderStatusLegacy as OrderStatusType } from '../types';
+import { STATUS, STEPS, isActive } from '../lib/orderStatus';
 import { toNumber } from '../lib';
+import type { OrderItem, OrderStatus } from '../types';
 
-// Map server order status to UI status
-const statusMap: Record<string, OrderStatusType> = {
-  PENDING: 'pending',
-  CONFIRMED: 'confirmed',
-  PREPARING: 'preparing',
-  ON_THE_WAY: 'out_for_delivery',
-  COMPLETED: 'delivered',
-  CANCELLED: 'cancelled',
-};
+const CAFE_PHONE = '9707201255';
+const REASONS = ['Ordered by mistake', 'Want to change items', 'Taking too long'];
 
-const statusSteps: { status: OrderStatusType; label: string }[] = [
-  { status: 'confirmed', label: 'Order Confirmed' },
-  { status: 'preparing', label: 'Preparing' },
-  { status: 'ready', label: 'Ready for Pickup' },
-  { status: 'out_for_delivery', label: 'Out for Delivery' },
-  { status: 'delivered', label: 'Delivered' },
-];
+const time = (date: Date) =>
+  date.toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', minute: '2-digit' });
 
-const getStepIndex = (status: OrderStatusType): number => {
-  return statusSteps.findIndex((step) => step.status === status);
-};
+const page = 'min-h-screen bg-[#e9dfcc] font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100';
+const card = 'rounded-2xl border border-[#8a6a3b]/20 bg-[#fdf8ec] p-5 dark:bg-[#241c15]';
+const button = 'inline-flex items-center justify-center gap-2 rounded-full bg-[#8a6a3b] px-6 py-3 font-bold text-white disabled:opacity-60';
 
-const getDisplayStatus = (status: string): string => {
-  const mapped = statusMap[status];
-  return mapped || status.toLowerCase();
-};
-
-// Component to verify order items match
-function OrderItemsVerification({ orderItems }: { orderItems: OrderItemType[] }) {
-  const itemsWithDetails = orderItems.filter((item) => item.menuItem || item.itemName);
-  const itemsWithoutDetails = orderItems.filter((item) => !item.menuItem && !item.itemName);
-
-  const hasAllDetails = itemsWithoutDetails.length === 0;
-  const totalItems = orderItems.length;
-  const verifiedItems = itemsWithDetails.length;
-
-  if (hasAllDetails) {
-    return (
-      <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-3 mb-4 flex items-center gap-2">
-        <Check className="w-4 h-4 text-green-600 dark:text-green-400" />
-        <span className="text-sm text-green-700 dark:text-green-300">
-          All {verifiedItems} items verified
-        </span>
-      </div>
-    );
-  }
-
+function Celebration() {
   return (
-    <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 mb-4 flex items-center gap-2">
-      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-      <span className="text-sm text-amber-700 dark:text-amber-300">
-        {itemsWithoutDetails.length} of {totalItems} items cannot be verified
-      </span>
+    <div aria-hidden className="pointer-events-none absolute left-1/2 top-16">
+      {Array.from({ length: 14 }, (_, i) => {
+        const angle = (i / 14) * Math.PI * 2;
+        return (
+          <motion.span
+            key={i}
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+            animate={{ x: Math.cos(angle) * 130, y: Math.sin(angle) * 100, opacity: 0, scale: 0.4 }}
+            transition={{ duration: 1.1, delay: 0.2, ease: 'easeOut' }}
+            className={`absolute size-2.5 rounded-full ${i % 2 ? 'bg-[#8a6a3b]' : 'bg-amber-500'}`}
+          />
+        );
+      })}
     </div>
   );
 }
 
+function CancelSheet({ id, paidByQr, onClose }: { id: string; paidByQr: boolean; onClose: () => void }) {
+  const cancelOrder = useCancelOrder();
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (reason.trim().length < 3) {
+      setError('Choose a reason above, or type a few words.');
+      return;
+    }
+    setError('');
+    cancelOrder.mutate(
+      { id, reason: reason.trim() },
+      {
+        onSuccess: onClose,
+        onError: (failure: unknown) => {
+          const message = (failure as { response?: { data?: { message?: string } } }).response?.data?.message;
+          setError(message || `We couldn’t cancel the order. Please call ${CAFE_PHONE}.`);
+        },
+      },
+    );
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center"
+      onClick={onClose}
+    >
+      <motion.form
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cancel-title"
+        initial={{ y: 80 }}
+        animate={{ y: 0 }}
+        exit={{ y: 80 }}
+        onSubmit={submit}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-t-3xl bg-[#fdf8ec] p-5 dark:bg-[#241c15] sm:rounded-3xl"
+      >
+        <h2 id="cancel-title" className="font-serif text-2xl font-bold">Cancel this order?</h2>
+        {paidByQr && (
+          <p className="mt-2 text-sm font-bold">Already paid by QR? Call {CAFE_PHONE} about your refund.</p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {REASONS.map((r) => (
+            <button
+              type="button"
+              key={r}
+              aria-pressed={reason === r}
+              onClick={() => {
+                setReason(r);
+                setError('');
+              }}
+              className={`rounded-full border border-[#8a6a3b]/50 px-4 py-2 text-sm font-semibold ${reason === r ? 'bg-[#8a6a3b] text-white' : ''}`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+        <textarea
+          autoFocus
+          aria-label="Reason for cancelling"
+          rows={2}
+          maxLength={300}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Or tell us why…"
+          className="mt-3 w-full resize-none rounded-xl border-2 border-[#8a6a3b]/25 bg-white p-3 outline-none focus:border-[#8a6a3b] dark:bg-[#1b1510]"
+        />
+        {error && (
+          <p role="alert" className="mt-2 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>
+        )}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button type="button" onClick={onClose} className={button}>Keep order</button>
+          <button
+            type="submit"
+            disabled={cancelOrder.isPending}
+            className="flex items-center justify-center gap-2 rounded-full border-2 border-red-700 font-bold text-red-700 disabled:opacity-60 dark:text-red-400"
+          >
+            {cancelOrder.isPending && <Loader2 className="size-4 animate-spin" />}
+            Cancel order
+          </button>
+        </div>
+      </motion.form>
+    </motion.div>
+  );
+}
+
 export default function TrackOrder() {
-  const { id } = useParams<{ id: string }>();
+  const { id = '' } = useParams<{ id: string }>();
   const location = useLocation();
   const isNewOrder =
     location.state?.from === '/checkout' || new URLSearchParams(location.search).get('new') === 'true';
 
-  const { data: order, isLoading, error } = useTrackOrder(id || '');
-  const cancelOrder = useCancelOrder();
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
+  const { data: order, isLoading, error, refetch } = useTrackOrder(id);
+  const [cancelling, setCancelling] = useState(false);
+  const status = order?.status as OrderStatus | undefined;
+  const live = status ? isActive(status) : false;
 
-  const displayOrder = order && !error ? order : null;
-  const uiStatus = order ? getDisplayStatus(order.status) : displayOrder?.status || 'pending';
-  const currentStepIndex = getStepIndex(uiStatus as OrderStatusType);
+  // Follow the order while it is still moving
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => refetch(), 15000);
+    return () => window.clearInterval(timer);
+  }, [live, refetch]);
 
-  const estimatedDelivery = order?.createdAt
-    ? new Date(new Date(order.createdAt).getTime() + 45 * 60000).toISOString()
-    : null;
-
-  const orderLabel = order?.shortId || id || 'Order';
-  const seoMeta = (
+  const seo = (
     <SeoHead
-      title={`Track Order #${orderLabel} — Dreams Cafe`}
+      title={`Track Order #${order?.shortId ?? ''} — Dreams Cafe`}
       description="Live order status and delivery tracking for Dreams Cafe."
       canonicalPath={id ? `/track/${id}` : '/track'}
       noindex
     />
   );
 
+  // Outline of the page while it loads, so nothing jumps when the order arrives
   if (isLoading) {
     return (
-      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex items-center justify-center">
-        {seoMeta}
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className={page}>
+        {seo}
+        <div role="status" aria-label="Finding your order" className="mx-auto max-w-2xl animate-pulse space-y-4 px-3 pt-20">
+          {['h-64', 'h-72', 'h-40'].map((height) => (
+            <div key={height} className={`${card} ${height}`} />
+          ))}
+        </div>
       </div>
     );
   }
 
-  if (!displayOrder) {
+  if (!order || !status) {
+    const notFound = (error as { response?: { status?: number } } | null)?.response?.status === 404;
     return (
-      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col items-center justify-center px-4">
-        {seoMeta}
-        <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mb-4">
-          <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
-        </div>
-        <h2 className="text-xl font-bold mb-2">Order Not Found</h2>
-        <p className="text-slate-500 dark:text-slate-400 text-center mb-6">
-          We couldn&apos;t find an order with ID &ldquo;{id}&rdquo;. Please check your order ID and try again.
-        </p>
-        <Link
-          to="/orders"
-          className="bg-primary text-background-dark font-black px-6 py-3 rounded-xl hover:opacity-90 transition-opacity"
-        >
-          View My Orders
-        </Link>
+      <div className={`${page} flex flex-col items-center justify-center gap-4 px-4 text-center`}>
+        {seo}
+        <WifiOff className="size-10 text-[#8a6a3b]" />
+        <h1 className="font-serif text-2xl font-bold">{notFound ? 'Order not found' : 'We couldn’t load your order'}</h1>
+        {!notFound && (
+          <button type="button" onClick={() => refetch()} className={button}>
+            <RotateCcw className="size-4" /> Try again
+          </button>
+        )}
+        <Link to="/orders" className="font-semibold underline">My orders</Link>
       </div>
     );
   }
+
+  const { headline, message, Icon } = STATUS[status];
+  const current = STEPS.indexOf(status);
+  const eta = new Date(new Date(order.createdAt).getTime() + 45 * 60000);
+  const paidByQr = (order as { paymentMethod?: string }).paymentMethod === 'QR';
 
   return (
-    <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen">
-      {seoMeta}
-      {/* Header */}
-      <header className="absolute top-0 left-0 w-full z-10 px-4 py-4">
-        <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <Link
-            to="/menu"
-            aria-label="Close order tracking"
-            className="size-10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md flex items-center justify-center rounded-full shadow-sm hover:bg-white dark:hover:bg-slate-800 transition-colors border border-slate-200 dark:border-slate-700"
-          >
-            <X className="w-5 h-5" />
+    <MotionConfig reducedMotion="user">
+      <div className={page}>
+        {seo}
+        <header className="mx-auto flex max-w-2xl items-center justify-between px-3 py-4">
+          <Link to="/orders" aria-label="Back to my orders" className="flex size-10 items-center justify-center rounded-full bg-[#fdf8ec] dark:bg-[#241c15]">
+            <ArrowLeft className="size-5" />
           </Link>
-          <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-2 rounded-full shadow-sm border border-slate-200 dark:border-slate-700 font-bold text-sm">
-            Order #{order?.shortId || displayOrder?.id || 'N/A'}
-          </div>
-        </div>
-      </header>
+          <span className="font-serif font-bold">Order #{order.shortId}</span>
+          <a href={`tel:+977${CAFE_PHONE}`} aria-label="Call the cafe" className="flex size-10 items-center justify-center rounded-full bg-[#8a6a3b] text-white">
+            <Phone className="size-5" />
+          </a>
+        </header>
 
-      <main className="pt-24 pb-8 px-4 max-w-3xl mx-auto">
-        {isNewOrder && (
-          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-2xl p-4 mb-6 flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-100 dark:bg-green-900/40 rounded-full flex items-center justify-center shrink-0">
-              <PartyPopper className="w-5 h-5 text-green-600 dark:text-green-400" />
-            </div>
-            <div>
-              <h3 className="font-bold text-green-800 dark:text-green-300">Order Placed Successfully!</h3>
-              <p className="text-sm text-green-700 dark:text-green-400">
-                Your order has been received and is being processed.
-              </p>
-            </div>
-          </div>
-        )}
+        <main className="mx-auto max-w-2xl space-y-4 px-3 pb-10">
+          {error ? (
+            <p role="status" className="rounded-xl border border-amber-600 bg-amber-50 p-3 text-sm font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+              Can’t refresh right now. This may be out of date.
+            </p>
+          ) : null}
 
-        {/* Order Status Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 mb-6 border border-primary/10">
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-              {uiStatus === 'delivered' ? (
-                <Check className="w-8 h-8 text-primary" />
-              ) : (
-                <svg className="w-8 h-8 text-primary" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" />
-                </svg>
-              )}
-            </div>
-            <h1 className="text-2xl font-black mb-2">
-              {uiStatus === 'preparing'
-                ? 'Preparing Your Order'
-                : uiStatus === 'ready'
-                  ? 'Ready for Pickup'
-                  : uiStatus === 'out_for_delivery'
-                    ? 'On the Way'
-                    : uiStatus === 'delivered'
-                      ? 'Delivered'
-                      : uiStatus === 'cancelled'
-                        ? 'Order Cancelled'
-                        : 'Order Confirmed'}
-            </h1>
-            {estimatedDelivery && (
-              <p className="text-slate-500 dark:text-slate-400">
-                Estimated delivery:{' '}
-                {new Date(estimatedDelivery).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+          <section className={`${card} relative overflow-hidden text-center`}>
+            {isNewOrder && status === 'PENDING' && <Celebration />}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={status}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+              >
+                <div className="relative mx-auto flex size-24 items-center justify-center">
+                  {live && (
+                    <motion.span
+                      animate={{ scale: [1, 1.5], opacity: [0.35, 0] }}
+                      transition={{ repeat: Infinity, duration: 1.8 }}
+                      className="absolute inset-0 rounded-full bg-[#8a6a3b]"
+                    />
+                  )}
+                  <span className={`relative flex size-24 items-center justify-center rounded-full text-white ${status === 'CANCELLED' ? 'bg-red-700' : 'bg-[#8a6a3b]'}`}>
+                    <motion.span
+                      animate={status === 'ON_THE_WAY' ? { x: [-6, 6, -6] } : status === 'PREPARING' ? { rotate: [-8, 8, -8] } : {}}
+                      transition={{ repeat: Infinity, duration: 1.4 }}
+                    >
+                      <Icon className="size-11" />
+                    </motion.span>
+                  </span>
+                </div>
+                <div aria-live="polite">
+                  <h1 className="mt-4 font-serif text-3xl font-bold">{headline}</h1>
+                  <p className="mt-1 opacity-75">{message}</p>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+            {live && (
+              <p className="mt-3 text-sm font-semibold">
+                {Date.now() < eta.getTime()
+                  ? `Expected around ${time(eta)}`
+                  : 'Taking longer than usual. Call us for an update.'}
               </p>
             )}
-          </div>
+          </section>
 
-          {/* Progress Steps */}
-          {uiStatus !== 'cancelled' && (
-            <div className="relative">
-              <div className="absolute top-5 left-0 right-0 h-0.5 bg-slate-200 dark:bg-slate-700" />
-              <div
-                className="absolute top-5 left-0 h-0.5 bg-primary transition-all duration-500"
-                style={{
-                  width: `${(Math.max(0, currentStepIndex) / (statusSteps.length - 1)) * 100}%`,
-                }}
-              />
-              <div className="relative flex justify-between">
-                {statusSteps.map((step, index) => {
-                  const isCompleted = index <= currentStepIndex;
-                  const isCurrent = index === currentStepIndex;
-                  const isConfirmed = step.status === 'confirmed';
-                  const showGreenTick = isConfirmed && uiStatus === 'pending';
-                  return (
-                    <div key={step.status} className="flex flex-col items-center">
-                      <div
-                        className={`size-10 rounded-full flex items-center justify-center transition-all ${
-                          showGreenTick
-                            ? 'bg-green-500 text-white'
-                            : isCompleted
-                              ? 'bg-primary text-background-dark'
-                              : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
-                        } ${isCurrent ? 'ring-4 ring-primary/20' : ''}`}
-                      >
-                        {showGreenTick || isCompleted ? (
-                          <Check className="w-5 h-5" />
-                        ) : (
-                          <div className="w-2 h-2 rounded-full bg-current" />
-                        )}
-                      </div>
-                      <span
-                        className={`text-xs mt-2 font-medium text-center ${
-                          isCompleted ? 'text-primary' : 'text-slate-400'
-                        }`}
-                      >
-                        {step.label}
+          {status !== 'CANCELLED' && (
+            <ol className={card}>
+              {STEPS.map((step, i) => {
+                const done = i < current || status === 'COMPLETED';
+                const now = i === current && live;
+                return (
+                  <li key={step} aria-current={now ? 'step' : undefined} className="relative flex items-center gap-4 pb-6 last:pb-0">
+                    {i < STEPS.length - 1 && (
+                      <span className="absolute left-4 top-8 h-[calc(100%-2rem)] w-0.5 -translate-x-1/2 bg-[#8a6a3b]/20">
+                        <motion.span
+                          className="block w-full bg-[#8a6a3b]"
+                          initial={{ height: 0 }}
+                          animate={{ height: i < current ? '100%' : '0%' }}
+                          transition={{ duration: 0.5, delay: i * 0.2 }}
+                        />
                       </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                    )}
+                    <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 ${
+                      done || now ? 'border-[#8a6a3b] bg-[#8a6a3b] text-white' : 'border-[#8a6a3b]/30'
+                    }`}>
+                      {done ? <Check className="size-4" /> : now ? <span className="size-2 rounded-full bg-white" /> : null}
+                    </span>
+                    <span className={done || now ? 'font-bold' : 'opacity-50'}>{STATUS[step].label}</span>
+                  </li>
+                );
+              })}
+            </ol>
           )}
-        </div>
 
-        {/* Delivery Info */}
-        <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 mb-6 border border-primary/10">
-          <h2 className="text-lg font-bold mb-4">Delivery Details</h2>
-          <div className="flex items-start gap-4">
-            <User className="w-5 h-5 text-primary" />
-            <div>
-              <p className="font-medium">{order?.address || 'Customer'}</p>
-              <p className="text-slate-500 dark:text-slate-400 text-sm">
-                {order?.phone || 'Contact number'}
-              </p>
-            </div>
-          </div>
-        </div>
+          <section className={card}>
+            <h2 className="mb-2 font-serif text-xl font-bold">Your food</h2>
+            <ul>
+              {order.items.map((item: OrderItem, i: number) => (
+                <li key={item.id ?? i} className="flex justify-between gap-3 border-b border-dashed border-[#8a6a3b]/25 py-2">
+                  <span>
+                    {item.quantity} × {item.itemName || item.menuItem?.name}
+                    {item.variantName ? ` (${item.variantName})` : ''}
+                  </span>
+                  <span className="whitespace-nowrap font-semibold">Rs {(toNumber(item.price) * item.quantity).toFixed(2)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="flex justify-between pt-3 text-lg font-bold">
+              <span>Total</span>
+              <span>Rs {toNumber(order.grandTotal).toFixed(2)}</span>
+            </p>
+            <p className="mt-3 flex items-start gap-2 text-sm opacity-75">
+              <MapPin className="mt-0.5 size-4 shrink-0" />
+              <span>
+                {order.address}
+                {order.phone && <span className="block">{order.phone}</span>}
+              </span>
+            </p>
+          </section>
 
-        {/* Order Items */}
-        <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 mb-6 border border-primary/10">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold">Order Items</h2>
-            <span className="text-sm text-slate-500">
-              #{order?.shortId || displayOrder?.id || 'N/A'}
-            </span>
-          </div>
-
-          {order && <OrderItemsVerification orderItems={order.items} />}
-
-          <div className="space-y-3">
-            {(order?.items || displayOrder?.items || []).map((item: OrderItemType, index: number) => {
-              const itemName = item.itemName || item.menuItem?.name || 'Unknown Item';
-              const itemImage = item.menuItem?.image || '';
-              const lineTotal = toNumber(item.price) * item.quantity;
-
-              return (
-                <div key={item.id ?? index} className="flex items-center gap-3">
-                  {itemImage ? (
-                    <div
-                      className="w-12 h-12 rounded-lg bg-center bg-cover shrink-0"
-                      style={{ backgroundImage: `url("${itemImage}")` }}
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700 shrink-0" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate">
-                      {itemName}
-                      {item.variantName ? (
-                        <span className="ml-2 text-xs font-semibold text-primary">
-                          ({item.variantName})
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="text-sm text-slate-500">Qty: {item.quantity}</p>
-                  </div>
-                  <p className="font-medium">Rs {lineTotal.toFixed(2)}</p>
-                </div>
-              );
-            })}
-          </div>
-          <div className="border-t border-slate-200 dark:border-slate-700 mt-4 pt-4 flex justify-between">
-            <span className="font-bold">Total</span>
-            <span className="font-bold text-primary">
-              Rs {toNumber(order?.grandTotal ?? '0').toFixed(2)}
-            </span>
-          </div>
-        </div>
-
-        {/* Help Section */}
-        <div className="text-center">
-          <p className="text-slate-500 dark:text-slate-400 mb-4">Need help with your order?</p>
-          <div className="flex gap-4 justify-center">
-            <button
-              type="button"
-              className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 rounded-xl border border-primary/10 font-medium hover:bg-primary/5 transition-colors"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Chat
+          <Link to="/menu" className={`${button} w-full`}>Order more food</Link>
+          {status === 'PENDING' && (
+            <button type="button" onClick={() => setCancelling(true)} className="w-full py-2 text-sm font-semibold text-red-700 underline dark:text-red-400">
+              Cancel order
             </button>
-            <a
-              href="tel:+9779707201255"
-              className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 rounded-xl border border-primary/10 font-medium hover:bg-primary/5 transition-colors"
-            >
-              <Phone className="w-4 h-4" />
-              Call
-            </a>
-          </div>
-        </div>
+          )}
+        </main>
 
-        {/* Cancel Order Section - Only show for PENDING orders */}
-        {order?.status === 'PENDING' && (
-          <div className="mt-6">
-            <button
-              type="button"
-              onClick={() => setShowCancelModal(true)}
-              className="w-full flex items-center justify-center gap-2 py-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 font-bold rounded-xl border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
-            >
-              <Ban className="w-5 h-5" />
-              Cancel Order
-            </button>
-          </div>
-        )}
-
-        {/* Cancel Confirmation Modal */}
-        {showCancelModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-              onClick={() => setShowCancelModal(false)}
-            />
-            <div className="relative bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-md shadow-xl">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-red-100 dark:bg-red-900/40 rounded-full flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-red-600 dark:text-red-400" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold">Cancel Order?</h3>
-                  <p className="text-sm text-slate-500">This action cannot be undone</p>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <label className="block text-sm font-medium mb-2">Reason for cancellation</label>
-                <textarea
-                  value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  placeholder="Please tell us why you're cancelling..."
-                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 resize-none focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  rows={3}
-                />
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCancelModal(false);
-                    setCancelReason('');
-                  }}
-                  className="flex-1 py-3 rounded-xl font-bold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-                >
-                  Keep Order
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (cancelReason.trim().length < 3) {
-                      alert('Please provide a reason for cancellation');
-                      return;
-                    }
-                    cancelOrder.mutate(
-                      { id: id!, reason: cancelReason },
-                      {
-                        onSuccess: () => {
-                          setShowCancelModal(false);
-                        },
-                      },
-                    );
-                  }}
-                  disabled={cancelOrder.isPending}
-                  className="flex-1 py-3 rounded-xl font-bold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {cancelOrder.isPending ? (
-                    <>
-                      <Loader2 className="w-5 h-5 inline animate-spin mr-2" />
-                      Cancelling...
-                    </>
-                  ) : (
-                    'Confirm Cancel'
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Back to Menu */}
-        <Link
-          to="/menu"
-          className="block w-full mt-6 bg-primary text-background-dark font-black py-4 rounded-xl text-center hover:opacity-90 transition-opacity"
-        >
-          Order More
-        </Link>
-      </main>
-    </div>
+        <AnimatePresence>
+          {cancelling && status === 'PENDING' && (
+            <CancelSheet id={id} paidByQr={paidByQr} onClose={() => setCancelling(false)} />
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }
