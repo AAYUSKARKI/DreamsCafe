@@ -1,33 +1,42 @@
-import { ShoppingBag } from "lucide-react";
-
+import { useEffect, useState } from "react";
 
 interface Props {
   clearall: () => void;
+  count?: number;
 }
 
-export default function CartHeader({ clearall}: Props) {
-  
+export default function CartHeader({ clearall, count = 0 }: Props) {
+  // A second tap confirms, so one slip never wipes an order
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (!armed) return;
+    const timer = window.setTimeout(() => setArmed(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
 
   return (
-    <div className="px-5 pt-6 pb-4 border-b border-white/6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-amber-900 flex items-center justify-center">
-            <ShoppingBag size={15} className="text-white" />
-          </div>
-
-          <div>
-            <p className="text-[12px] font-semibold uppercase">Current Order</p>
-          </div>
-            
-        </div>
-
-        <div  className="text-right ">
-          <button onClick={clearall} className="text-[12px] bg-slate-100 p-2 rounded-2xl">Clear All</button>
-        </div>
-      </div>
+    <div className="flex items-center justify-between border-b-2 border-dashed border-[#d9c7a3] px-4 py-3">
       <div>
+        <p className="font-serif text-lg font-bold">Current order</p>
+        <p className="text-xs text-[#33261a]/60">
+          {count ? `${count} item${count === 1 ? "" : "s"}` : "Nothing yet"}
+        </p>
       </div>
+      {count > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            if (armed) clearall();
+            setArmed(!armed);
+          }}
+          className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
+            armed ? "bg-rose-600 text-white" : "border border-[#d9c7a3] hover:bg-[#f3e9d2]"
+          }`}
+        >
+          {armed ? "Tap to clear" : "Clear"}
+        </button>
+      )}
     </div>
   );
 }

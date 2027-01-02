@@ -1,6 +1,8 @@
-// cart item card displays a single item in POS panel
+import { forwardRef } from "react";
+import { motion } from "motion/react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import type { CartItem } from "../../../types/cart";
+import { Thumb, lineImages } from "../posCart/POSLines";
 
 interface Props {
   item: CartItem;
@@ -8,40 +10,49 @@ interface Props {
   removeItem: (key: string) => void;
 }
 
-export default function CartItemCard({ item, updateQty, removeItem }: Props) {
+const step = "flex size-8 items-center justify-center rounded-full border border-[#d9c7a3] bg-white hover:bg-[#f3e9d2]";
+
+const CartItemCard = forwardRef<HTMLLIElement, Props>(function CartItemCard(
+  { item, updateQty, removeItem },
+  ref
+) {
+  const last = item.quantity <= 1;
   return (
-    <div className="flex items-center  gap-3 bg-amber-200 rounded-xl p-3">
-      <div className="flex-1">
-        <p className="text-xs font-semibold">{item.name}</p>
-        {item.variantName && (
-          <p className="text-xs text-slate-700">{item.variantName}</p>
-        )}
-        <p className="text-xs text-slate-500">
-          NPR {Number(item.price).toFixed(2)}
+    <motion.li
+      ref={ref}
+      layout
+      initial={{ opacity: 0, x: -24 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 60 }}
+      className="flex items-center gap-2 border-b border-dotted border-[#d9c7a3] py-2.5"
+    >
+      <Thumb src={lineImages.get(item.key)} name={item.name} className="size-10" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold leading-tight">{item.name}</p>
+        <p className="text-xs text-[#33261a]/60">
+          {item.variantName && `${item.variantName} · `}
+          {Number(item.price)}
         </p>
       </div>
-
-      <div className="flex bg-slate-100 p-1 rounded-sm items-center gap-4">
-        <button onClick={() => updateQty(item.key, -1)}>
-          <Minus size={12} />
-        </button>
-
-        <span>{item.quantity}</span>
-
-        <button onClick={() => updateQty(item.key, 1)}>
-          <Plus size={12} />
-        </button>
-      </div>
-
-      <div className="flex gap-2 text-right">
-        <p className="text-xs font-bold">
-          NPR {(Number(item.price) * item.quantity).toFixed(2)}
-        </p>
-
-        <button onClick={() => removeItem(item.key)} className="bg-slate-100 text-red-600 p-2">
-          <Trash2 size={12} />
-        </button>
-      </div>
-    </div>
+      <button
+        type="button"
+        className={step}
+        aria-label={last ? `Remove ${item.name}` : `One fewer ${item.name}`}
+        onClick={() => (last ? removeItem(item.key) : updateQty(item.key, -1))}
+      >
+        {last ? <Trash2 size={14} className="text-rose-600" /> : <Minus size={14} />}
+      </button>
+      <motion.span key={item.quantity} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="w-5 text-center text-sm font-bold tabular-nums">
+        {item.quantity}
+      </motion.span>
+      <button type="button" className={step} aria-label={`One more ${item.name}`} onClick={() => updateQty(item.key, 1)}>
+        <Plus size={14} />
+      </button>
+      <span className="w-12 text-right text-sm font-bold tabular-nums">
+        {(Number(item.price) * item.quantity).toFixed(0)}
+      </span>
+    </motion.li>
   );
-}
+});
+
+export default CartItemCard;

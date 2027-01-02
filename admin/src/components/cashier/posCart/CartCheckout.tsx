@@ -1,33 +1,45 @@
+import { motion } from "motion/react";
+import { Banknote, QrCode } from "lucide-react";
 import type { PaymentMethod } from "../../../types/cart";
 
 interface Props {
-  total: number;
   disabled: boolean;
-  paymentMethod: PaymentMethod;
-  onCheckout: () => void;
+  onCharge: (method: PaymentMethod) => void;
 }
 
-export default function CheckoutButton({
-  total,
-  disabled,
-  paymentMethod,
-  onCheckout,
-}: Props) {
-  const paymentLabels: Record<PaymentMethod, string> = {
-    CASH: "Cash",
-    QR: "QR",
-  };
+const button =
+  "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-2 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-40";
 
+// Choosing how they pay and starting payment are one tap
+export default function CheckoutButton({ disabled, onCharge }: Props) {
   return (
-    <div className="px-4 pb-5 pt-3">
-      <button
+    <div className="grid min-w-0 grid-cols-5 gap-2 overflow-hidden px-4 pb-4 pt-3">
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.96 }}
         disabled={disabled}
-        onClick={onCheckout}
-        className="w-full bg-orange-500 hover:bg-orange-400 rounded-xl py-3 font-bold flex justify-between px-4 disabled:opacity-60 disabled:cursor-not-allowed"
+        onClick={() => onCharge("CASH")}
+        className={`${button} col-span-3 bg-[#8a6a3b] text-white`}
       >
-        <span>Checkout ({paymentLabels[paymentMethod]})</span>
-        <span>NPR {total.toFixed(2)}</span>
-      </button>
+        <span className="flex items-center gap-2 truncate text-lg">
+          <Banknote size={20} className="shrink-0" />
+          <span className="truncate">Cash</span>
+        </span>
+        <span className="text-[11px] font-medium opacity-70">F2</span>
+      </motion.button>
+      <motion.button
+        type="button"
+        whileTap={{ scale: 0.96 }}
+        disabled={disabled}
+        onClick={() => onCharge("QR")}
+        className={`${button} col-span-2 bg-[#3b2a1c] text-white`}
+      >
+        <span className="flex items-center gap-2 truncate text-lg">
+          <QrCode size={20} className="shrink-0" />
+          <span className="truncate">QR</span>
+        </span>
+        <span className="text-[11px] font-medium opacity-70">F4</span>
+      </motion.button>
     </div>
   );
 }
