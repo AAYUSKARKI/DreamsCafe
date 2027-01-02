@@ -16,6 +16,7 @@ Modern, full-stack solution for Dreams Cafe — featuring online food ordering f
   - [Client — User Ordering App](#-client--user-ordering-app)
   - [Admin — POS & Revenue Dashboard](#-admin--pos--revenue-dashboard)
 - [Getting Started](#-getting-started)
+- [Environment Variables (Server)](#-environment-variables-server)
 - [Contact & Location](#-contact--location)
 - [Team Rules & Collaboration Guidelines](#-team-rules--collaboration-guidelines)
 
@@ -28,9 +29,10 @@ Modern, full-stack solution for Dreams Cafe — featuring online food ordering f
 | Detail        | Info                                                                 |
 | ------------- | -------------------------------------------------------------------- |
 | 📍 Location   | Nagarpalika Xeu, Purano Yamaha Showroom, Biratchowk, Morang          |
+| 🕒 Hours      | Daily 8:00 AM – 9:00 PM                                              |
 | 📞 Restaurant | [9814322905](tel:9814322905)                                         |
 | 🛵 Delivery   | [9707201255](tel:9707201255) / [9815356356](tel:9815356356)          |
-| 🚚 Service    | Online Food Delivery Available                                       |
+| 🚚 Service    | Delivery inside Biratchowk only (Cash or QR)                         |
 
 ---
 
@@ -63,8 +65,8 @@ dreams-cafe/
 │
 ├── client/                   # 🛒 Customer Ordering App
 │   ├── src/
-│   │   ├── pages/            # Home, Menu, Cart, Checkout, Order Tracking
-│   │   ├── components/       # UI components
+│   │   ├── pages/            # Home, Menu, Checkout, Order Tracking, Auth
+│   │   ├── components/       # UI components (incl. CartStatusBar)
 │   │   └── main.tsx
 │   └── package.json
 │
@@ -129,8 +131,8 @@ The customer-facing web application where users can browse the menu, place order
 #### Key Features
 
 - **🍕 Menu Browsing** — Browse all food and beverage categories with images and prices
-- **🛒 Cart & Checkout** — Add items, customize orders, and place orders seamlessly
-- **🚚 Online Delivery** — Enter delivery address, choose payment method, and track order
+- **🛒 Cart & Checkout** — Adjust quantities via `CartStatusBar` and complete orders at `/checkout`
+- **🚚 Online Delivery** — Enter delivery address inside Biratchowk, choose cash or QR, and track order
 - **📦 Order Tracking** — Real-time status updates from confirmed → preparing → out for delivery → delivered
 - **📱 Mobile Responsive** — Optimized for mobile-first ordering experience
 - **🔔 Notifications** — Order confirmation and status updates
@@ -139,12 +141,14 @@ The customer-facing web application where users can browse the menu, place order
 
 | Page             | Description                                      |
 | ---------------- | ------------------------------------------------ |
-| `/`              | Landing page with featured items & promotions    |
-| `/menu`          | Full menu with category filters                  |
-| `/cart`          | Cart review & item customization                 |
-| `/checkout`      | Address, payment, and order confirmation         |
-| `/orders/:id`    | Live order tracking page                         |
-| `/profile`       | Customer profile & order history                 |
+| `/`              | Landing page with featured items & quick search  |
+| `/menu`          | Full menu with category & veg/non-veg filters    |
+| `/item/:id`      | Dish details & variant selection                 |
+| `/checkout`      | Delivery address, QR/cash payment, order submit  |
+| `/track/:id`     | Live order tracking page                         |
+| `/orders`        | Customer order history                           |
+| `/profile`       | Customer profile & account settings              |
+| `/login`         | Sign-in page                                     |
 
 ---
 
@@ -295,13 +299,16 @@ EMAIL_PASSWORD="your-app-password"
 Nagarpalika Xeu, Purano Yamaha Showroom,
 Biratchowk, Morang, Nepal
 
+**🕒 Hours**
+Daily 8:00 AM – 9:00 PM
+
 **📞 Restaurant Contact**
 [9814322905](tel:9814322905)
 
 **🛵 Online Delivery Orders**
 [9707201255](tel:9707201255) / [9815356356](tel:9815356356)
 
-**🚚 Online food delivery available**
+**🚚 Delivery inside Biratchowk only**
 
 ---
 
@@ -330,7 +337,7 @@ main              ← Production-ready code only
 | --------- | ------------------------------ | ------------------------------- |
 | Feature   | `feature/<short-description>`  | `feature/order-tracking-page`   |
 | Bug Fix   | `fix/<short-description>`      | `fix/login-token-expiry`        |
-| UI/Style  | `ui/<short-description>`       | `ui/menu-card-redesign`         |
+| UI/Style  | `style/<short-description>`    | `style/menu-card-redesign`      |
 | Chore     | `chore/<short-description>`    | `chore/update-prisma-schema`    |
 | Hotfix    | `hotfix/<short-description>`   | `hotfix/payment-crash`          |
 
@@ -340,7 +347,7 @@ main              ← Production-ready code only
 
 ### 📝 Commit Message Rules
 
-We follow the **Conventional Commits** standard. Every commit must be clear and descriptive.
+We follow the **Conventional Commits** standard enforced by Commitlint. Every commit must be clear and descriptive.
 
 ```
 <type>(<scope>): <short description>
@@ -354,7 +361,7 @@ We follow the **Conventional Commits** standard. Every commit must be clear and 
 | ---------- | ------------------------------------------------ |
 | `feat`     | Adding a new feature                             |
 | `fix`      | Fixing a bug                                     |
-| `ui`       | UI/styling changes (no logic change)             |
+| `style`    | Formatting, Tailwind/palette styling (no logic)  |
 | `refactor` | Code restructure without behavior change         |
 | `chore`    | Config, deps, tooling updates                    |
 | `docs`     | README or documentation changes                  |
@@ -370,7 +377,7 @@ Use the folder name as the scope: `server`, `client`, or `admin`.
 ```bash
 feat(client): add cart item quantity selector
 fix(server): resolve order status not updating on delivery
-ui(admin): redesign POS terminal layout for tablet view
+style(admin): redesign POS terminal layout for tablet view
 chore(server): update prisma schema for delivery table
 docs: update team rules in README
 ```
@@ -410,7 +417,7 @@ my changes
 ## Type of change
 - [ ] New feature
 - [ ] Bug fix
-- [ ] UI update
+- [ ] Style / UI update
 - [ ] Refactor
 - [ ] Chore / config
 
@@ -427,16 +434,16 @@ my changes
 
 To avoid constant merge conflicts, each member should primarily work in their assigned area. Cross-area changes must be communicated in the team channel first.
 
-| Area                   | Owner(s)             |
-| ---------------------- | -------------------- |
-| `server/src/api/`      | Backend team         |
-| `server/prisma/`       | Backend lead         |
-| `client/src/pages/`    | Frontend team        |
+| Area                     | Owner(s)             |
+| ------------------------ | -------------------- |
+| `server/src/api/`        | Backend team         |
+| `server/prisma/`         | Backend lead         |
+| `client/src/pages/`      | Frontend team        |
 | `client/src/components/` | Frontend team      |
-| `admin/src/pages/`     | Admin/POS team       |
-| `admin/src/components/` | Admin/POS team      |
-| `.env.template`        | Lead / DevOps only   |
-| `README.md`            | Any member (notify team) |
+| `admin/src/pages/`       | Admin/POS team       |
+| `admin/src/components/`  | Admin/POS team      |
+| `.env.template`          | Lead / DevOps only   |
+| `README.md`              | Any member (notify team) |
 
 ---
 
@@ -495,4 +502,4 @@ To avoid constant merge conflicts, each member should primarily work in their as
 
 ## 📝 License
 
-MIT License © 2026 Dreams Cafe, Inc. All rights reserved.
+MIT License © 2027 Dreams Cafe
