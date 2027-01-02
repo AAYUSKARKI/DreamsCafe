@@ -1,13 +1,16 @@
 import { AlertCircle, ShoppingBag } from "lucide-react";
 import type { ReactNode } from "react";
-import type { MenuItem } from "../../../types";
+import type { Category, MenuItem } from "../../../types";
 import MenuGrid from "../menu/MenuGrid";
+import MenuBookView from "../menu/MenuBookView";
 
 interface CashierContentProps {
   categoriesError: string | null;
   onRetryCategories: () => void;
   activeItem: string;
   specialSections: Partial<Record<string, ReactNode>>;
+  categories?: Category[];
+  isBookView?: boolean;
   menuItems: MenuItem[];
   filteredItems: MenuItem[];
   isMenuLoading: boolean;
@@ -24,6 +27,8 @@ export default function CashierContent({
   onRetryCategories,
   activeItem,
   specialSections,
+  categories = [],
+  isBookView = false,
   menuItems,
   filteredItems,
   isMenuLoading,
@@ -119,6 +124,10 @@ export default function CashierContent({
         </div>
       </div>
     );
+  }
+
+  if (isBookView && !isSearchMode) {
+    return <MenuBookView categories={categories} items={filteredItems} />;
   }
 
   return <MenuGrid items={filteredItems} />;
