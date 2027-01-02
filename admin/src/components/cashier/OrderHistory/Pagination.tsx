@@ -4,48 +4,21 @@ interface Props {
   onPageChange: (page: number) => void;
 }
 
-export default function Pagination({
-  currentPage,
-  totalPages,
-  onPageChange,
-}: Props) {
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+const button = "rounded-lg border border-[#d9c7a3] bg-white px-4 py-2 text-sm font-semibold text-[#33261a] disabled:opacity-40";
 
+// Stays the same width however many pages there are
+export default function Pagination({ currentPage, totalPages, onPageChange }: Props) {
   return (
-    <div className="flex justify-between items-center mt-6">
-
-      <button
-        disabled={currentPage === 1}
-        onClick={() => onPageChange(currentPage - 1)}
-        className="px-3 py-1 text-sm border rounded disabled:opacity-40"
-      >
-        Prev
+    <nav aria-label="Pages" className="mt-4 flex items-center justify-between">
+      <button type="button" className={button} disabled={currentPage <= 1} onClick={() => onPageChange(currentPage - 1)}>
+        Newer
       </button>
-
-      <div className="flex gap-2">
-        {pages.map((p) => (
-          <button
-            key={p}
-            onClick={() => onPageChange(p)}
-            className={`px-3 py-1 text-sm rounded border
-              ${currentPage === p
-                ? "bg-gray-900 text-white"
-                : "bg-white text-gray-700"
-              }`}
-          >
-            {p}
-          </button>
-        ))}
-      </div>
-
-      <button
-        disabled={currentPage === totalPages}
-        onClick={() => onPageChange(currentPage + 1)}
-        className="px-3 py-1 text-sm border rounded disabled:opacity-40"
-      >
-        Next
+      <span className="text-sm text-slate-500">
+        Page {currentPage} of {totalPages}
+      </span>
+      <button type="button" className={button} disabled={currentPage >= totalPages} onClick={() => onPageChange(currentPage + 1)}>
+        Older
       </button>
-
-    </div>
+    </nav>
   );
 }
