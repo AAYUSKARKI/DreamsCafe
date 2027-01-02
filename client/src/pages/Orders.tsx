@@ -28,14 +28,14 @@ function Thumbs({ items }: { items: OrderItem[] }) {
   return (
     <div className="flex shrink-0 -space-x-4">
       {images.map((src, i) => (
-        <img key={i} src={src} alt="" loading="lazy" className="size-12 rounded-full border-2 border-[#fdf8ec] object-cover dark:border-[#241c15]" />
+        <img key={i} src={src} alt="" loading="lazy" className="size-12 rounded-full border-2 border-[#FFFAF2] object-cover dark:border-[#241c15]" />
       ))}
     </div>
   );
 }
 
-const card = 'rounded-2xl border border-[#8a6a3b]/20 bg-[#fdf8ec] p-4 dark:bg-[#241c15]';
-const button = 'inline-flex items-center justify-center gap-2 rounded-full bg-[#8a6a3b] px-6 py-3 font-bold text-white';
+const card = 'rounded-2xl border border-[#355E58]/20 bg-[#FFFAF2] p-4 dark:bg-[#241c15]';
+const button = 'inline-flex items-center justify-center gap-2 rounded-full bg-[#355E58] px-6 py-3 font-bold text-white';
 
 export default function Orders() {
   const navigate = useNavigate();
@@ -90,7 +90,7 @@ export default function Orders() {
   return (
     <MotionConfig reducedMotion="user">
       <SeoHead title="My Orders — Dreams Cafe" description="View and track your Dreams Cafe orders." canonicalPath="/orders" noindex />
-      <div className="min-h-screen bg-[#e9dfcc] font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100">
+      <div className="min-h-screen bg-[#FFEDD1] font-display text-[#053229] dark:bg-[#031F19] dark:text-[#FFFAF2]">
         <Header variant="menu" />
 
         <main className="mx-auto max-w-2xl px-3 pb-32 pt-6">
@@ -105,12 +105,12 @@ export default function Orders() {
           {!isAuthenticated || isLoading ? (
             <div role="status" aria-label="Loading your orders" className="mt-6 space-y-4">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-28 animate-pulse rounded-2xl bg-[#fdf8ec] dark:bg-[#241c15]" />
+                <div key={i} className="h-28 animate-pulse rounded-2xl bg-[#FFFAF2] dark:bg-[#241c15]" />
               ))}
             </div>
           ) : error && !orders.length ? (
             <div role="alert" className={`${card} mt-6 py-10 text-center`}>
-              <WifiOff className="mx-auto size-8 text-[#8a6a3b]" />
+              <WifiOff className="mx-auto size-8 text-[#355E58]" />
               <p className="my-3 font-bold">We couldn’t load your orders.</p>
               <button type="button" onClick={() => refetch()} className={button}>
                 <RotateCcw className="size-4" /> Try again
@@ -118,7 +118,7 @@ export default function Orders() {
             </div>
           ) : !orders.length ? (
             <div className={`${card} mt-6 py-12 text-center`}>
-              <ShoppingBag className="mx-auto size-10 text-[#8a6a3b]" />
+              <ShoppingBag className="mx-auto size-10 text-[#355E58]" />
               <p className="mt-3 font-serif text-xl font-bold">Your first order is waiting</p>
               <p className="mb-5 mt-1 text-sm opacity-70">Delivered inside Biratchowk.</p>
               <Link to="/menu" className={button}>
@@ -133,12 +133,12 @@ export default function Orders() {
                 const done = STEPS.indexOf(status) + 1;
                 return (
                   <motion.div key={order.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-5">
-                    <Link to={`/track/${order.id}`} className="block rounded-2xl border-2 border-[#8a6a3b] bg-[#fdf8ec] p-5 shadow-xl transition-transform active:scale-[0.98] dark:bg-[#3b2a1c] dark:text-[#f6ecd9]">
+                    <Link to={`/track/${order.id}`} className="block rounded-2xl border-2 border-[#355E58] bg-[#FFFAF2] p-5 shadow-xl transition-transform active:scale-[0.98] dark:bg-[#053229] dark:text-[#FFEDD1]">
                       <div className="flex items-center gap-4">
                         <motion.span
                           animate={{ scale: [1, 1.12, 1] }}
                           transition={{ repeat: Infinity, duration: 1.8 }}
-                          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#8a6a3b] text-white"
+                          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-[#355E58] text-white"
                         >
                           <Icon className="size-7" />
                         </motion.span>
@@ -150,7 +150,7 @@ export default function Orders() {
                       </div>
                       <div className="mt-4 flex gap-1.5" aria-label={`Step ${done} of ${STEPS.length}`}>
                         {STEPS.map((step, i) => (
-                          <span key={step} className={`h-1.5 flex-1 rounded-full ${i < done ? 'bg-[#8a6a3b] dark:bg-[#f3cd86]' : 'bg-[#8a6a3b]/20'}`} />
+                          <span key={step} className={`h-1.5 flex-1 rounded-full ${i < done ? 'bg-[#355E58] dark:bg-[#FE9179]' : 'bg-[#355E58]/20'}`} />
                         ))}
                       </div>
                       <p className="mt-2 text-sm font-semibold">
@@ -192,7 +192,7 @@ export default function Orders() {
                         whileTap={{ scale: 0.94 }}
                         disabled={menuLoading}
                         onClick={() => reorder(order.items)}
-                        className="flex items-center gap-2 rounded-full border border-[#8a6a3b] px-4 py-2 text-sm font-bold disabled:opacity-40"
+                        className="flex items-center gap-2 rounded-full border border-[#355E58] px-4 py-2 text-sm font-bold disabled:opacity-40"
                       >
                         {menuLoading ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}
                         Order again

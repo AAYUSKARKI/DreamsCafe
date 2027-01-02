@@ -14,9 +14,9 @@ const REASONS = ['Ordered by mistake', 'Want to change items', 'Taking too long'
 const time = (date: Date) =>
   date.toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', minute: '2-digit' });
 
-const page = 'min-h-screen bg-[#e9dfcc] font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100';
-const card = 'rounded-2xl border border-[#8a6a3b]/20 bg-[#fdf8ec] p-5 dark:bg-[#241c15]';
-const button = 'inline-flex items-center justify-center gap-2 rounded-full bg-[#8a6a3b] px-6 py-3 font-bold text-white disabled:opacity-60';
+const page = 'min-h-screen bg-[#FFEDD1] font-display text-[#053229] dark:bg-[#031F19] dark:text-[#FFFAF2]';
+const card = 'rounded-2xl border border-[#355E58]/20 bg-[#FFFAF2] p-5 dark:bg-[#241c15]';
+const button = 'inline-flex items-center justify-center gap-2 rounded-full bg-[#355E58] px-6 py-3 font-bold text-white disabled:opacity-60';
 
 function Celebration() {
   return (
@@ -29,7 +29,7 @@ function Celebration() {
             initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
             animate={{ x: Math.cos(angle) * 130, y: Math.sin(angle) * 100, opacity: 0, scale: 0.4 }}
             transition={{ duration: 1.1, delay: 0.2, ease: 'easeOut' }}
-            className={`absolute size-2.5 rounded-full ${i % 2 ? 'bg-[#8a6a3b]' : 'bg-amber-500'}`}
+            className={`absolute size-2.5 rounded-full ${i % 2 ? 'bg-[#355E58]' : 'bg-amber-500'}`}
           />
         );
       })}
@@ -84,7 +84,7 @@ function CancelSheet({ id, paidByQr, onClose }: { id: string; paidByQr: boolean;
         exit={{ y: 80 }}
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl bg-[#fdf8ec] p-5 dark:bg-[#241c15] sm:rounded-3xl"
+        className="w-full max-w-md rounded-t-3xl bg-[#FFFAF2] p-5 dark:bg-[#241c15] sm:rounded-3xl"
       >
         <h2 id="cancel-title" className="font-serif text-2xl font-bold">Cancel this order?</h2>
         {paidByQr && (
@@ -100,7 +100,7 @@ function CancelSheet({ id, paidByQr, onClose }: { id: string; paidByQr: boolean;
                 setReason(r);
                 setError('');
               }}
-              className={`rounded-full border border-[#8a6a3b]/50 px-4 py-2 text-sm font-semibold ${reason === r ? 'bg-[#8a6a3b] text-white' : ''}`}
+              className={`rounded-full border border-[#355E58]/50 px-4 py-2 text-sm font-semibold ${reason === r ? 'bg-[#355E58] text-white' : ''}`}
             >
               {r}
             </button>
@@ -114,7 +114,7 @@ function CancelSheet({ id, paidByQr, onClose }: { id: string; paidByQr: boolean;
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Or tell us why…"
-          className="mt-3 w-full resize-none rounded-xl border-2 border-[#8a6a3b]/25 bg-white p-3 outline-none focus:border-[#8a6a3b] dark:bg-[#1b1510]"
+          className="mt-3 w-full resize-none rounded-xl border-2 border-[#355E58]/25 bg-[#FFFAF2] p-3 outline-none focus:border-[#355E58] dark:bg-[#1b1510]"
         />
         {error && (
           <p role="alert" className="mt-2 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>
@@ -181,7 +181,7 @@ export default function TrackOrder() {
     return (
       <div className={`${page} flex flex-col items-center justify-center gap-4 px-4 text-center`}>
         {seo}
-        <WifiOff className="size-10 text-[#8a6a3b]" />
+        <WifiOff className="size-10 text-[#355E58]" />
         <h1 className="font-serif text-2xl font-bold">{notFound ? 'Order not found' : 'We couldn’t load your order'}</h1>
         {!notFound && (
           <button type="button" onClick={() => refetch()} className={button}>
@@ -203,11 +203,11 @@ export default function TrackOrder() {
       <div className={page}>
         {seo}
         <header className="mx-auto flex max-w-2xl items-center justify-between px-3 py-4">
-          <Link to="/orders" aria-label="Back to my orders" className="flex size-10 items-center justify-center rounded-full bg-[#fdf8ec] dark:bg-[#241c15]">
+          <Link to="/orders" aria-label="Back to my orders" className="flex size-10 items-center justify-center rounded-full bg-[#FFFAF2] dark:bg-[#241c15]">
             <ArrowLeft className="size-5" />
           </Link>
           <span className="font-serif font-bold">Order #{order.shortId}</span>
-          <a href={`tel:+977${CAFE_PHONE}`} aria-label="Call the cafe" className="flex size-10 items-center justify-center rounded-full bg-[#8a6a3b] text-white">
+          <a href={`tel:+977${CAFE_PHONE}`} aria-label="Call the cafe" className="flex size-10 items-center justify-center rounded-full bg-[#355E58] text-white">
             <Phone className="size-5" />
           </a>
         </header>
@@ -233,10 +233,10 @@ export default function TrackOrder() {
                     <motion.span
                       animate={{ scale: [1, 1.5], opacity: [0.35, 0] }}
                       transition={{ repeat: Infinity, duration: 1.8 }}
-                      className="absolute inset-0 rounded-full bg-[#8a6a3b]"
+                      className="absolute inset-0 rounded-full bg-[#355E58]"
                     />
                   )}
-                  <span className={`relative flex size-24 items-center justify-center rounded-full text-white ${status === 'CANCELLED' ? 'bg-red-700' : 'bg-[#8a6a3b]'}`}>
+                  <span className={`relative flex size-24 items-center justify-center rounded-full text-white ${status === 'CANCELLED' ? 'bg-red-700' : 'bg-[#355E58]'}`}>
                     <motion.span
                       animate={status === 'ON_THE_WAY' ? { x: [-6, 6, -6] } : status === 'PREPARING' ? { rotate: [-8, 8, -8] } : {}}
                       transition={{ repeat: Infinity, duration: 1.4 }}
@@ -268,9 +268,9 @@ export default function TrackOrder() {
                 return (
                   <li key={step} aria-current={now ? 'step' : undefined} className="relative flex items-center gap-4 pb-6 last:pb-0">
                     {i < STEPS.length - 1 && (
-                      <span className="absolute left-4 top-8 h-[calc(100%-2rem)] w-0.5 -translate-x-1/2 bg-[#8a6a3b]/20">
+                      <span className="absolute left-4 top-8 h-[calc(100%-2rem)] w-0.5 -translate-x-1/2 bg-[#355E58]/20">
                         <motion.span
-                          className="block w-full bg-[#8a6a3b]"
+                          className="block w-full bg-[#355E58]"
                           initial={{ height: 0 }}
                           animate={{ height: i < current ? '100%' : '0%' }}
                           transition={{ duration: 0.5, delay: i * 0.2 }}
@@ -278,9 +278,9 @@ export default function TrackOrder() {
                       </span>
                     )}
                     <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 ${
-                      done || now ? 'border-[#8a6a3b] bg-[#8a6a3b] text-white' : 'border-[#8a6a3b]/30'
+                      done || now ? 'border-[#355E58] bg-[#355E58] text-white' : 'border-[#355E58]/30'
                     }`}>
-                      {done ? <Check className="size-4" /> : now ? <span className="size-2 rounded-full bg-white" /> : null}
+                      {done ? <Check className="size-4" /> : now ? <span className="size-2 rounded-full bg-[#FFFAF2]" /> : null}
                     </span>
                     <span className={done || now ? 'font-bold' : 'opacity-50'}>{STATUS[step].label}</span>
                   </li>
@@ -293,7 +293,7 @@ export default function TrackOrder() {
             <h2 className="mb-2 font-serif text-xl font-bold">Your food</h2>
             <ul>
               {order.items.map((item: OrderItem, i: number) => (
-                <li key={item.id ?? i} className="flex justify-between gap-3 border-b border-dashed border-[#8a6a3b]/25 py-2">
+                <li key={item.id ?? i} className="flex justify-between gap-3 border-b border-dashed border-[#355E58]/25 py-2">
                   <span>
                     {item.quantity} × {item.itemName || item.menuItem?.name}
                     {item.variantName ? ` (${item.variantName})` : ''}

@@ -1,10 +1,10 @@
 import { useState, useRef, useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { User, Package, LogOut, ChevronRight, Sun, Moon, Globe, X } from 'lucide-react';
+import { User, Package, LogOut, ChevronRight, Sun, Moon, X } from 'lucide-react';
 import { useUser, useLogout } from '../hooks';
 import { useTheme } from '../context/ThemeContext';
-import { useLang } from '../hooks/useLang';
+
 
 interface UserMenuProps {
   variant?: 'home' | 'menu';
@@ -33,7 +33,7 @@ const itemClass =
 export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
   const user = useUser();
   const { theme, toggleTheme } = useTheme();
-  const { t, toggleLang } = useLang();
+
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
@@ -98,11 +98,11 @@ export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
         state={{ from: location.pathname }}
         className={`flex h-10 shrink-0 items-center justify-center whitespace-nowrap text-sm font-bold transition-all active:scale-95 ${
           variant === 'home'
-            ? 'rounded-full bg-[#16131A] px-4 text-white dark:bg-white dark:text-[#16131A]'
-            : 'rounded-full bg-primary px-4 text-background-dark hover:brightness-105'
+            ? 'rounded-full bg-[#053229] px-4 text-white dark:bg-[#FFFAF2] dark:text-[#053229]'
+            : 'rounded-full bg-[#053229] px-4 text-[#FFFAF2] hover:brightness-105'
         }`}
       >
-        {t('साइन इन', 'Sign In')}
+        {'Sign In'}
       </Link>
     );
   }
@@ -126,8 +126,8 @@ export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
       tabIndex={-1}
       className={
         isMobile
-          ? 'fixed inset-x-0 bottom-0 z-70 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-white dark:bg-[#1E1B23] text-left shadow-2xl border-t border-slate-200/80 dark:border-white/10 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none animate-in slide-in-from-bottom duration-200'
-          : 'absolute right-0 top-full z-70 mt-2.5 w-72 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl bg-white dark:bg-[#1E1B23] text-left shadow-xl shadow-black/15 border border-slate-200/80 dark:border-white/10 outline-none animate-in fade-in zoom-in-95 duration-150'
+          ? 'fixed inset-x-0 bottom-0 z-70 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-[#FFFAF2] dark:bg-[#0B4136] text-left shadow-2xl border-t border-[#355E58]/25/80 dark:border-white/10 pb-[max(0.5rem,env(safe-area-inset-bottom))] outline-none animate-in slide-in-from-bottom duration-200'
+          : 'absolute right-0 top-full z-70 mt-2.5 w-72 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl bg-[#FFFAF2] dark:bg-[#0B4136] text-left shadow-xl shadow-black/15 border border-[#355E58]/25/80 dark:border-white/10 outline-none animate-in fade-in zoom-in-95 duration-150'
       }
     >
       {isMobile && (
@@ -138,18 +138,18 @@ export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
 
       {/* User identity */}
       <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 dark:border-white/10">
-        <div className="size-11 rounded-full bg-linear-to-br from-primary to-amber-500 text-background-dark flex items-center justify-center font-extrabold text-sm shrink-0">
+        <div className="size-11 rounded-full bg-linear-to-br from-primary to-amber-500 text-[#FFFAF2] flex items-center justify-center font-extrabold text-sm shrink-0">
           {initials}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{user.name}</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user.email}</p>
+          <p className="text-sm font-bold text-[#053229] dark:text-[#FFFAF2] truncate">{user.name}</p>
+          <p className="text-xs text-[#355E58] dark:text-[#BCDDDC] truncate">{user.email}</p>
         </div>
         {isMobile && (
           <button
             type="button"
             onClick={close}
-            className="size-11 shrink-0 flex items-center justify-center rounded-full bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300"
+            className="size-11 shrink-0 flex items-center justify-center rounded-full bg-slate-100 dark:bg-[#FFFAF2]/10 text-[#355E58] dark:text-[#FFEDD1]"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -160,17 +160,17 @@ export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
       {/* Main links */}
       <nav className="p-2 flex flex-col gap-0.5">
         {[
-          { to: '/profile', Icon: User, label: t('मेरो प्रोफाइल', 'My Profile') },
-          { to: '/track', Icon: Package, label: t('मेरा अर्डरहरू', 'My Orders') },
+          { to: '/profile', Icon: User, label: 'My Profile' },
+          { to: '/track', Icon: Package, label: 'My Orders' },
         ].map(({ to, Icon, label }) => (
           <Link
             key={to}
             to={to}
             onClick={close}
-            className={`${itemClass} text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/5`}
+            className={`${itemClass} text-slate-800 dark:text-[#FFFAF2] hover:bg-slate-100 dark:hover:bg-[#FFFAF2]/5`}
           >
-            <span className="size-8 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center">
-              <Icon className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+            <span className="size-8 rounded-lg bg-slate-100 dark:bg-[#FFFAF2]/10 flex items-center justify-center">
+              <Icon className="w-4 h-4 text-[#355E58] dark:text-[#FFEDD1]" />
             </span>
             <span className="flex-1">{label}</span>
             <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -181,22 +181,14 @@ export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
       {/* Theme and language (mobile) */}
       {isMobile && (
         <div className="px-2 pb-2">
-          <div className="flex gap-2 p-1 rounded-xl bg-slate-100 dark:bg-white/5">
+          <div className="flex gap-2 p-1 rounded-xl bg-slate-100 dark:bg-[#FFFAF2]/5">
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex-1 flex items-center justify-center gap-2 h-11 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 active:bg-white dark:active:bg-white/10"
+              className="flex-1 flex items-center justify-center gap-2 h-11 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 active:bg-[#FFFAF2] dark:active:bg-[#FFFAF2]/10"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              {theme === 'dark' ? t('उज्यालो', 'Light') : t('अँध्यारो', 'Dark')}
-            </button>
-            <button
-              type="button"
-              onClick={toggleLang}
-              className="flex-1 flex items-center justify-center gap-2 h-11 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 active:bg-white dark:active:bg-white/10"
-            >
-              <Globe className="w-4 h-4" />
-              {t('English', 'नेपाली')}
+              {theme === 'dark' ? 'Light' : 'Dark'}
             </button>
           </div>
         </div>
@@ -214,8 +206,8 @@ export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
             <LogOut className="w-4 h-4" />
           </span>
           {logoutMutation.isPending
-            ? t('साइन आउट हुँदैछ...', 'Signing out...')
-            : t('साइन आउट', 'Sign Out')}
+            ? 'Signing out...'
+            : 'Sign Out'}
         </button>
       </div>
     </div>
@@ -235,7 +227,7 @@ export default function UserMenu({ variant = 'menu' }: UserMenuProps) {
           isOpen ? 'ring-2 ring-primary' : 'hover:ring-2 hover:ring-primary/40'
         } ${variant === 'menu' ? 'border-2 border-primary/30' : ''}`}
       >
-        <span className="size-9 rounded-full bg-linear-to-br from-primary to-amber-500 text-background-dark flex items-center justify-center font-extrabold text-xs tracking-wide shadow-sm">
+        <span className="size-9 rounded-full bg-linear-to-br from-primary to-amber-500 text-[#FFFAF2] flex items-center justify-center font-extrabold text-xs tracking-wide shadow-sm">
           {initials}
         </span>
       </button>

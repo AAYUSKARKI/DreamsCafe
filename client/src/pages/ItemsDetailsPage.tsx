@@ -117,7 +117,7 @@ const ItemsDetailsPage = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
+      <div className="min-h-screen flex items-center justify-center bg-[#FFEDD1] dark:bg-[#031F19]">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
       </div>
     );
@@ -125,7 +125,7 @@ const ItemsDetailsPage = () => {
 
   if (error || !menuItem) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background-light dark:bg-background-dark">
+      <div className="min-h-screen flex items-center justify-center bg-[#FFEDD1] dark:bg-[#031F19]">
         <SeoHead
           title="Item Not Found — Dreams Cafe"
           description="This menu item is unavailable. Browse the full Dreams Cafe menu in Koshi Haraicha & Biratchowk."
@@ -134,7 +134,7 @@ const ItemsDetailsPage = () => {
         />
         <div className="text-center">
           <h1 className="text-2xl font-bold mb-4">Product not found</h1>
-          <Link to="/menu" className="text-primary hover:underline">
+          <Link to="/menu" className="text-[#053229] hover:underline">
             Back to Menu
           </Link>
         </div>
@@ -149,7 +149,7 @@ const ItemsDetailsPage = () => {
     : `Order ${menuItem.name} from Dreams Cafe in Koshi Haraicha & Biratchowk, Morang. Daily 8 AM–9 PM.`;
 
   return (
-    <div className="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100">
+    <div className="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden bg-[#FFEDD1] dark:bg-[#031F19] font-display text-[#053229] dark:text-[#FFFAF2]">
       <SeoHead
         title={`${menuItem.name} — Dreams Cafe Biratchowk`}
         description={seoDescription}
@@ -159,7 +159,7 @@ const ItemsDetailsPage = () => {
         jsonLd={itemJsonLd}
       />
 
-      <header className="flex items-center justify-between border-b border-primary/10 px-6 py-4 lg:px-40 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md sticky top-0 z-50">
+      <header className="flex items-center justify-between border-b border-[#355E58]/15 px-6 py-4 lg:px-40 bg-[#FFEDD1]/80 dark:bg-[#031F19]/80 backdrop-blur-md sticky top-0 z-50">
         <div className="flex items-center gap-4">
           <Link to="/" className="flex items-center gap-3">
             <img
@@ -174,7 +174,7 @@ const ItemsDetailsPage = () => {
         <div className="flex flex-1 justify-end gap-6 items-center">
           <Link
             to="/menu"
-            className="flex items-center gap-2 text-sm font-semibold hover:text-primary transition-colors"
+            className="flex items-center gap-2 text-sm font-semibold hover:text-[#053229] transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
             Back to Menu
@@ -184,12 +184,12 @@ const ItemsDetailsPage = () => {
             type="button"
             onClick={handleShare}
             aria-label="Share product"
-            className="flex items-center justify-center rounded-lg h-10 w-10 bg-primary/10 hover:bg-primary/20"
+            className="flex items-center justify-center rounded-lg h-10 w-10 bg-[#053229]/10 hover:bg-[#053229]/20"
           >
             {copied ? (
               <Check className="w-5 h-5 text-green-600" />
             ) : (
-              <Share2 className="w-5 h-5 text-primary" />
+              <Share2 className="w-5 h-5 text-[#053229]" />
             )}
           </button>
         </div>
@@ -197,17 +197,17 @@ const ItemsDetailsPage = () => {
 
       <main className="flex flex-1 justify-center py-8 lg:py-12">
         <div className="flex flex-col max-w-5xl flex-1 px-6">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-slate-500 flex items-center gap-2">
-            <Link to="/" className="hover:text-primary">Home</Link>
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-[#355E58] flex items-center gap-2">
+            <Link to="/" className="hover:text-[#053229]">Home</Link>
             <span>/</span>
-            <Link to="/menu" className="hover:text-primary">Menu</Link>
+            <Link to="/menu" className="hover:text-[#053229]">Menu</Link>
             <span>/</span>
-            <span className="text-slate-900 dark:text-slate-100 font-medium">{menuItem.name}</span>
+            <span className="text-[#053229] dark:text-[#FFFAF2] font-medium">{menuItem.name}</span>
           </nav>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
             <div className="flex flex-col gap-4">
-              <div className="aspect-square w-full rounded-2xl shadow-xl overflow-hidden border border-primary/5 bg-slate-100 dark:bg-slate-800">
+              <div className="aspect-square w-full rounded-2xl shadow-xl overflow-hidden border border-[#355E58]/10 bg-slate-100 dark:bg-[#0B4136]">
                 {menuItem.image ? (
                   <img
                     src={menuItem.image}
@@ -234,21 +234,21 @@ const ItemsDetailsPage = () => {
                       {menuItem.isVeg ? "✓" : "✗"}
                     </span>
                   </div>
-                  <span className="text-sm text-slate-500">
+                  <span className="text-sm text-[#355E58]">
                     {menuItem.isVeg ? "Vegetarian" : "Non-Vegetarian"}
                   </span>
                 </div>
 
                 <h1 className="text-4xl lg:text-5xl font-black">{menuItem.name}</h1>
 
-                <p className="text-2xl font-bold text-primary">{price}</p>
+                <p className="text-2xl font-bold text-[#053229]">{price}</p>
               </div>
 
               {availableVariants.length > 0 && (
                 <div className="flex flex-col gap-2">
                   <label
                     htmlFor="variant-select"
-                    className="text-sm font-semibold text-slate-600 dark:text-slate-300"
+                    className="text-sm font-semibold text-[#355E58] dark:text-[#FFEDD1]"
                   >
                     Select Option
                   </label>
@@ -256,7 +256,7 @@ const ItemsDetailsPage = () => {
                     id="variant-select"
                     value={selectedVariant?.id ?? ""}
                     onChange={(e) => setSelectedVariantId(e.target.value)}
-                    className="w-full rounded-xl border border-primary/20 bg-white dark:bg-slate-800 px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100"
+                    className="w-full rounded-xl border border-primary/20 bg-[#FFFAF2] dark:bg-[#0B4136] px-4 py-3 text-sm font-medium text-[#053229] dark:text-[#FFFAF2]"
                   >
                     {availableVariants.map((variant) => (
                       <option key={variant.id} value={variant.id}>
@@ -268,24 +268,24 @@ const ItemsDetailsPage = () => {
               )}
 
               {menuItem.description && (
-                <p className="text-lg text-slate-600 dark:text-slate-300">
+                <p className="text-lg text-[#355E58] dark:text-[#FFEDD1]">
                   {menuItem.description}
                 </p>
               )}
 
-              <div className="flex flex-col gap-4 p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl">
+              <div className="flex flex-col gap-4 p-6 bg-slate-50 dark:bg-[#0B4136]/50 rounded-2xl">
                 <h2 className="text-xl font-bold">About This Product</h2>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-[#355E58] dark:text-[#FFEDD1] leading-relaxed">
                   {menuItem.description ||
                     "A delicious choice from Dreams Cafe, made with fresh ingredients in Koshi Haraicha & Biratchowk."}
                 </p>
                 <div className="flex flex-wrap gap-4 mt-2">
-                  <div className="flex items-center gap-2 text-sm text-slate-500">
-                    <Truck className="w-4 h-4 text-primary" />
+                  <div className="flex items-center gap-2 text-sm text-[#355E58]">
+                    <Truck className="w-4 h-4 text-[#053229]" />
                     <span>Local delivery in Koshi Haraicha &amp; Biratchowk</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-slate-500">
-                    <Leaf className="w-4 h-4 text-primary" />
+                  <div className="flex items-center gap-2 text-sm text-[#355E58]">
+                    <Leaf className="w-4 h-4 text-[#053229]" />
                     <span>Prepared fresh daily (8 AM–9 PM)</span>
                   </div>
                 </div>
@@ -296,7 +296,7 @@ const ItemsDetailsPage = () => {
                 onClick={handleAddToCart}
                 disabled={!canOrder}
                 className={`${
-                  addedToCart ? "bg-green-600" : "bg-primary"
+                  addedToCart ? "bg-green-600" : "bg-[#053229]"
                 } text-slate-950 h-14 rounded-xl font-black text-lg shadow-lg hover:scale-[1.02] transition-all flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100`}
               >
                 {addedToCart ? (

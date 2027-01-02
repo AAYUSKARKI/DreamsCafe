@@ -38,3 +38,13 @@ body {
   background-color: var(--background);
   color: var(--foreground);
 }
+
+@theme {
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-serif: 'Outfit', system-ui, sans-serif;
+  --color-background-dark: #031F19;
+}
+html { scroll-behavior: smooth; }
+::selection { background: #FDC1B4; color: #053229; }
+:focus-visible { outline: 2px solid #FE9179; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

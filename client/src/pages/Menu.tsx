@@ -9,8 +9,6 @@ import { useCategories, useMenuItems } from '../hooks';
 import type { Category, MenuItem } from '../types';
 import type { VegFilter } from '../components/MenuChapter';
 
-
-
 // Height of the sticky menu Header in px
 const HEADER_OFFSET = 65;
 
@@ -123,7 +121,7 @@ export default function Menu() {
   );
 
   const arrow =
-    'flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold disabled:invisible';
+    'flex items-center gap-1 rounded-full px-3 py-2 text-sm font-semibold transition-colors hover:bg-[#355E58]/10 dark:hover:bg-[#0B4136] disabled:invisible';
 
   return (
     <MotionConfig reducedMotion="user">
@@ -139,14 +137,14 @@ export default function Menu() {
         jsonLd={menuJsonLd}
       />
 
-      <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-[#e9dfcc] font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100">
+      <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-[#FFEDD1] font-display text-[#053229] dark:bg-[#031F19] dark:text-[#FFFAF2]">
         <Header variant="menu" />
         <h1 className="sr-only">Dreams Cafe Menu</h1>
 
         <nav
           aria-label="Menu categories"
           style={{ top: HEADER_OFFSET }}
-          className="sticky z-40 shadow-md bg-[#f3e9d2] text-[#33261a] dark:bg-[#3b2a1c] dark:text-[#f6ecd9]"
+          className="sticky z-40 bg-[#BCDDDC] text-[#053229] shadow-md dark:bg-[#053229] dark:text-[#FFEDD1]"
         >
           <div ref={tabsRef} className="no-scrollbar relative mx-auto flex max-w-5xl overflow-x-auto px-2">
             {ids.map((id) => {
@@ -158,14 +156,14 @@ export default function Menu() {
                   aria-current={isOpen}
                   onClick={() => open(id)}
                   className={`relative whitespace-nowrap px-4 py-3.5 font-serif text-sm uppercase tracking-widest ${
-                    isOpen ? 'font-bold text-[#8a6a3b] dark:text-[#f3cd86]' : 'opacity-70 hover:opacity-100'
+                    isOpen ? 'font-bold text-[#355E58] dark:text-[#FE9179]' : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   {id ? active.find((c: Category) => c.id === id)?.name : 'Full menu'}
                   {isOpen && (
                     <motion.span
                       layoutId="bookmark"
-                      className="absolute inset-x-3 bottom-0 h-0.75 rounded-t bg-[#8a6a3b] dark:bg-[#f3cd86]"
+                      className="absolute inset-x-3 bottom-0 h-0.75 rounded-t bg-[#355E58] dark:bg-[#FE9179]"
                     />
                   )}
                 </button>
@@ -183,14 +181,20 @@ export default function Menu() {
                 aria-pressed={veg === f.id}
                 onClick={() => setVeg(f.id)}
                 className={`rounded-full px-4 py-1 text-xs font-semibold ${
-                  veg === f.id ? 'bg-[#3b2a1c] text-[#f6ecd9]' : 'border border-[#8a6a3b]/40'
+                  veg === f.id
+                    ? 'bg-[#053229] text-[#FFEDD1] dark:bg-[#FE9179] dark:text-[#053229]'
+                    : 'border border-[#355E58]/40 dark:border-[#72B0AB]/40'
                 }`}
               >
                 {f.label}
               </button>
             ))}
             {search && (
-              <button type="button" onClick={() => open('')} className="flex items-center gap-1 text-xs">
+              <button
+                type="button"
+                onClick={() => open('')}
+                className="flex items-center gap-1 rounded-full border border-[#355E58]/30 px-3 py-1 text-xs dark:border-[#72B0AB]/35"
+              >
                 “{search}” <X className="size-3.5" />
               </button>
             )}
@@ -208,9 +212,9 @@ export default function Menu() {
                 transition={{ duration: 0.28, ease: 'easeInOut' }}
                 onPanEnd={onPanEnd}
                 style={{ transformOrigin: 'left center', touchAction: 'pan-y' }}
-                className="rounded-r-2xl rounded-l-md border-l-10 border-[#3b2a1c] bg-[#fdf8ec] p-2 shadow-xl dark:bg-slate-900"
+                className="rounded-r-2xl rounded-l-md border-l-10 border-[#053229] bg-[#FFFAF2] p-2 shadow-xl dark:border-[#72B0AB]/60 dark:bg-[#053229]"
               >
-                <div className="min-h-[60vh] rounded-r-xl border-4 border-double border-[#8a6a3b]/40 px-3 py-7 sm:px-8">
+                <div className="min-h-[60vh] rounded-r-xl border-4 border-double border-[#355E58]/40 px-3 py-7 dark:border-[#72B0AB]/30 sm:px-8">
                   {isLoading ? (
                     <p role="status" className="py-20 text-center font-serif italic">Opening the menu…</p>
                   ) : (

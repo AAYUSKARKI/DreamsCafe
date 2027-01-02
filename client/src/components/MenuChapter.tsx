@@ -28,7 +28,7 @@ export default function MenuChapter({
 
   return (
     <section id={`menu-${category.id}`} className="scroll-mt-32 pt-8 first:pt-0">
-      <div className="mb-3 flex items-center gap-3 text-[#8a6a3b] dark:text-[#d9b77c]">
+      <div className="mb-3 flex items-center gap-3 text-[#355E58] dark:text-[#72B0AB]">
         <span className="h-px flex-1 bg-current opacity-40" />
         <h2 className="text-center font-serif text-2xl font-bold uppercase tracking-[0.18em]">
           {category.name}
@@ -38,7 +38,7 @@ export default function MenuChapter({
       {isLoading ? (
         <div role="status" aria-label={`Loading ${category.name}`} className="space-y-4 py-4">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-4 animate-pulse rounded bg-[#8a6a3b]/15" />
+            <div key={i} className="h-4 animate-pulse rounded bg-[#355E58]/15" />
           ))}
         </div>
       ) : (

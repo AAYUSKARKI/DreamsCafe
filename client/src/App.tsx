@@ -27,12 +27,12 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Profile = lazy(() => import('./pages/Profile'));
 
 const screen =
-  'flex min-h-screen flex-col items-center justify-center gap-4 bg-[#e9dfcc] px-4 text-center text-[#33261a] dark:bg-background-dark dark:text-slate-100';
+  'flex min-h-screen flex-col items-center justify-center gap-4 bg-[#FFEDD1] px-4 text-center text-[#053229] dark:bg-[#031F19] dark:text-[#FFFAF2]';
 
 function Loading() {
   return (
     <div role="status" aria-label="Loading" className={screen}>
-      <div className="size-12 animate-spin rounded-full border-b-2 border-[#8a6a3b]" />
+      <div className="size-12 animate-spin rounded-full border-b-2 border-[#355E58]" />
     </div>
   );
 }
@@ -54,7 +54,7 @@ class PageError extends Component<{ children: ReactNode }, { failed: boolean }> 
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-full bg-[#8a6a3b] px-6 py-3 font-bold text-white"
+          className="rounded-full bg-[#355E58] px-6 py-3 font-bold text-white"
         >
           Reload
         </button>

@@ -40,7 +40,7 @@ export default function ForgotPassword() {
               type="email"
               autoComplete="email"
               placeholder="Enter your email"
-              className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 focus:outline-none focus:ring-2 focus:ring-primary/50 dark:border-slate-700 dark:bg-slate-800"
+              className="h-12 w-full rounded-xl border border-[#355E58]/25 bg-[#FFFAF2] px-4 focus:outline-none focus:ring-2 focus:ring-[#FE9179]/50 dark:border-[#72B0AB]/30 dark:bg-[#0B4136]"
               {...register("email", {
                 required: "Email is required",
                 pattern: { value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i, message: "Invalid email address" },
@@ -49,11 +49,11 @@ export default function ForgotPassword() {
             {errors.email && <span role="alert" className="text-sm text-red-500">{errors.email.message}</span>}
           </div>
 
-          <button type="submit" disabled={mutation.isPending} className="h-12 rounded-xl bg-primary font-bold text-background-dark disabled:opacity-50">
+          <button type="submit" disabled={mutation.isPending} className="h-12 rounded-xl bg-[#053229] font-bold text-[#FFFAF2] disabled:opacity-50">
             {mutation.isPending ? "Sending..." : "Send Reset Link"}
           </button>
 
-          <Link to="/login" state={location.state} className="text-center text-sm font-semibold text-primary">
+          <Link to="/login" state={location.state} className="text-center text-sm font-semibold text-[#053229]">
             Back to Sign In
           </Link>
         </form>

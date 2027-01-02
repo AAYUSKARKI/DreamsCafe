@@ -46,7 +46,7 @@ function AddButton({ label, onAdd, disabled }: { label: string; onAdd: () => voi
       className={`flex size-8 shrink-0 items-center justify-center self-center rounded-full border transition-colors disabled:opacity-30 ${
         added
           ? 'border-green-700 bg-green-700 text-white'
-          : 'border-[#8a6a3b]/50 text-[#8a6a3b] hover:bg-[#8a6a3b] hover:text-white dark:text-[#d9b77c]'
+          : 'border-[#355E58]/50 text-[#355E58] hover:bg-[#355E58] hover:text-white dark:text-[#72B0AB]'
       }`}
     >
       {added ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -55,7 +55,7 @@ function AddButton({ label, onAdd, disabled }: { label: string; onAdd: () => voi
 }
 
 const Leader = () => (
-  <span className="min-w-3 flex-1 translate-y-1.5 self-center border-b border-dotted border-[#8a6a3b]/50" />
+  <span className="min-w-3 flex-1 translate-y-1.5 self-center border-b border-dotted border-[#355E58]/50" />
 );
 
 export default function MenuItemRow({ item }: { item: MenuItem }) {

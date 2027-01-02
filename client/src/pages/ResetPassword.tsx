@@ -32,7 +32,7 @@ export default function ResetPassword() {
       <>
         {seoMeta}
         <AuthLayout title="Invalid Reset Link" subtitle="Please request a new one.">
-          <Link to="/forgot-password" className="block text-center font-semibold text-primary">
+          <Link to="/forgot-password" className="block text-center font-semibold text-[#053229]">
             Request a new link
           </Link>
         </AuthLayout>
@@ -61,7 +61,7 @@ export default function ResetPassword() {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-12 focus:outline-none focus:ring-2 focus:ring-primary/50 dark:border-slate-700 dark:bg-slate-800"
+                className="h-12 w-full rounded-xl border border-[#355E58]/25 bg-[#FFFAF2] px-4 pr-12 focus:outline-none focus:ring-2 focus:ring-[#FE9179]/50 dark:border-[#72B0AB]/30 dark:bg-[#0B4136]"
                 {...register("password", {
                   required: "Password is required",
                   minLength: { value: 8, message: "Password must be at least 8 characters" },
@@ -80,7 +80,7 @@ export default function ResetPassword() {
                 {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
-            <p className={`text-sm ${errors.password ? "text-red-500" : "text-slate-500"}`}>
+            <p className={`text-sm ${errors.password ? "text-red-500" : "text-[#355E58]"}`}>
               {errors.password?.message || "8+ characters with uppercase, lowercase and a number"}
             </p>
           </div>
@@ -88,7 +88,7 @@ export default function ResetPassword() {
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="h-12 rounded-xl bg-primary font-bold text-background-dark disabled:opacity-50"
+            className="h-12 rounded-xl bg-[#053229] font-bold text-[#FFFAF2] disabled:opacity-50"
           >
             {mutation.isPending ? "Resetting..." : "Reset Password"}
           </button>

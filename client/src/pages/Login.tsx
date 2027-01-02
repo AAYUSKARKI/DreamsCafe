@@ -7,7 +7,7 @@ import { useLogin, useIsAuthenticated, getErrorMessage } from "../hooks";
 import { SeoHead } from "../components/SeoHead";
 
 const inputClass =
-  "w-full h-12 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all";
+  "w-full h-12 px-4 rounded-xl border border-[#355E58]/25 dark:border-[#72B0AB]/30 bg-[#FFFAF2] dark:bg-[#0B4136] text-[#053229] dark:text-[#FFFAF2] placeholder:text-[#355E58]/60 dark:placeholder:text-[#BCDDDC]/60 focus:outline-none focus:ring-2 focus:ring-[#FE9179]/50 focus:border-[#355E58] dark:focus:border-[#FE9179] transition-all";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -39,8 +39,8 @@ const Login = () => {
         noindex
       />
 
-      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
-        <header className="flex items-center justify-between border-b border-primary/10 px-6 py-4 md:px-40">
+      <div className="bg-[#FFEDD1] dark:bg-[#031F19] font-display text-[#053229] dark:text-[#FFFAF2] min-h-screen flex flex-col">
+        <header className="flex items-center justify-between border-b border-[#355E58]/15 dark:border-[#72B0AB]/20 px-6 py-4 md:px-40">
           <Link to="/" className="flex items-center gap-3">
             <img
               src="/Logo.png"
@@ -51,22 +51,22 @@ const Login = () => {
           </Link>
           <a
             href="tel:+9779707201255"
-            className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-primary"
+            className="text-sm font-medium text-[#355E58] dark:text-[#BCDDDC] hover:text-[#053229] dark:hover:text-[#FFFAF2]"
           >
             Call for help
           </a>
         </header>
 
         <main className="flex flex-1 items-center justify-center py-12 px-6">
-          <div className="w-full max-w-120 bg-white dark:bg-slate-900/50 p-8 rounded-xl shadow-sm border border-primary/5">
+          <div className="w-full max-w-120 bg-[#FFFAF2] dark:bg-[#0B4136]/60 p-8 rounded-xl shadow-sm border border-[#355E58]/10 dark:border-[#72B0AB]/20">
             <div
-              className="mb-8 h-32 rounded-lg bg-primary/10 bg-cover bg-center"
+              className="mb-8 h-32 rounded-lg bg-[#053229]/10 bg-cover bg-center"
               style={{ backgroundImage: 'url("/login-banner.jpg")' }}
             />
 
             <div className="mb-8 text-center">
               <h1 className="text-3xl font-black tracking-tight">Welcome Back</h1>
-              <p className="mt-2 text-slate-500 dark:text-slate-400">
+              <p className="mt-2 text-[#355E58] dark:text-[#BCDDDC]">
                 Sign in to order your favourites
               </p>
             </div>
@@ -138,7 +138,7 @@ const Login = () => {
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-[#355E58]/70 hover:text-[#053229] dark:text-[#BCDDDC] dark:hover:text-[#FFFAF2]"
                   >
                     {showPassword ? (
                       <EyeOffIcon className="w-5 h-5" />
@@ -157,7 +157,7 @@ const Login = () => {
               <Link
                 to="/forgot-password"
                 state={{ from }}
-                className="self-end text-sm font-medium text-primary hover:text-primary/80"
+                className="self-end text-sm font-medium text-[#053229] hover:text-[#053229]/80 dark:text-[#FE9179] dark:hover:text-[#FDC1B4]"
               >
                 Forgot password?
               </Link>
@@ -165,11 +165,11 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={loginMutation.isPending}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-bold text-background-dark hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#053229] font-bold text-[#FFFAF2] hover:bg-[#053229]/90 dark:bg-[#FE9179] dark:text-[#053229] dark:hover:bg-[#FDC1B4] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loginMutation.isPending ? (
                   <>
-                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-background-dark/30 border-t-background-dark" />
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#FFFAF2]/30 border-t-[#FFFAF2] dark:border-[#053229]/30 dark:border-t-[#053229]" />
                     Signing in...
                   </>
                 ) : (
@@ -177,12 +177,12 @@ const Login = () => {
                 )}
               </button>
 
-              <p className="text-center text-sm font-medium text-slate-600 dark:text-slate-400">
+              <p className="text-center text-sm font-medium text-[#355E58] dark:text-[#BCDDDC]">
                 Don&apos;t have an account?{" "}
                 <Link
                   to="/register"
                   state={location.state}
-                  className="font-semibold text-primary hover:text-primary/80"
+                  className="font-semibold text-[#053229] hover:text-[#053229]/80 dark:text-[#FE9179] dark:hover:text-[#FDC1B4]"
                 >
                   Create one
                 </Link>
@@ -191,7 +191,7 @@ const Login = () => {
           </div>
         </main>
 
-        <footer className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+        <footer className="py-6 text-center text-sm text-[#355E58] dark:text-[#BCDDDC]">
           &copy; {new Date().getFullYear()} Dreams Cafe. All rights reserved.
         </footer>
       </div>

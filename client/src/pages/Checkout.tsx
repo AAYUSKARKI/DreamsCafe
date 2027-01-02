@@ -82,11 +82,11 @@ function readDraft(): Partial<Record<'phone' | 'address' | 'note', string>> {
   }
 }
 
-const card = 'rounded-2xl border border-[#8a6a3b]/20 bg-[#fdf8ec] p-5 dark:bg-slate-900';
+const card = 'rounded-2xl border border-[#355E58]/20 bg-[#FFFAF2] p-5 dark:border-[#72B0AB]/20 dark:bg-[#053229]';
 const input =
-  'w-full rounded-xl border-2 bg-white px-4 py-3 outline-none transition-colors focus:ring-4 focus:ring-[#8a6a3b]/20 dark:bg-slate-800';
+  'w-full rounded-xl border-2 bg-[#FFFAF2] px-4 py-3 outline-none transition-colors focus:ring-4 focus:ring-[#355E58]/20 dark:bg-[#0B4136] dark:focus:ring-[#FE9179]/25';
 const qtyButton =
-  'flex size-9 items-center justify-center rounded-full border border-[#8a6a3b]/40 disabled:opacity-30';
+  'flex size-9 items-center justify-center rounded-full border border-[#355E58]/40 dark:border-[#72B0AB]/40 disabled:opacity-30';
 
 function ErrorText({ id, text }: { id: string; text?: string }) {
   return (
@@ -118,7 +118,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
       className={card}
     >
       <h2 className="mb-4 flex items-center gap-3 font-serif text-xl font-bold">
-        <span className="flex size-8 items-center justify-center rounded-full bg-[#8a6a3b] text-base text-white">
+        <span className="flex size-8 items-center justify-center rounded-full bg-[#355E58] text-base text-[#FFFAF2] dark:bg-[#72B0AB] dark:text-[#053229]">
           {number}
         </span>
         {title}
@@ -156,7 +156,9 @@ export default function Checkout() {
   const shown = (f: Field) => (tried || touched[f] ? errors[f] : undefined);
   const leave = (f: Field) => () => setTouched((t) => ({ ...t, [f]: true }));
   const border = (f: Field) =>
-    shown(f) ? 'border-red-600' : 'border-[#8a6a3b]/25 focus:border-[#8a6a3b]';
+    shown(f)
+      ? 'border-red-600'
+      : 'border-[#355E58]/25 focus:border-[#355E58] dark:border-[#72B0AB]/30 dark:focus:border-[#FE9179]';
   const aria = (f: Field) => ({
     'aria-invalid': Boolean(shown(f)),
     'aria-describedby': shown(f) ? `${f}-error` : undefined,
@@ -253,16 +255,16 @@ export default function Checkout() {
 
   if (!isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#e9dfcc] dark:bg-background-dark">
+      <div className="flex min-h-screen items-center justify-center bg-[#FFEDD1] dark:bg-[#031F19]">
         {seo}
-        <Loader2 role="status" aria-label="Loading" className="size-8 animate-spin text-[#8a6a3b]" />
+        <Loader2 role="status" aria-label="Loading" className="size-8 animate-spin text-[#355E58] dark:text-[#72B0AB]" />
       </div>
     );
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#e9dfcc] font-display text-[#33261a] dark:bg-background-dark dark:text-slate-100">
+      <div className="min-h-screen bg-[#FFEDD1] font-display text-[#053229] dark:bg-[#031F19] dark:text-[#FFFAF2]">
         {seo}
         <Header variant="checkout" />
 
@@ -276,14 +278,14 @@ export default function Checkout() {
                       key={item.id}
                       layout
                       exit={{ opacity: 0, x: -60 }}
-                      className="flex items-center gap-3 border-b border-dashed border-[#8a6a3b]/25 py-3 last:border-0"
+                      className="flex items-center gap-3 border-b border-dashed border-[#355E58]/25 py-3 last:border-0 dark:border-[#72B0AB]/25"
                     >
                       {item.image && (
                         <img src={item.image} alt="" className="size-14 shrink-0 rounded-lg object-cover" />
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="font-serif text-lg leading-snug">{item.name}</p>
-                        <p className="text-sm font-semibold text-[#8a6a3b] dark:text-[#f3cd86]">
+                        <p className="text-sm font-semibold text-[#355E58] dark:text-[#FE9179]">
                           Rs {(toNumber(item.price) * item.quantity).toFixed(2)}
                         </p>
                       </div>
@@ -328,7 +330,7 @@ export default function Checkout() {
 
             <Step number={2} title="Where to deliver">
               <p className="mb-4 flex items-center gap-2 text-sm font-semibold">
-                <MapPin className="size-4 text-[#8a6a3b]" /> Delivery inside Biratchowk only
+                <MapPin className="size-4 text-[#355E58] dark:text-[#FE9179]" /> Delivery inside Biratchowk only
               </p>
 
               <label htmlFor="phone" className="mb-1 block text-sm font-semibold">Mobile number</label>
@@ -346,7 +348,9 @@ export default function Checkout() {
                   className={`${input} pr-11 ${border('phone')}`}
                   {...aria('phone')}
                 />
-                {!errors.phone && <Check aria-hidden className="absolute right-3 top-3.5 size-5 text-green-700" />}
+                {!errors.phone && (
+                  <Check aria-hidden className="absolute right-3 top-3.5 size-5 text-green-700 dark:text-[#72B0AB]" />
+                )}
               </div>
               <ErrorText id="phone-error" text={shown('phone')} />
 
@@ -374,7 +378,7 @@ export default function Checkout() {
                     setInArea(e.target.checked);
                     leave('area')();
                   }}
-                  className="mt-0.5 size-5 shrink-0 accent-[#8a6a3b]"
+                  className="mt-0.5 size-5 shrink-0 accent-[#355E58] dark:accent-[#FE9179]"
                   {...aria('area')}
                 />
                 My address is inside Biratchowk
@@ -391,7 +395,7 @@ export default function Checkout() {
                 placeholder="Less spicy, no onion…"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className={`${input} resize-none border-[#8a6a3b]/25 focus:border-[#8a6a3b]`}
+                className={`${input} resize-none border-[#355E58]/25 focus:border-[#355E58] dark:border-[#72B0AB]/30 dark:focus:border-[#FE9179]`}
               />
             </Step>
 
@@ -403,8 +407,10 @@ export default function Checkout() {
                 ] as const).map(({ value, label, Icon }) => (
                   <label
                     key={value}
-                    className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 text-center text-sm font-semibold focus-within:ring-4 focus-within:ring-[#8a6a3b]/20 ${
-                      paymentMethod === value ? 'border-[#8a6a3b] bg-[#8a6a3b]/10' : 'border-[#8a6a3b]/20'
+                    className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 text-center text-sm font-semibold focus-within:ring-4 focus-within:ring-[#355E58]/20 dark:focus-within:ring-[#FE9179]/25 ${
+                      paymentMethod === value
+                        ? 'border-[#355E58] bg-[#355E58]/10 dark:border-[#FE9179] dark:bg-[#FE9179]/10'
+                        : 'border-[#355E58]/20 dark:border-[#72B0AB]/25'
                     }`}
                   >
                     <input
@@ -414,7 +420,7 @@ export default function Checkout() {
                       onChange={() => setPaymentMethod(value)}
                       className="sr-only"
                     />
-                    <Icon className="size-6 text-[#8a6a3b]" />
+                    <Icon className="size-6 text-[#355E58] dark:text-[#FE9179]" />
                     {label}
                     {paymentMethod === value && <Check aria-hidden className="absolute right-2 top-2 size-4" />}
                   </label>
@@ -430,7 +436,7 @@ export default function Checkout() {
                     className="overflow-hidden text-center"
                   >
                     <p className="pt-4 text-lg font-bold">Pay {total}</p>
-                    <img src="/qr.jpg" alt="Dreams Cafe payment QR code" className="mx-auto mt-2 w-60 max-w-full rounded-xl bg-white p-2" />
+                    <img src="/qr.jpg" alt="Dreams Cafe payment QR code" className="mx-auto mt-2 w-60 max-w-full rounded-xl bg-[#FFFAF2] p-2" />
                     <a href="/qr.jpg" download="dreams-cafe-qr.jpg" className="mt-2 inline-block font-semibold underline">
                       Save QR
                     </a>
@@ -470,7 +476,7 @@ export default function Checkout() {
             </AnimatePresence>
           </main>
 
-          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#8a6a3b]/20 bg-[#fdf8ec] px-3 pb-4 pt-3 dark:bg-slate-900">
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#355E58]/20 bg-[#FFFAF2] px-3 pb-4 pt-3 dark:border-[#72B0AB]/20 dark:bg-[#053229]">
             <div className="mx-auto max-w-2xl">
               <div className="mb-2 flex justify-between text-sm">
                 <span>
@@ -487,7 +493,7 @@ export default function Checkout() {
                 type="submit"
                 animate={shake}
                 disabled={createOrder.isPending || items.length === 0}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8a6a3b] py-4 text-lg font-bold text-white disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#355E58] py-4 text-lg font-bold text-[#FFFAF2] dark:bg-[#FE9179] dark:text-[#053229] disabled:opacity-60"
               >
                 {createOrder.isPending ? (
                   <>

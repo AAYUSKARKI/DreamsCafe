@@ -7,7 +7,7 @@ import { useRegister, useIsAuthenticated, getErrorMessage } from "../hooks";
 import { SeoHead } from "../components/SeoHead";
 
 const inputClass =
-  "w-full pl-12 pr-4 py-3.5 rounded-lg border border-primary/20 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all";
+  "w-full pl-12 pr-4 py-3.5 rounded-lg border border-primary/20 bg-[#FFFAF2] dark:bg-[#0B4136] text-[#053229] dark:text-white placeholder:text-[#355E58]/60 outline-none focus:ring-2 focus:ring-[#FE9179]/50 focus:border-[#355E58] transition-all";
 const iconClass = "absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400";
 
 const Register = () => {
@@ -43,8 +43,8 @@ const Register = () => {
         noindex
       />
 
-      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
-        <header className="flex items-center justify-between border-b border-primary/10 px-6 py-4 md:px-10">
+      <div className="bg-[#FFEDD1] dark:bg-[#031F19] font-display text-[#053229] dark:text-[#FFFAF2] min-h-screen flex flex-col">
+        <header className="flex items-center justify-between border-b border-[#355E58]/15 px-6 py-4 md:px-10">
           <Link to="/" className="flex items-center gap-3">
             <img
               src="/Logo.png"
@@ -56,7 +56,7 @@ const Register = () => {
           <Link
             to="/login"
             state={{ from }}
-            className="rounded-lg border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-bold text-primary hover:bg-primary/20"
+            className="rounded-lg border border-primary/20 bg-[#053229]/10 px-4 py-2 text-sm font-bold text-[#053229] hover:bg-[#053229]/20"
           >
             Log In
           </Link>
@@ -65,13 +65,13 @@ const Register = () => {
         <main className="flex-1 px-4 py-10">
           <div className="mx-auto w-full max-w-120 space-y-6">
             <div
-              className="h-40 rounded-xl bg-primary/10 bg-cover bg-center"
+              className="h-40 rounded-xl bg-[#053229]/10 bg-cover bg-center"
               style={{ backgroundImage: 'url("/register-banner.jpg")' }}
             />
 
             <div className="text-center space-y-2">
               <h1 className="text-3xl font-black tracking-tight">Create Account</h1>
-              <p className="text-slate-500 dark:text-slate-400">
+              <p className="text-[#355E58] dark:text-[#BCDDDC]">
                 Sign up to order from Dreams Cafe.
               </p>
             </div>
@@ -172,7 +172,7 @@ const Register = () => {
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
-                <p className={`text-sm ${errors.password ? "text-red-500" : "text-slate-500"}`}>
+                <p className={`text-sm ${errors.password ? "text-red-500" : "text-[#355E58]"}`}>
                   {errors.password?.message ||
                     "8+ characters with uppercase, lowercase and a number"}
                 </p>
@@ -181,7 +181,7 @@ const Register = () => {
               <button
                 type="submit"
                 disabled={registerMutation.isPending}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-4 font-bold text-slate-900 hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#053229] py-4 font-bold text-[#053229] hover:bg-[#053229]/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {registerMutation.isPending ? (
                   "Creating account..."
@@ -195,7 +195,7 @@ const Register = () => {
           </div>
         </main>
 
-        <footer className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+        <footer className="py-6 text-center text-sm text-[#355E58] dark:text-[#BCDDDC]">
           &copy; {new Date().getFullYear()} Dreams Cafe. All rights reserved.
         </footer>
       </div>

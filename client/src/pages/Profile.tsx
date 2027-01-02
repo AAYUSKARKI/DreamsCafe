@@ -56,21 +56,21 @@ const Profile = () => {
     return (
       <>
         {seoMeta}
-        <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+        <div className="bg-[#FFEDD1] dark:bg-[#031F19] font-display text-[#053229] dark:text-[#FFFAF2] min-h-screen flex flex-col">
           <div className="flex flex-1 items-center justify-center py-12 px-6">
-            <div className="layout-content-container flex flex-col max-w-120 w-full bg-white dark:bg-slate-900/50 p-8 rounded-xl shadow-sm border border-primary/5">
+            <div className="layout-content-container flex flex-col max-w-120 w-full bg-[#FFFAF2] dark:bg-[#0B4136]/60 p-8 rounded-xl shadow-sm border border-[#355E58]/10">
               <div className="flex flex-col gap-4 text-center">
-                <h1 className="text-slate-900 dark:text-slate-100 text-2xl font-black">
+                <h1 className="text-[#053229] dark:text-[#FFFAF2] text-2xl font-black">
                   Please Sign In
                 </h1>
-                <p className="text-slate-500 dark:text-slate-400">
+                <p className="text-[#355E58] dark:text-[#BCDDDC]">
                   You need to be signed in to view your profile.
                 </p>
                 <Link
                   to="/login"
                   rel="nofollow"
                   state={{ from: location.pathname }}
-                  className="w-full h-12 rounded-xl bg-primary text-background-dark font-bold text-base hover:bg-primary/90 transition-colors flex items-center justify-center"
+                  className="w-full h-12 rounded-xl bg-[#053229] text-[#FFFAF2] font-bold text-base hover:bg-[#053229]/90 transition-colors flex items-center justify-center"
                 >
                   Sign In
                 </Link>
@@ -86,11 +86,11 @@ const Profile = () => {
     <>
       {seoMeta}
 
-      <div className="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex flex-col">
+      <div className="bg-[#FFEDD1] dark:bg-[#031F19] font-display text-[#053229] dark:text-[#FFFAF2] min-h-screen flex flex-col">
         <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden">
           <div className="layout-container flex h-full grow flex-col">
             {/* Header */}
-            <header className="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md border-b border-primary/20 px-4 py-4">
+            <header className="sticky top-0 z-50 bg-[#FFEDD1]/80 dark:bg-[#031F19]/80 backdrop-blur-md border-b border-primary/20 px-4 py-4">
               <div className="max-w-3xl mx-auto flex items-center justify-between">
                 <Link
                   to="/menu"
@@ -107,15 +107,15 @@ const Profile = () => {
             <main className="flex flex-1 py-8 px-4">
               <div className="max-w-3xl mx-auto w-full flex flex-col gap-6">
                 {/* User Info Card */}
-                <div className="bg-white dark:bg-slate-900/50 rounded-xl shadow-sm border border-primary/10 p-6">
+                <div className="bg-[#FFFAF2] dark:bg-[#0B4136]/60 rounded-xl shadow-sm border border-[#355E58]/15 p-6">
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-                      <User className="w-8 h-8 text-primary" />
+                    <div className="w-16 h-16 rounded-full bg-[#053229]/10 flex items-center justify-center">
+                      <User className="w-8 h-8 text-[#053229]" />
                     </div>
                     <div>
                       <h2 className="text-xl font-bold">{user.name}</h2>
-                      <p className="text-slate-500 dark:text-slate-400">{user.email}</p>
-                      <span className="inline-block mt-1 px-2 py-0.5 bg-primary/10 text-primary text-xs font-semibold rounded-full capitalize">
+                      <p className="text-[#355E58] dark:text-[#BCDDDC]">{user.email}</p>
+                      <span className="inline-block mt-1 px-2 py-0.5 bg-[#053229]/10 text-[#053229] text-xs font-semibold rounded-full capitalize">
                         {user.role.toLowerCase()}
                       </span>
                     </div>
@@ -123,9 +123,9 @@ const Profile = () => {
                 </div>
 
                 {/* Change Password Section */}
-                <div className="bg-white dark:bg-slate-900/50 rounded-xl shadow-sm border border-primary/10 p-6">
+                <div className="bg-[#FFFAF2] dark:bg-[#0B4136]/60 rounded-xl shadow-sm border border-[#355E58]/15 p-6">
                   <div className="flex items-center gap-2 mb-6">
-                    <Settings className="w-5 h-5 text-primary" />
+                    <Settings className="w-5 h-5 text-[#053229]" />
                     <h3 className="text-lg font-bold">Change Password</h3>
                   </div>
 
@@ -154,7 +154,7 @@ const Profile = () => {
                     <div className="flex flex-col gap-2">
                       <label
                         htmlFor="currentPassword"
-                        className="text-sm font-medium text-slate-700 dark:text-slate-300"
+                        className="text-sm font-medium text-slate-700 dark:text-[#FFEDD1]"
                       >
                         Current Password
                       </label>
@@ -164,7 +164,7 @@ const Profile = () => {
                           id="currentPassword"
                           autoComplete="current-password"
                           placeholder="Enter current password"
-                          className="w-full h-12 px-4 pr-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                          className="w-full h-12 px-4 pr-12 rounded-xl border border-[#355E58]/25 dark:border-[#72B0AB]/30 bg-[#FFFAF2] dark:bg-[#0B4136] text-[#053229] dark:text-[#FFFAF2] placeholder:text-[#355E58]/60 focus:outline-none focus:ring-2 focus:ring-[#FE9179]/50 focus:border-[#355E58] transition-all"
                           {...register("currentPassword", {
                             required: "Current password is required",
                           })}
@@ -173,7 +173,7 @@ const Profile = () => {
                           type="button"
                           onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                           aria-label={showCurrentPassword ? "Hide current password" : "Show current password"}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#355E58] dark:hover:text-slate-300"
                         >
                           {showCurrentPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
                         </button>
@@ -189,7 +189,7 @@ const Profile = () => {
                     <div className="flex flex-col gap-2">
                       <label
                         htmlFor="newPassword"
-                        className="text-sm font-medium text-slate-700 dark:text-slate-300"
+                        className="text-sm font-medium text-slate-700 dark:text-[#FFEDD1]"
                       >
                         New Password
                       </label>
@@ -199,7 +199,7 @@ const Profile = () => {
                           id="newPassword"
                           autoComplete="new-password"
                           placeholder="Enter new password"
-                          className="w-full h-12 px-4 pr-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
+                          className="w-full h-12 px-4 pr-12 rounded-xl border border-[#355E58]/25 dark:border-[#72B0AB]/30 bg-[#FFFAF2] dark:bg-[#0B4136] text-[#053229] dark:text-[#FFFAF2] placeholder:text-[#355E58]/60 focus:outline-none focus:ring-2 focus:ring-[#FE9179]/50 focus:border-[#355E58] transition-all"
                           {...register("newPassword", {
                             required: "New password is required",
                             minLength: {
@@ -216,7 +216,7 @@ const Profile = () => {
                           type="button"
                           onClick={() => setShowNewPassword(!showNewPassword)}
                           aria-label={showNewPassword ? "Hide new password" : "Show new password"}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#355E58] dark:hover:text-slate-300"
                         >
                           {showNewPassword ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
                         </button>
@@ -232,11 +232,11 @@ const Profile = () => {
                     <button
                       type="submit"
                       disabled={changePasswordMutation.isPending}
-                      className="w-full h-12 rounded-xl bg-primary text-background-dark font-bold text-base hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      className="w-full h-12 rounded-xl bg-[#053229] text-[#FFFAF2] font-bold text-base hover:bg-[#053229]/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                     >
                       {changePasswordMutation.isPending ? (
                         <>
-                          <span className="w-5 h-5 border-2 border-background-dark/30 border-t-background-dark rounded-full animate-spin"></span>
+                          <span className="w-5 h-5 border-2 border-[#FFFAF2]/30 border-t-[#FFFAF2] rounded-full animate-spin"></span>
                           Changing...
                         </>
                       ) : (
@@ -247,12 +247,12 @@ const Profile = () => {
                 </div>
 
                 {/* Logout Section */}
-                <div className="bg-white dark:bg-slate-900/50 rounded-xl shadow-sm border border-red-100 p-6">
+                <div className="bg-[#FFFAF2] dark:bg-[#0B4136]/60 rounded-xl shadow-sm border border-red-100 p-6">
                   <div className="flex items-center gap-2 mb-4">
                     <LogOut className="w-5 h-5 text-red-500" />
                     <h3 className="text-lg font-bold text-red-600 dark:text-red-400">Sign Out</h3>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 mb-4">
+                  <p className="text-[#355E58] dark:text-[#BCDDDC] mb-4">
                     Sign out of your account on this device.
                   </p>
                   <button
@@ -277,7 +277,7 @@ const Profile = () => {
               </div>
             </main>
 
-            <footer className="flex items-center justify-center py-6 text-sm text-slate-500 dark:text-slate-400">
+            <footer className="flex items-center justify-center py-6 text-sm text-[#355E58] dark:text-[#BCDDDC]">
               <p>&copy; {new Date().getFullYear()} Dreams Cafe. All rights reserved.</p>
             </footer>
           </div>

@@ -76,11 +76,11 @@ function useBookSize() {
 
 function Paper({ page, number, height }: { page?: Page; number: number; height: number }) {
   return (
-    <div style={{ height }} className="bg-[#fdf8ec] p-2 text-[#33261a] dark:bg-slate-900 dark:text-slate-100">
-      <div className="flex h-full flex-col border-4 border-double border-[#8a6a3b]/40 px-3 pb-2 pt-4 sm:px-6">
+    <div style={{ height }} className="bg-[#FFFAF2] p-2 text-[#053229] dark:bg-[#053229] dark:text-[#FFFAF2]">
+      <div className="flex h-full flex-col border-4 border-double border-[#355E58]/40 px-3 pb-2 pt-4 sm:px-6">
         {page && (
           <>
-            <h3 className="text-center font-serif text-xl font-bold uppercase tracking-[0.18em] text-[#8a6a3b] dark:text-[#d9b77c]">
+            <h3 className="text-center font-serif text-xl font-bold uppercase tracking-[0.18em] text-[#355E58] dark:text-[#72B0AB]">
               {page.category.name}
               {page.continued && <span className="block text-[10px] normal-case italic tracking-normal">continued</span>}
             </h3>
@@ -141,7 +141,7 @@ export default function MenuBook({
 
   if (!pages.length) {
     return (
-      <p role="status" className="rounded-2xl bg-[#fdf8ec] py-24 text-center font-serif italic dark:bg-slate-900">
+      <p role="status" className="rounded-2xl bg-[#FFFAF2] py-24 text-center font-serif italic dark:bg-[#053229]">
         Opening the menu…
       </p>
     );
@@ -162,7 +162,7 @@ export default function MenuBook({
     <div>
       <nav
         aria-label="Menu categories"
-        className="no-scrollbar flex overflow-x-auto rounded-t-2xl border-b border-[#8a6a3b]/20 px-2 bg-[#f3e9d2] text-[#33261a] dark:bg-[#3b2a1c] dark:text-[#f6ecd9]"
+        className="no-scrollbar flex overflow-x-auto rounded-t-2xl border-b border-[#355E58]/20 px-2 bg-[#BCDDDC] text-[#053229] dark:bg-[#053229] dark:text-[#FFEDD1]"
       >
         {categories.map((c) => {
           const first = pages.findIndex((p) => p.category.id === c.id);
@@ -174,7 +174,7 @@ export default function MenuBook({
               aria-current={onScreen.includes(c.id)}
               onClick={() => goTo(first)}
               className={`whitespace-nowrap px-4 py-3.5 font-serif text-sm uppercase tracking-widest first:ml-auto last:mr-auto ${
-                onScreen.includes(c.id) ? 'font-bold text-[#8a6a3b] dark:text-[#f3cd86]' : 'opacity-70 hover:opacity-100'
+                onScreen.includes(c.id) ? 'font-bold text-[#355E58] dark:text-[#FE9179]' : 'opacity-70 hover:opacity-100'
               }`}
             >
               {c.name}
@@ -230,10 +230,10 @@ export default function MenuBook({
         )}
       </motion.div>
 
-      <div className="rounded-b-2xl px-4 py-3 bg-[#f3e9d2] text-[#33261a] dark:bg-[#3b2a1c] dark:text-[#f6ecd9]">
-        <div className="h-1 overflow-hidden rounded-full bg-[#8a6a3b]/20">
+      <div className="rounded-b-2xl px-4 py-3 bg-[#BCDDDC] text-[#053229] dark:bg-[#053229] dark:text-[#FFEDD1]">
+        <div className="h-1 overflow-hidden rounded-full bg-[#355E58]/20">
           <motion.div
-            className="h-full rounded-full bg-[#8a6a3b] dark:bg-[#f3cd86]"
+            className="h-full rounded-full bg-[#355E58] dark:bg-[#FE9179]"
             animate={{ width: `${((index / step + 1) / (last / step + 1)) * 100}%` }}
           />
         </div>
