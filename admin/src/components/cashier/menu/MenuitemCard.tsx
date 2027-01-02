@@ -1,119 +1,142 @@
-import { memo, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { memo, type KeyboardEvent, type MouseEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Minus } from "lucide-react";
 import type { MenuItem, MenuItemVariant } from "../../../types";
-import { useCartActions } from "../../../contexts/CartContext";
+import { useCartActions, useCartItems } from "../../../contexts/CartContext";
 import { toCartItem } from "../../../lib/cart";
+import { Thumb, flyToOrder, lineImages } from "../posCart/POSLines";
 
 interface Props {
   item: MenuItem;
+  /** How many of this dish are on the order */
+  inCart?: number;
 }
 
-function MenuItemCard({ item }: Props) {
+const diet = (veg: boolean) => (
+  <span role="img" aria-label={veg ? "Veg" : "Non-veg"} className={`size-2 shrink-0 rounded-full ${veg ? "bg-green-600" : "bg-red-600"}`} />
+);
+
+const leader = <span className="min-w-3 flex-1 translate-y-1 border-b border-dotted border-[#8a6a3b]/40" />;
+
+function useAdd(item: MenuItem) {
   const { addItem } = useCartActions();
-  const [imageError, setImageError] = useState(false);
-  const [isPicking, setIsPicking] = useState(false);
-
-  const variants = [...(item.variants ?? [])].sort(
-    (a, b) => a.displayOrder - b.displayOrder
-  );
-  const hasVariants = variants.length > 0;
-  const available = variants.filter((v) => v.isAvailable);
-  const canSell = item.isAvailable && (!hasVariants || available.length > 0);
-
-  const prices = (available.length ? available : variants).map((v) => Number(v.price));
-  const minPrice = hasVariants ? Math.min(...prices) : Number(item.price);
-  const isRange = hasVariants && Math.max(...prices) !== minPrice;
-
-  const add = (variant: MenuItemVariant | null) => {
-    addItem(toCartItem(item, variant));
-    setIsPicking(false);
+  return (variant: MenuItemVariant | null) => (event: MouseEvent<HTMLButtonElement>) => {
+    const line = toCartItem(item, variant);
+    if (item.image) lineImages.set(line.key, item.image);
+    addItem(line);
+    flyToOrder(event.currentTarget);
   };
+}
 
-  const handleSelect = () => {
-    if (!canSell) return;
-    if (hasVariants) setIsPicking(true);
-    else add(null);
+// Variant buttons show their own count, so the cashier sees what was picked
+function Options({ item, variants, canSell }: { item: MenuItem; variants: MenuItemVariant[]; canSell: boolean }) {
+  const cart = useCartItems();
+  const add = useAdd(item);
+  const many = variants.filter((v) => v.isAvailable).length > 1;
+
+  const arrows = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    buttons[(at + (e.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+    e.preventDefault();
   };
 
   return (
-    <div
-      onClick={handleSelect}
-      className="relative bg-white shadow rounded-lg p-4 cursor-pointer hover:shadow-lg transition-shadow"
-    >
-      <div className="relative w-full h-30 bg-gray-100 rounded overflow-hidden">
-        {item.image && !imageError ? (
-          <img
-            src={item.image}
-            alt={item.name}
-            className="w-full h-full object-cover"
-            onError={() => setImageError(true)}
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
-            No image
-          </div>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          handleSelect();
-        }}
-        disabled={!canSell}
-        className="absolute top-2 right-2 bg-amber-900 text-white rounded-full p-1 hover:bg-amber-800 focus:outline-none disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-        aria-label={hasVariants ? "Choose variant" : "Add to cart"}
-      >
-        <Plus className="h-4 w-4" />
-      </button>
-
-      <div className="mt-3">
-        <h3 className="font-semibold text-xs line-clamp-2">{item.name}</h3>
-
-        <div className="flex justify-between mt-2">
-          <span className="text-sm">
-            {isRange ? "From " : ""}NPR {minPrice.toFixed(2)}
-          </span>
-
-          {item.isVeg ? (
-            <span className="text-green-600 text-xs">Veg</span>
-          ) : (
-            <span className="text-red-600 text-xs">Non-Veg</span>
-          )}
-          {!canSell && <span className="text-gray-500 text-xs italic">Sold out</span>}
-        </div>
-      </div>
-
-      {isPicking && (
-        <div
-          onClick={(event) => event.stopPropagation()}
-          className="absolute inset-0 z-10 bg-white rounded-lg p-3 flex flex-col gap-2 cursor-default"
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold line-clamp-1">{item.name}</p>
-            <button type="button" onClick={() => setIsPicking(false)} aria-label="Close">
-              <X size={14} />
-            </button>
-          </div>
-          <div className="flex-1 min-h-0 overflow-y-auto space-y-1">
-            {variants.map((variant) => (
-              <button
-                key={variant.id}
-                type="button"
-                disabled={!item.isAvailable || !variant.isAvailable}
-                onClick={() => add(variant)}
-                className="w-full flex justify-between gap-2 rounded-lg border border-slate-200 px-2 py-2 text-xs hover:bg-amber-50 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <span>{variant.name}</span>
-                <span className="font-semibold">NPR {Number(variant.price).toFixed(2)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+    <div role="group" aria-label={`${item.name} options`} onKeyDown={arrows} className="mt-1.5 flex flex-wrap gap-2">
+      {variants.map((variant) => {
+        const count = cart.find((l) => l.key === toCartItem(item, variant).key)?.quantity ?? 0;
+        const sellable = canSell && variant.isAvailable;
+        return (
+          <motion.button
+            key={variant.id}
+            type="button"
+            data-pos-add
+            data-name={`${item.name} ${variant.name}`}
+            data-variant={variant.name}
+            data-sized={many ? "" : undefined}
+            whileTap={{ scale: 0.92 }}
+            disabled={!sellable}
+            onClick={add(variant)}
+            className={`flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b2a1c] disabled:line-through disabled:opacity-40 ${
+              count ? "border-[#3b2a1c] bg-[#3b2a1c] text-white" : "border-[#d9c7a3] bg-white hover:border-[#8a6a3b]"
+            }`}
+          >
+            <span>{variant.name}</span>
+            <b className="tabular-nums">{Number(variant.price)}</b>
+            {count > 0 && (
+              <motion.span key={count} initial={{ scale: 1.8 }} animate={{ scale: 1 }} className="flex size-5 items-center justify-center rounded-full bg-[#f3cd86] text-xs font-black text-[#3b2a1c]">
+                {count}
+              </motion.span>
+            )}
+          </motion.button>
+        );
+      })}
     </div>
+  );
+}
+
+// One line of the menu, with its photo
+function MenuItemCard({ item, inCart = 0 }: Props) {
+  const { updateQty, removeItem } = useCartActions();
+  const add = useAdd(item);
+  const variants = [...(item.variants ?? [])].sort((a, b) => a.displayOrder - b.displayOrder);
+  const hasVariants = variants.length > 0;
+  const canSell = item.isAvailable && (!hasVariants || variants.some((v) => v.isAvailable));
+
+  const takeBack = () => {
+    const { key } = toCartItem(item, null);
+    if (inCart > 1) updateQty(key, -1);
+    else removeItem(key);
+  };
+
+  const shell = `relative break-inside-avoid rounded-2xl transition-colors ${inCart ? "bg-[#f1e4c6]" : ""} ${canSell ? "" : "opacity-45 grayscale"}`;
+
+  if (hasVariants) {
+    return (
+      <li className={`${shell} flex gap-3 p-2`}>
+        <Thumb src={item.image} name={item.name} />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 font-serif text-base font-semibold leading-snug">
+            {diet(item.isVeg)} {item.name}
+            {!canSell && <span className="text-sm italic">Sold out</span>}
+          </p>
+          <Options item={item} variants={variants} canSell={canSell} />
+        </div>
+      </li>
+    );
+  }
+
+  return (
+    <li className={`${shell} flex items-center`}>
+      <motion.button
+        type="button"
+        data-pos-add
+        data-name={item.name}
+        whileTap={{ scale: 0.98 }}
+        disabled={!canSell}
+        onClick={add(null)}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-2 text-left hover:bg-[#f3e9d2] focus-visible:outline-2 focus-visible:outline-[#8a6a3b] disabled:cursor-not-allowed"
+      >
+        <Thumb src={item.image} name={item.name} />
+        {diet(item.isVeg)}
+        <span className="font-serif text-base font-semibold leading-snug">{item.name}</span>
+        {leader}
+        <span className="whitespace-nowrap font-serif text-lg font-bold tabular-nums">{canSell ? Number(item.price) : "Sold out"}</span>
+      </motion.button>
+      <AnimatePresence initial={false}>
+        {inCart > 0 && (
+          <motion.div initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }} className="flex items-center gap-1 overflow-hidden">
+            <button type="button" onClick={takeBack} aria-label={`Take back one ${item.name}`} className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#d9c7a3] bg-white">
+              <Minus size={14} />
+            </button>
+            <motion.span key={inCart} initial={{ scale: 1.7 }} animate={{ scale: 1 }} className="mr-2 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#3b2a1c] text-sm font-bold text-white">
+              {inCart}
+            </motion.span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
   );
 }
 
