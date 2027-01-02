@@ -1,8 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../services/api";
 import { queryKeys } from "../lib/queryClient";
+import type { MenuItem } from "../types";
 
 export type ErrorType = "offline" | "timeout" | "network" | "server" | "unknown";
+
+export const ALL_CATEGORIES_ID = "all";
+const PAGE_LIMIT = 100;
+const MAX_PAGES = 20; // safety guard: up to 2,000 items
 
 const getErrorType = (err: unknown): ErrorType => {
   if (!navigator.onLine) return "offline";
@@ -41,21 +46,46 @@ const getErrorMessage = (errorType: ErrorType): string => {
   }
 };
 
-export function useCategoryMenuItems(categoryId: string) {
-  const query = useQuery({
-  queryKey: queryKeys.menuItems.list({
-    categoryId,
-    isAvailable: true,
-  }),
-  queryFn: () =>
-    api.menuItems.list({
-      categoryId,
+async function fetchAllAvailableMenuItems(): Promise<MenuItem[]> {
+  const byId = new Map<string, MenuItem>();
+
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const batch = await api.menuItems.list({
       isAvailable: true,
-      limit: 100, // server default is only 10
-    }),
-  enabled: Boolean(categoryId),
-  staleTime: 30_000,
-});
+      limit: PAGE_LIMIT,
+      page,
+    });
+
+    if (!batch.length) break;
+
+    for (const item of batch) {
+      byId.set(item.id, item);
+    }
+
+    if (batch.length < PAGE_LIMIT) break;
+  }
+
+  return Array.from(byId.values());
+}
+
+export function useCategoryMenuItems(categoryId: string, enabled = true) {
+  const isAll = categoryId === ALL_CATEGORIES_ID;
+
+  const query = useQuery({
+    queryKey: isAll
+      ? ([...queryKeys.menuItems.all, "all", { isAvailable: true }] as const)
+      : queryKeys.menuItems.list({ categoryId, isAvailable: true }),
+    queryFn: () =>
+      isAll
+        ? fetchAllAvailableMenuItems()
+        : api.menuItems.list({
+            categoryId,
+            isAvailable: true,
+            limit: PAGE_LIMIT,
+          }),
+    enabled: enabled && Boolean(categoryId),
+    staleTime: 30_000,
+  });
 
   const errorType = query.error ? getErrorType(query.error) : null;
 
