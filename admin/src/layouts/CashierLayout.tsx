@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  BookOpen,
   Clock,
   Receipt,
   Search as SearchIcon,
@@ -19,7 +20,10 @@ import CashierSidebarFooter from "../components/cashier/layout/CashierSidebarFoo
 import Sidebar, { type SidebarItem } from "../components/common/Sidebar";
 import { CartProvider } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
-import { useCategoryMenuItems } from "../hooks/useCategoryMenuItems";
+import {
+  ALL_CATEGORIES_ID,
+  useCategoryMenuItems,
+} from "../hooks/useCategoryMenuItems";
 import { useGlobalSearch } from "../hooks/useGlobalSearch";
 import { queryKeys } from "../lib/queryClient";
 import { api } from "../services/api";
@@ -77,14 +81,15 @@ const CashierLayout = () => {
 
   const searchQuery = searchParams.get("search") ?? "";
   const requestedCategoryId = searchParams.get("category") ?? "";
-  const fallbackCategoryId = categories[0]?.id ?? "";
-  const hasRequestedCategory = categories.some(
-    (category) => category.id === requestedCategoryId
-  );
+  const fallbackCategoryId = ALL_CATEGORIES_ID;
+  const hasRequestedCategory =
+    requestedCategoryId === ALL_CATEGORIES_ID ||
+    categories.some((category) => category.id === requestedCategoryId);
   const activeMenuCategoryId = hasRequestedCategory
     ? requestedCategoryId
     : fallbackCategoryId;
   const isSearchMode = isMenuSection && searchQuery.trim().length > 0;
+  const isBookView = isMenuSection && !isSearchMode && activeMenuCategoryId === ALL_CATEGORIES_ID;
   const activeItem = isHistorySection
     ? ORDER_HISTORY_ID
     : isDeliverySection
@@ -98,10 +103,8 @@ const CashierLayout = () => {
     if (hasRequestedCategory) return;
 
     const nextParams = new URLSearchParams(searchParams);
-    if (fallbackCategoryId) {
-      nextParams.set("category", fallbackCategoryId);
-      setSearchParams(nextParams, { replace: true });
-    }
+    nextParams.set("category", fallbackCategoryId);
+    setSearchParams(nextParams, { replace: true });
   }, [
     categories.length,
     fallbackCategoryId,
@@ -121,9 +124,7 @@ const CashierLayout = () => {
     isRefreshing: isCategoryRefreshing,
     refresh: refreshCategoryItems,
   } = useCategoryMenuItems(
-    isSearchMode || !isMenuSection
-      ? ""
-      : activeMenuCategoryId
+    isSearchMode || !isMenuSection ? "" : activeMenuCategoryId
   );
 
   const {
@@ -141,7 +142,23 @@ const CashierLayout = () => {
         ? "Unable to load categories. Please try again."
         : null;
 
-  const menuItems = isSearchMode ? searchResults : categoryMenuItems;
+  const categoryById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category])),
+    [categories]
+  );
+
+  const rawMenuItems = isSearchMode ? searchResults : categoryMenuItems;
+  const menuItems: MenuItem[] = useMemo(
+    () =>
+      rawMenuItems.map((item) => {
+        const category = item.categoryId
+          ? categoryById.get(item.categoryId)
+          : undefined;
+        return category ? { ...item, category } : item;
+      }),
+    [categoryById, rawMenuItems]
+  );
+
   const isMenuLoading = isSearchMode ? isSearchLoading : isCategoryLoading;
   const menuError = isSearchMode ? searchError : categoryError;
   const menuErrorType = isSearchMode ? searchErrorType : categoryErrorType;
@@ -150,12 +167,18 @@ const CashierLayout = () => {
   const refreshMenuItems = isSearchMode ? () => {} : refreshCategoryItems;
 
   const sidebarItems: SidebarItem[] = useMemo(
-    () =>
-      categories.map((category) => ({
+    () => [
+      {
+        id: ALL_CATEGORIES_ID,
+        label: "All",
+        icon: <BookOpen size={16} />,
+      },
+      ...categories.map((category) => ({
         id: category.id,
         label: category.name,
         icon: <Sparkles size={16} />,
       })),
+    ],
     [categories]
   );
 
@@ -207,6 +230,9 @@ const CashierLayout = () => {
   if (isSearchMode) {
     headerTitle = "Search Results";
     headerIcon = <SearchIcon size={18} />;
+  } else if (isBookView) {
+    headerTitle = "Full Menu";
+    headerIcon = <BookOpen size={18} />;
   } else if (isHistorySection) {
     headerTitle = "Order History";
     headerIcon = <Receipt size={18} />;
@@ -262,13 +288,16 @@ const CashierLayout = () => {
     );
   };
 
-  if (!currentSection || (!isMenuSection && !isHistorySection && !isDeliverySection)) {
+  if (
+    !currentSection ||
+    (!isMenuSection && !isHistorySection && !isDeliverySection)
+  ) {
     return <Navigate to="/cashier/menu" replace />;
   }
 
   return (
     <CartProvider>
-      <div className="h-screen flex bg-gradient-to-br from-amber-50 via-white to-orange-50">
+      <div className="h-screen flex bg-linear-to-br from-amber-50 via-white to-orange-50">
         <Sidebar
           items={sidebarItems}
           pinnedItems={pinnedItems}
@@ -315,6 +344,8 @@ const CashierLayout = () => {
                 onRetryCategories={() => void refetchCategories()}
                 activeItem={activeItem}
                 specialSections={specialSections}
+                categories={categories}
+                isBookView={isBookView}
                 menuItems={menuItems}
                 filteredItems={filteredItems}
                 isMenuLoading={isMenuLoading}
@@ -329,7 +360,7 @@ const CashierLayout = () => {
           </main>
         </div>
 
-        <aside className="w-[380px] border-l border-amber-100 bg-white/90 backdrop-blur flex flex-col">
+        <aside className="w-95 shrink-0 min-w-0 overflow-hidden border-l border-amber-100 bg-white/90 backdrop-blur flex flex-col">
           <Suspense
             fallback={
               <div className="flex-1 flex items-center justify-center text-sm text-slate-500">
