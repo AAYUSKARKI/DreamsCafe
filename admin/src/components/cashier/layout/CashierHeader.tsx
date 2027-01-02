@@ -39,7 +39,7 @@ export default function CashierHeader({
   return (
     <header className="px-6 py-4 border-b border-amber-100 bg-white/80 backdrop-blur">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-4">
           <div>
             <h1 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
               {icon}
@@ -92,8 +92,8 @@ export default function CashierHeader({
         </div>
 
         {showSearch && (
-          <div className="flex items-center gap-4">
-            <div className="w-72 max-w-full">
+          <div className="flex min-w-0 flex-1 justify-end">
+            <div className="w-full max-w-md">
               <SearchBar value={searchQuery} onChange={onSearchChange} />
             </div>
           </div>
